@@ -10,6 +10,8 @@
 
 已確認的使用者決定：文件放目標專案 `product-design/`；文件語言第一次詢問、預設繁體中文；設計方向比較頁放第一階段，且要提供參考案例與 demo；design token 採用 Google Material Design 3 的方法（實作前補充）；過程中要詢問 PM 想參考的品牌網站、App 或截圖，review 不加第四題、改在交回報告時詢問（實作後補充）。
 
+2026-12-01 補充：使用者要求依現有專案看到的協作問題優化這個 skill。問題有三個：設計師不在做決定的流程裡（所有確認都由 PM 完成）；設計師調過的地方被改掉時沒有紀錄也沒有告知；「先改文件再改產品」只靠約定，文件落後時沒有提醒。下面「設計師確認是第六個模式」起的五個決定是 AI 依這個要求提出的做法，其中的數字門檻（七題、三個畫面、10 次 commit）都是估計值，尚未由使用者逐項確認，列在 Open Questions。
+
 repo 內既有的 MD3 慣例：`design-system-extractor/references/token-architecture.md` 已使用 `--md-ref-*`／`--md-sys-*`／`--md-comp-*` 三層命名；使用者本機另裝有 `figma-m3-variables`（不在本 repo），以 `ref/`／`sys/`／`comp/` 管理 Figma Variables，並提供 M3 色彩角色、typescale、shape scale、spacing ladder、elevation 與 state layer 的詞彙。
 
 ## Goals / Non-Goals
@@ -24,8 +26,14 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - 修復安裝腳本因名稱不符而全部失敗的問題。
 - PM 手上的參考素材（品牌素材、喜歡的網站／App／截圖）能被主動問到、被理解成具體決策，並留在專案裡。
 - 設計 token 決策以 MD3 三層方法記錄，命名與 extractor、figma-m3-variables 一致，讓設計方向可以直接接到 token 實作。
+- 團隊有設計師時，設計師在方向還能改的時候就看到、能做決定，決定和 PM 的一樣被記錄；設計師確認過的地方被改動時留下原因，設計師看得到。
+- 文件落後產品時會被說出來，不靠人記得更新。
 
 **Non-Goals:**
+
+- 不把設計師確認做成閘門：等待設計師確認不阻擋任何模式。
+- 不做 pre-commit hook 或 CI 檢查來強制更新文件（列為後續）。
+- 不通知設計師（不寄信、不發訊息）；設計師從確認單與 `DECISION_LOG.md` 的待辦問題得知變更。
 
 - 不做自動計算功能深度的腳本（從 routes 推算步數需依框架處理，列為第二階段）。
 - 不重做 `anti-ai-style` 的 tell 目錄或掃描器，也不重做 `ds-governance` 的 token／元件閘門；只呼叫並在缺席時提供精簡底線。
@@ -146,6 +154,44 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 
 理由：路由結構依框架差異大（React Router、Next.js、Vue Router、原生 NavigationStack 等），一次做完會讓本 change 超出範圍。先讓欄位與規則穩定，之後腳本才有固定格式可讀。
 
+### 設計師確認是第六個模式
+
+決定：新增 `designer-check`，分「準備」與「記錄」兩半，可以在同一次對話完成，也可以隔幾天。準備：寫 `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md`，內容是三行產品摘要、目前方向與各由誰決定、要打開看的東西、最多七個要設計師決定的問題（每題是有選項的選擇，附 AI 的建議與 TA 或任務理由，並寫明去哪裡看）、上次確認後改了什麼。只有一種規則性修法的發現不問設計師，直接走 `fix`。記錄：把設計師的回答寫回所屬文件的條目並標 `confirmed (designer)`，追加 `DECISION_LOG.md`，需要改畫面的決定列成後續 `fix`／`build` 項目。兩半都不改 UI 原始碼。設計師不在同一個 repo 工作時，說明哪些檔案要另外送過去。
+
+理由：原本五個模式的確認者都是 PM，設計師只在提供色票或 palette 檔時出現；PM 加 AI 可以從定方向做到修正，設計師進場時方向已是權威順序的第一位。把「找設計師對 30 分鐘」做成模式，PM 有一句話可以觸發，設計師有一頁可以看，回答也有固定的地方記。七題是讓一次確認落在 30 分鐘內的估計值，未經量測；超過的列在「Later」。
+
+替代方案：放進 `review`——review 是 AI 的健檢，輸出是發現清單；設計師確認的輸出是人的決定，寫回的位置與確認者都不同。只在文件加一欄「設計師已看過」——沒有可以帶去討論的材料，也沒有記錄回答的流程。
+
+### PM 的確認讓方向可用，設計師的確認才算定案，但不阻擋
+
+決定：`DECISION_LOG.md` 在 `Document Language:` 之後新增 `Designer:` 一行，值為姓名或角色，或 `none`。缺漏時問一次，時點取最先發生的：`discover` 選定方向後、`review` 交回報告時（不計入三題）、或 `designer-check` 一開始；之後不再問。`none` 表示團隊沒有設計師：PM 的確認就是定案，不提醒，行為與原本相同。有設計師時，`DESIGN_DIRECTION.md` 的 Direction Summary 多一列 `Designer check`（`waiting`，或日期與確認者），`waiting` 同時列在 Open Questions、Owner 為設計師。等待中不阻擋任何模式；`EXPERIENCE_MAP.md` 已記錄三個以上畫面而仍在等待時，`build` 的建議句提醒一次。分工：TA、目的、功能與流程由 PM 決定；外觀（八項決策、密度、token 計畫）有設計師時由設計師定案；導航與核心任務路徑兩者都可確認。設計師的回答若會改變 TA、目的或功能，記成給 PM 的建議，不直接套用。
+
+理由：skill 的第一條原則是讓 PM 自由探索，設計師確認不能變成閘門；但完全沒有標示時，PM 確認過的方向會被之後的 AI 當成最高依據，設計師晚到反而變成推翻的人。`none` 讓沒有設計師的團隊不被打擾。三個畫面是「方向看得出來、改起來還便宜」的估計值，未經量測。
+
+替代方案：設計師確認前不准 `build`——違反不阻擋的原則，PM 會改成不用 skill。
+
+### 設計師確認過的條目用 confirmed (designer) 標示
+
+決定：Confirmation 仍只有 `confirmed` 與 `unconfirmed` 兩種狀態；設計師決定或看過的條目寫成 `confirmed (designer)`。任何模式中，請求若會改變這類條目：先說出是哪一條、說明它是設計師確認的、問要不要改；PM 回答要改就照做，在 `DECISION_LOG.md` 記下原因，並在 Open Questions 加一列、Owner 為設計師，下一次確認單的 Changed Since The Last Check 會列出。對話中的人表明自己是設計師時，決定直接記為設計師確認；PM 轉述時記下是誰轉述；不得從沒有回應推定設計師同意。
+
+理由：對應「設計師調好的，PM 一改就不見」與「改了不知道原因」。沿用既有的「改到已確認條目要先問並記錄」規則，只多了「記給設計師看」這一步，不需要新機制。保留兩種狀態是為了不破壞第二階段腳本要讀的欄位。
+
+替代方案：設計師確認的條目鎖住不能改——PM 無法探索；只記在 log、不標在條目上——之後的 AI 要讀完整份 log 才知道哪些是設計師定的。
+
+### 文件過期檢查用 git 比對，不另寫腳本
+
+決定：每個模式開始讀文件時，若目標是 git repo，找出最後一次改到 `product-design/` 的 commit，計算之後改到 `product-design/` 以外檔案的非 merge commit 數。達 10 次以上時，用一句話說出次數與那次 commit 的日期，用到 `EXPERIENCE_MAP.md` 的條目前先對照程式碼，並提議用 `review` 補上；不阻擋請求。沒有 git 時說明略過，不得聲稱文件是最新的。managed block 另加一句：不透過 skill 新增、刪除、搬移功能或改到已確認條目時，同一次變更也要更新 `EXPERIENCE_MAP.md` 與 `DECISION_LOG.md`。
+
+理由：「先改文件再改產品」只靠約定撐不久。現有專案裡有規格在約三週後停更、之後產品又改了上百次的例子，期間沒有任何提醒。skill 只有被叫到時才會寫文件，所以改成每次被叫到時先檢查文件有沒有落後，並把落後說出來。兩個 git 指令就能算，不需要腳本或 hook，也不增加安裝依賴。10 次是估計值，未經量測。
+
+替代方案：pre-commit hook 或 CI 檢查——較硬，但要在每個目標專案安裝，超出本 change 範圍，列為後續。
+
+### 既有規格只連結不複製，訪談先讀 PM 手上的資料
+
+決定：目標專案已在別處維護規格或需求（`openspec/`、`docs/`、PRD、工單系統）時，`product-design/` 不複製功能行為，只在 `PRODUCT_BRIEF.md` 新增的 Related Documents 記下位置與各自負責什麼；這裡只放那些文件沒有的：TA、設計方向、導航、設計決定。PM 提供會議記錄、客戶簡報或既有規格時，`discover` 在第一題之前先讀，能回答的題目直接採用並說明來源，只問缺的。
+
+理由：同一件事寫在兩個地方，一定有一份會過期；已有 OpenSpec 的專案再加 `product-design/` 就是這個情況。先讀會議記錄，設計師之後讀 brief 拿到的是第一手內容，不是 PM 憑記憶回答的版本。
+
 ## Implementation Contract
 
 **行為：**
@@ -161,6 +207,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - `uiux-director/assets/`：`PRODUCT_BRIEF.template.md`、`DESIGN_DIRECTION.template.md`（含 `Material Design 3 Token Plan` 段落：key colors 與來源、palette 來源、sys 角色對應表、typescale／shape／elevation／state／density 選擇、既有 token 對應表）、`EXPERIENCE_MAP.template.md`、`DECISION_LOG.template.md`（開頭含 `Document Language:` 一行）、`direction-comparison.template.html`、`agent-pointer.snippet.md`（managed block 內容）。
 - `uiux-director/README.md`（繁中，給 PM 看的使用說明與範例對話）、`uiux-director/agents/openai.yaml`（沿用 `anti-ai-style/agents/openai.yaml` 結構）。
 - repo `README.md` 新增 `### uiux-director` 段落，說明用途、五個模式、與同伴 skill 的關係與安裝指令。
+- 2026-12-01 補充的檔案契約：`uiux-director/references/designer-check.md`（誰決定什麼、何時進行、準備與記錄的步驟、設計師確認的條目被改動時怎麼處理）；`uiux-director/assets/DESIGNER_CHECK.template.md`（確認單）；`DECISION_LOG.template.md` 多 `Designer:` 一行，Mode 含 `designer-check`；`DESIGN_DIRECTION.template.md` 的 Direction Summary 多 `Designer check` 一列；`PRODUCT_BRIEF.template.md` 多 Related Documents；四份模板的說明都寫明 `confirmed (designer)`；`agent-pointer.snippet.md` 多「改功能要更新文件」與「設計師確認的條目先問再改」兩句；`SKILL.md` 的模式表與路由表各多一列，並有 Designer Check 段落與文件過期檢查規則，長度不超過 230 行；`review-report-template.md` 的 Change Scope 多 `needs the designer's decision`；README 與 `agents/openai.yaml` 改為六個模式。
 
 **失敗模式：**
 
@@ -177,6 +224,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - 四份模板的標題皆為英文正規名稱，且含 spec 要求的欄位。
 - `direction-comparison.template.html` 在離線狀態以瀏覽器開啟可正常顯示，寬度 1280px 並排、375px 堆疊，不含漸層、毛玻璃與外部資源請求；每個候選以一組 `--md-sys-*` 值與指向它們的 `--md-comp-*` 槽位呈現，demo markup 與樣式中沒有 hex 值與 `--md-ref-*` 引用；模板預設值不含 `#6750A4` 與 Roboto。
 - 以新 session 實際演練：一次 `discover`（從一句話產品點子開始）與一次 `review`（以使用者指定的 vibe-coded 專案），確認模式判定、語言詢問、文件產出與「review 不改 UI 原始碼」符合 spec。
+- 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練另列任務。
 
 **範圍：**
 
@@ -196,6 +244,12 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - [照抄 PM 喜歡的參考，連他牌識別一起抄] → 一定追問喜歡哪一點，只借對應的決策；logo 與招牌配色一律列在不借。
 - [PM 中途丟的參考悄悄改掉已確認方向] → 會改變已確認條目時先問，再寫 DECISION_LOG。
 - [managed block 寫入使用者的根目錄指引檔造成困擾] → 只在既有檔案中寫入標記區塊、可重跑取代；不存在時先問。
+- [設計師確認變成另一個沒人更新的清單] → 不另開待辦檔：等待中的項目放在既有的 Open Questions，確認單每次從文件重新產生。
+- [PM 覺得被設計師卡住而不用 skill] → 等待設計師不阻擋任何模式；`Designer: none` 完全關掉提醒；`build` 只在三個以上畫面時用建議句提醒。
+- [AI 把自己的建議記成設計師的決定] → 只有設計師在對話中說的、或 PM 明確轉述的才能標 `confirmed (designer)`，轉述要記下是誰；沒回答的題目維持未決。
+- [設計師讀不到 product-design/（在另一個 repo 或只用 Figma）] → 準備確認單時說明檔案位置，設計師不在同一個 repo 時列出要另外送的檔案。
+- [過期檢查在 monorepo 把無關的 commit 算進去] → 只說出次數並提議 `review`，不阻擋；次數是提醒不是判定。
+- [`product-design/` 與既有規格各寫一份而互相矛盾] → 既有規格只連結不複製，Related Documents 寫明各自負責什麼。
 
 ## Migration Plan
 
@@ -206,3 +260,6 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 ## Open Questions
 
 - 實際演練 `review` 要用哪一個 vibe-coded 專案，需在 apply 最後一個任務前由使用者指定。
+- 2026-12-01 補充的三個數字門檻都是估計值，待使用者確認或試用後調整：確認單最多七題、`build` 在三個以上畫面時提醒、過期檢查以 10 次 commit 為界。
+- 外觀由設計師定案、功能由 PM 定案、導航兩者都可確認，這個分工是否符合團隊實際的決定方式，待使用者確認。
+- `designer-check` 尚未以新 session 實際演練。

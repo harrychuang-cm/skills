@@ -36,3 +36,26 @@
 ## (b) review 演練
 
 待使用者提供 Vibe Coding 做到一半的專案路徑。除了原本的對照項目，也要確認交回報告時會詢問參考素材，且確認問題仍不超過三題。
+
+## 任務 9.1～9.5 的驗證（2026-12-01）
+
+這一節只涵蓋檔案與指令層級的檢查。`designer-check` 還沒有以新 session 實際演練（任務 9.6），下表沒有任何一項能證明 agent 的實際行為符合 spec 情境。
+
+| 檢查 | 做法 | 結果 |
+| --- | --- | --- |
+| 模板都寫明 `confirmed (designer)` | `grep -c "confirmed (designer)" uiux-director/assets/*.template.md` | 五份模板各 1 處；`agent-pointer.snippet.md` 1 處 |
+| 相對連結 | node 指令掃描 `uiux-director/` 內 16 份 Markdown 與 repo `README.md` 的 uiux-director 段落 | 44 個連結，0 個失效 |
+| 安裝腳本 | `node scripts/install_agent_skills.mjs --agent claude --scope user --skill uiux-director --dry-run`，以及同指令換成 `anti-ai-style` | 兩者都印出安裝目的地，無錯誤 |
+| 安裝腳本測試 | `node --test scripts/test_install_agent_skills.mjs` | 35 個測試全數通過 |
+| change 結構 | `spectra validate add-uiux-director-skill` | valid |
+| 路由表與 spec 一致 | 人工比對 SKILL.md 路由表新增的一列與 spec 的 default mode selection 範例 | 文字相同 |
+| SKILL.md 長度 | `wc -l uiux-director/SKILL.md` | 226 行，在 230 行內 |
+| `agents/openai.yaml` 的鍵 | 與 `anti-ai-style/agents/openai.yaml` 的鍵逐行比對 | 相同 |
+| managed block 新內容不重複 | 在 scratchpad 建含既有內容的 `AGENTS.md`，依 SKILL.md 的規則套用 snippet 兩次 | START 與 END 標記各 1 個，原內容未變 |
+| 文件過期檢查的兩個 git 指令 | 在一個真實 repo 的 main 上執行，以該 repo 的規格資料夾代入 `product-design` | 得到最後一次更新的 commit 與日期（2026-09-18），以及之後 156 次非 merge commit；依規則會觸發一句提醒 |
+
+### 尚未驗證
+
+- `designer-check` 的三個情境（準備確認單、記錄轉述的回答、沒回答的題目維持未決）與 Designer-confirmed entries 的情境，待任務 9.6 演練。
+- `Designer:` 只問一次、`none` 不提醒、`build` 在三個以上畫面時提醒，待演練。
+- 三個數字門檻（七題、三個畫面、10 次 commit）是估計值，沒有量測依據，待使用者確認或試用後調整。

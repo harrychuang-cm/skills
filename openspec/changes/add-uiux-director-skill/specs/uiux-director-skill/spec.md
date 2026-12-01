@@ -21,7 +21,7 @@ The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `n
 ---
 ### Requirement: Mode resolution
 
-The skill SHALL operate in exactly one of five modes per request: `discover`, `build`, `review`, `fix`, and `feature-change`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply.
+The skill SHALL operate in exactly one of six modes per request: `discover`, `build`, `review`, `fix`, `feature-change`, and `designer-check`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply.
 
 #### Scenario: Mode resolved from request and project state
 
@@ -38,11 +38,12 @@ The skill SHALL operate in exactly one of five modes per request: `discover`, `b
 | Add, remove, or move a feature | absent or present | absent or present | `feature-change` |
 | Make or change a screen | present with a confirmed direction | absent or present | `build` |
 | Make or change a screen | absent | absent or present | `discover` before `build` |
+| Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
 ---
 ### Requirement: Durable product-design documents
 
-The skill SHALL record its decisions in the target project's `product-design/` folder as four documents created from the skill's templates: `PRODUCT_BRIEF.md` (target audience, context of use, device, expertise, product purpose, success measures, non-goals, research summary with sources), `DESIGN_DIRECTION.md` (the eight design decisions, the density profile, the Material Design 3 token plan, and the not-doing list), `EXPERIENCE_MAP.md` (core tasks, feature registry, navigation model, depth thresholds), and `DECISION_LOG.md` (dated entries recording what changed, why, and who confirmed it). Before UI work in any mode, the skill SHALL read the existing documents and treat confirmed entries as the authority for the product. The skill SHALL NOT keep decisions only in conversation memory.
+The skill SHALL record its decisions in the target project's `product-design/` folder as four documents created from the skill's templates: `PRODUCT_BRIEF.md` (target audience, context of use, device, expertise, product purpose, success measures, non-goals, research summary with sources), `DESIGN_DIRECTION.md` (the eight design decisions, the density profile, the Material Design 3 token plan, and the not-doing list), `EXPERIENCE_MAP.md` (core tasks, feature registry, navigation model, depth thresholds), and `DECISION_LOG.md` (the document language, the team's designer, and dated entries recording what changed, why, and who confirmed it). Before UI work in any mode, the skill SHALL read the existing documents and treat confirmed entries as the authority for the product. The skill SHALL NOT keep decisions only in conversation memory.
 
 #### Scenario: Later session continues from the documents
 
@@ -57,7 +58,7 @@ The skill SHALL record its decisions in the target project's `product-design/` f
 ---
 ### Requirement: Agent instruction pointer
 
-After it first creates `product-design/`, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. Re-running SHALL replace the managed block rather than duplicate it, and SHALL NOT modify content outside the markers. When neither file exists, the skill SHALL ask the user which file to create before writing one.
+After it first creates `product-design/`, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. The block SHALL also instruct agents, including when the skill is not invoked, to update `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry in the same change whenever they add, remove, or move a feature or change what a confirmed entry describes, and to ask and record a reason before changing an entry marked `confirmed (designer)`. Re-running SHALL replace the managed block rather than duplicate it, and SHALL NOT modify content outside the markers. When neither file exists, the skill SHALL ask the user which file to create before writing one.
 
 #### Scenario: Pointer added idempotently
 
@@ -94,7 +95,7 @@ Before writing the first `product-design/` document, the skill SHALL ask the use
 ---
 ### Requirement: Discovery interview and product research
 
-In `discover` mode the skill SHALL ask one focused question at a time until it has the primary target audience (who they are, context of use, primary device, domain expertise), the product purpose, up to three core tasks, and how success is observed, and it SHALL ask once about brand materials and liked references as defined in the PM reference materials requirement. It SHALL then research comparable and analogous products and domain conventions, citing a source link for every reference product and every convention claim, and SHALL distinguish sourced facts from its own inferences. It SHALL NOT invent products, metrics, or sources; when research tools are unavailable it SHALL say so and mark affected entries as unverified. Interview answers and research SHALL be written to `PRODUCT_BRIEF.md` only after the product manager confirms the summary.
+In `discover` mode the skill SHALL ask one focused question at a time until it has the primary target audience (who they are, context of use, primary device, domain expertise), the product purpose, up to three core tasks, and how success is observed, and it SHALL ask once about brand materials and liked references as defined in the PM reference materials requirement. When the product manager supplies meeting notes, a client brief, or an existing specification, the skill SHALL read them before the first question, use the answers they contain while naming the source, and ask only what they leave open. It SHALL then research comparable and analogous products and domain conventions, citing a source link for every reference product and every convention claim, and SHALL distinguish sourced facts from its own inferences. It SHALL NOT invent products, metrics, or sources; when research tools are unavailable it SHALL say so and mark affected entries as unverified. Interview answers and research SHALL be written to `PRODUCT_BRIEF.md` only after the product manager confirms the summary.
 
 #### Scenario: Interview asks one question at a time
 
@@ -105,6 +106,11 @@ In `discover` mode the skill SHALL ask one focused question at a time until it h
 
 - **WHEN** the host exposes no web search or fetch tool during `discover`
 - **THEN** the skill states that research could not be performed, lists only references the product manager supplied, and marks the research section as unverified
+
+#### Scenario: Supplied meeting notes answer questions
+
+- **WHEN** a product manager starts `discover` and supplies client meeting notes that describe the primary users and the product purpose
+- **THEN** the skill states which answers it took from the notes, does not ask those questions again, and asks only the questions the notes leave open
 
 ---
 ### Requirement: Design direction comparison with references and demo
@@ -169,7 +175,12 @@ Before a design direction is confirmed, the skill SHALL present two or three can
 ---
 ### Requirement: Review mode experience health check
 
-In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` is absent it SHALL infer the target audience, product purpose, and core tasks from the code and rendered screens, and confirm them with the product manager using at most three questions before judging. It SHALL build the current experience map from routes, navigation structure, and rendered screens, and SHALL check wayfinding: each page title matches the label of the control that opened it, navigation indicates the current location, every page offers a visible way back or out, success, empty, and error states offer a next step, one concept uses one name across the product, dialogs are not stacked, flows longer than three steps show progress, and mobile top-level navigation has at most five items. It SHALL check core-task depth against the experience map thresholds. It SHALL report literal color, spacing, radius, and type values in UI code and direct use of reference-tier (`--md-ref-*`) tokens in UI code as findings. Visual AI-style findings SHALL come from the `anti-ai-style` review mode and design-system findings from `ds-governance` when those skills are available. The report SHALL be written in the document language to `product-design/reviews/<YYYY-MM-DD>-review.md`, rank findings as P0 (users get lost, stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish), and state for each finding the problem, the impact on users, the recommendation, and whether the fix is UI-only or needs engineering confirmation. When handing the report back, the skill SHALL ask whether the product manager has reference websites, apps, or screenshots to use before `fix` changes visuals; this question SHALL NOT count toward the three confirmation questions and SHALL NOT delay the report.
+In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` is absent it SHALL infer the target audience, product purpose, and core tasks from the code and rendered screens, and confirm them with the product manager using at most three questions before judging. It SHALL build the current experience map from routes, navigation structure, and rendered screens, and SHALL check wayfinding: each page title matches the label of the control that opened it, navigation indicates the current location, every page offers a visible way back or out, success, empty, and error states offer a next step, one concept uses one name across the product, dialogs are not stacked, flows longer than three steps show progress, and mobile top-level navigation has at most five items. It SHALL check core-task depth against the experience map thresholds. It SHALL report literal color, spacing, radius, and type values in UI code and direct use of reference-tier (`--md-ref-*`) tokens in UI code as findings. Visual AI-style findings SHALL come from the `anti-ai-style` review mode and design-system findings from `ds-governance` when those skills are available. The report SHALL be written in the document language to `product-design/reviews/<YYYY-MM-DD>-review.md`, rank findings as P0 (users get lost, stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish), and state for each finding the problem, the impact on users, the recommendation, and whether the fix is UI-only or needs engineering confirmation. When handing the report back, the skill SHALL ask whether the product manager has reference websites, apps, or screenshots to use before `fix` changes visuals; this question SHALL NOT count toward the three confirmation questions and SHALL NOT delay the report. When the team has a designer on record, a finding that has more than one defensible fix and whose choice shapes the product's look or structure SHALL be marked as needing the designer's decision, and the hand-back SHALL state how many findings are marked this way and offer `designer-check`.
+
+#### Scenario: Finding that needs the designer's decision
+
+- **WHEN** a review of a product with a designer on record finds two card styles used for the same kind of content
+- **THEN** the report marks the finding as needing the designer's decision with the options, and the hand-back offers `designer-check`
 
 #### Scenario: Review of a half-built vibe-coded product without a brief
 
@@ -189,7 +200,7 @@ In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` i
 ---
 ### Requirement: Fix mode logic lock
 
-In `fix` mode the skill SHALL apply only the findings the product manager selected. It SHALL change only UI structure, layout, styling, copy, and state presentation, and SHALL NOT change data structures, state management, API calls, or event-handler logic. A selected finding that requires such a change SHALL be marked as needing engineering confirmation and left unapplied. Changes SHALL proceed in layers (tokens and theme, then shared components, then page composition, then missing states) and follow `ds-governance` approval gates when available. After applying, the skill SHALL re-check the affected findings and end with a short summary of what was fixed, what was deferred, and what was verified by rendering versus by reading source.
+In `fix` mode the skill SHALL apply only the findings the product manager selected. It SHALL change only UI structure, layout, styling, copy, and state presentation, and SHALL NOT change data structures, state management, API calls, or event-handler logic. A selected finding that requires such a change SHALL be marked as needing engineering confirmation and left unapplied. A selected finding marked as needing the designer's decision SHALL be applied with the option the product manager chooses and recorded as an open question owned by the designer. Changes SHALL proceed in layers (tokens and theme, then shared components, then page composition, then missing states) and follow `ds-governance` approval gates when available. After applying, the skill SHALL re-check the affected findings and end with a short summary of what was fixed, what was deferred, and what was verified by rendering versus by reading source.
 
 #### Scenario: Logic change is deferred
 
@@ -199,12 +210,17 @@ In `fix` mode the skill SHALL apply only the findings the product manager select
 ---
 ### Requirement: Non-blocking build mode guardrails
 
-In `build` mode the skill SHALL complete the requested screen change following the recorded direction and SHALL NOT block the change on guardrail findings. When the result has more than one primary action in a single region, a dialog with more than six input fields, a narrow table with more than six columns, or a core task that the change pushes beyond its depth threshold, the skill SHALL append at most two sentences of director advice after the result. Before generating UI it SHALL apply `anti-ai-style` prevent mode when available, using `DESIGN_DIRECTION.md` as the recorded direction.
+In `build` mode the skill SHALL complete the requested screen change following the recorded direction and SHALL NOT block the change on guardrail findings. When the result has more than one primary action in a single region, a dialog with more than six input fields, a narrow table with more than six columns, or a core task that the change pushes beyond its depth threshold, or when three or more screens are recorded in `EXPERIENCE_MAP.md` while the direction's designer check is still waiting, the skill SHALL append at most two sentences of director advice after the result. Before generating UI it SHALL apply `anti-ai-style` prevent mode when available, using `DESIGN_DIRECTION.md` as the recorded direction.
 
 #### Scenario: Guardrail advice does not block
 
 - **WHEN** a product manager asks for a modal containing nine input fields during `build`
 - **THEN** the skill builds the modal as requested and appends one or two sentences recommending a drawer or a separate page
+
+#### Scenario: Waiting designer check is suggested, not enforced
+
+- **WHEN** `build` adds a fourth screen to a product whose `DESIGN_DIRECTION.md` shows `Designer check: waiting`
+- **THEN** the skill builds the screen as requested and appends a sentence suggesting `designer-check` while the direction can still change
 
 ---
 ### Requirement: Feature change impact check
@@ -310,3 +326,68 @@ The skill SHALL ask for two kinds of reference separately. The product's own bra
 
 - **WHEN** the product manager answers that they have no brand materials and no liked references
 - **THEN** `discover` continues, the entries are recorded as none, and the candidate directions cite references found in research
+
+---
+### Requirement: Designer on record
+
+`DECISION_LOG.md` SHALL carry a `Designer:` line after the `Document Language:` line, holding the name or role of the team's designer, or `none`. When the line is missing, the skill SHALL ask once whether the team has a designer who will confirm or take over the design, at the first of these moments: after the direction is chosen in `discover`, at the `review` hand-back, or at the start of `designer-check`. It SHALL record the answer and SHALL NOT ask again while a value exists. The question at the `review` hand-back SHALL NOT count toward the three confirmation questions. With `Designer: none` the skill SHALL treat the product manager's confirmations as final and SHALL NOT suggest a designer check. With a designer on record, the Direction Summary of `DESIGN_DIRECTION.md` SHALL show a `Designer check` value of `waiting` or the date and name of the check, a `waiting` value SHALL be listed as an open question owned by the designer, and a waiting check SHALL NOT block any mode.
+
+#### Scenario: Designer is asked about once
+
+- **WHEN** the product manager chooses a direction in `discover` in a project whose `DECISION_LOG.md` has no `Designer:` line
+- **THEN** the skill asks once whether the team has a designer, records `Designer: <name or role>` or `Designer: none`, and later sessions do not ask again
+
+#### Scenario: A team without a designer is not reminded
+
+- **WHEN** `DECISION_LOG.md` contains `Designer: none` and `build` adds a fourth screen
+- **THEN** the skill gives no designer check advice and treats the product manager's confirmed direction as final
+
+---
+### Requirement: Designer check mode
+
+In `designer-check` mode the skill SHALL NOT modify UI source. To prepare a check it SHALL write `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md` from the skill's `assets/DESIGNER_CHECK.template.md` in the document language, containing: the product in three lines (who it is for, why, and the core tasks), the current direction with who decided each part, the materials to open, at most seven questions for the designer ordered by how much of the product each one affects, and what changed since the last check. Each question SHALL be a choice among stated options, SHALL carry the skill's suggestion with its audience or task reason, and SHALL name where to look. A finding that has a single rule-based fix SHALL NOT be put to the designer. Questions beyond seven SHALL be listed separately as later questions. The skill SHALL state where the page is and, when the designer does not work in the same repository, which files must be sent or synced. To record a check it SHALL write each answer into the entry of the document that owns it with `Confirmation: confirmed (designer)`, append a `DECISION_LOG.md` entry that names the designer and, for a relayed answer, who relayed it, resolve the matching open questions, set the `Designer check` value once the direction questions are answered, and list decisions that need UI changes as follow-up for `fix` or `build`. It SHALL NOT record a designer confirmation that neither the designer nor the person relaying stated. A designer's answer that would change the audience, the product purpose, or the feature set SHALL be recorded as a suggestion for the product manager and not applied.
+
+#### Scenario: Preparing a check writes a page and changes no UI
+
+- **WHEN** a product manager asks to prepare a 30-minute check with the designer for a product that has a chosen direction and four screens
+- **THEN** the skill writes a dated page under `product-design/designer-checks/` with at most seven questions, each with options, a suggestion, and where to look, and changes no UI source files
+
+#### Scenario: Relayed answers are recorded as the designer's
+
+- **WHEN** the product manager reports that the designer chose to keep the compact density and to unify two card styles into one
+- **THEN** the density entry and the card decision are marked `confirmed (designer)`, `DECISION_LOG.md` records both with the designer's name and that the product manager relayed them, and the card change is listed as follow-up for `fix`
+
+#### Scenario: An unanswered question stays open
+
+- **WHEN** the designer answers five of seven questions
+- **THEN** the two unanswered questions remain open questions owned by the designer and no entry for them is marked `confirmed (designer)`
+
+---
+### Requirement: Designer-confirmed entries
+
+In every mode, when a request would change an entry marked `confirmed (designer)`, the skill SHALL name the entry, say that the designer confirmed it, and ask whether to change it. When the product manager answers yes, the skill SHALL make the change, record the reason in `DECISION_LOG.md`, and add an open question owned by the designer that describes the change; the next designer check SHALL list it under what changed since the last check. When the person in the conversation states that they are the designer, their decisions SHALL be recorded as the designer's.
+
+#### Scenario: A designer-confirmed entry is changed with a recorded reason
+
+- **WHEN** during `build` the product manager asks for a compact table on a product whose density entry is `confirmed (designer)` as spacious
+- **THEN** the skill names the density entry as confirmed by the designer and asks whether to change it, and after a yes it makes the change, logs the reason, and adds an open question owned by the designer
+
+---
+### Requirement: Document freshness check
+
+Before relying on the `product-design/` documents in any mode, when the target is a git repository the skill SHALL find the last commit that changed `product-design/` and count the later non-merge commits that changed files outside it. When the count is ten or more, the skill SHALL say so in one sentence that gives the count and the date of that commit, SHALL verify against the code any `EXPERIENCE_MAP.md` entry it relies on, and SHALL offer `review` to bring the documents up to date; it SHALL NOT block the request. When git is unavailable it SHALL say that the check was skipped. It SHALL NOT describe the documents as current without the check.
+
+#### Scenario: Documents that fell behind are called out
+
+- **WHEN** `feature-change` runs in a repository where 40 non-merge commits changed files outside `product-design/` after the last commit that changed it
+- **THEN** the first reply states the count and the date of that last commit, offers `review`, and continues with the requested change after checking the affected `EXPERIENCE_MAP.md` rows against the code
+
+---
+### Requirement: Existing specifications are linked, not copied
+
+When the target project already keeps specifications or requirements elsewhere, such as an `openspec/` or `docs/` folder or a PRD, the skill SHALL record their locations and what each one holds in the Related Documents section of `PRODUCT_BRIEF.md`, and SHALL NOT copy feature behaviour from them into `product-design/`.
+
+#### Scenario: A project with an existing spec folder
+
+- **WHEN** `review` first creates `product-design/` in a project that has an `openspec/` folder
+- **THEN** `PRODUCT_BRIEF.md` lists `openspec/` under Related Documents with what it holds, and the `product-design/` documents hold only the audience, direction, navigation, and design decisions

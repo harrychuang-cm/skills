@@ -4,6 +4,7 @@
 Written by uiux-director into the target project's product-design/ folder.
 - Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses. Write narrative content in the document language.
 - Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md.
+- When the team has a designer (DECISION_LOG.md › Designer), the designer has the final word on this document. The PM's choice makes an entry `confirmed` and usable; an entry the designer decided or reviewed is written `confirmed (designer)`. Changing a `confirmed (designer)` entry needs a logged reason and an open question for the designer.
 - A decision is made when it can be written as one sentence that names a source or an audience reason. "Clean and modern" is not a decision.
 - anti-ai-style reads this file as the product's recorded Design Direction.
 -->
@@ -16,6 +17,7 @@ Written by uiux-director into the target project's product-design/ folder.
 | --- | --- |
 | Chosen from | <candidate name(s) on product-design/direction-comparison.html, or "mixed: density of A, color of B"> |
 | Confirmed | <YYYY-MM-DD, by whom> |
+| Designer check | <waiting \| YYYY-MM-DD, by whom \| none: the team has no designer> |
 
 ## Design Decisions
 

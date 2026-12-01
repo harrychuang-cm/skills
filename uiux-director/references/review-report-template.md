@@ -35,7 +35,7 @@ Write for the PM: lead each finding with what the user experiences, not with the
 
 | ID | Problem | Impact on users | Recommendation | Change scope | Where |
 | --- | --- | --- | --- | --- | --- |
-| P0-1 | <what is wrong, in user terms; for depth, include the counted path> | <what users experience: get lost, give up, make an error> | <the change, concretely: where the entry goes, what the state offers> | <UI-only / needs engineering confirmation: why> | <route, screen, file, screenshot> |
+| P0-1 | <what is wrong, in user terms; for depth, include the counted path> | <what users experience: get lost, give up, make an error> | <the change, concretely: where the entry goes, what the state offers> | <UI-only / needs engineering confirmation: why / needs the designer's decision: the options> | <route, screen, file, screenshot> |
 
 ### P1: Unclear Hierarchy Or Extra Effort
 
@@ -67,6 +67,8 @@ Reply with the IDs to fix, for example 「修 P0-1、P0-2、P1-3」. `fix` appli
 
 Before the visual fixes: <is there a website, app, or screenshot you want them to follow? Paste it and say what you like about it.>
 
+For the designer: <n findings need the designer's decision (list the IDs). `designer-check` turns them into a 30-minute page for the designer. Leave this line out when the team has no designer or no finding needs one.>
+
 ## Limits
 
 <What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in.>
@@ -80,3 +82,6 @@ The reference question in Next Step is asked at hand-back, after the report is w
 | --- | --- |
 | UI-only | The fix changes only structure, layout, styling, copy, tokens, or state presentation |
 | needs engineering confirmation | The fix needs a change to data structures, state management, API calls, event-handler logic, or routing that loads data; name which |
+| needs the designer's decision | The team has a designer (`DECISION_LOG.md` › Designer is not `none`), the finding has more than one defensible fix, and the choice shapes the product's look or structure: which of two patterns to keep, how to rank competing content, how the brand shows. State the options. Not for a finding with a single rule-based fix |
+
+A finding marked this way can still be fixed when the PM selects it: `fix` applies the option the PM chooses and records an Open Question owned by the designer.

@@ -3,7 +3,7 @@
 <!--
 Written by uiux-director into the target project's product-design/ folder.
 - Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses, for example "## Target Users（目標使用者）". Write narrative content in the document language.
-- Every entry carries a Confirmation value: `confirmed` (the PM agreed) or `unconfirmed` (inferred or assumed). Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md.
+- Every entry carries a Confirmation value: `confirmed` (the PM agreed) or `unconfirmed` (inferred or assumed). Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md. An entry the team's designer decided or reviewed is written `confirmed (designer)`; in this document that is rare, because the audience, purpose, and features are the PM's to decide.
 - Replace each <placeholder>. Delete rows that do not apply rather than leaving placeholders.
 -->
 
@@ -45,6 +45,14 @@ Up to three tasks the product exists for. `EXPERIENCE_MAP.md` measures how many 
 ## Non-Goals
 
 - <What this product deliberately does not do, and why.>
+
+## Related Documents
+
+Where this project already keeps specifications, requirements, or meeting notes. Feature behaviour stays there and is not copied into `product-design/`. Write "none" when there is nothing else.
+
+| Document or folder | What it holds | Who keeps it current |
+| --- | --- | --- |
+| <openspec/ \| docs/ \| a PRD link \| meeting notes path> | <feature behaviour and change history \| client requirements \| ...> | <PM \| engineering \| ...> |
 
 ## PM References
 

@@ -3,7 +3,7 @@
 <!--
 Written by uiux-director into the target project's product-design/ folder.
 - Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses. Write narrative content in the document language.
-- Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md.
+- Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md. An entry the team's designer decided or reviewed is written `confirmed (designer)`; changing it needs a logged reason and an open question for the designer.
 - Step counting follows uiux-director/references/experience-review.md: one step is one navigation action (tap, click, menu open, list selection) from the entry screen until the screen where the task's primary action is available.
 -->
 
