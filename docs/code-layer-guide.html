@@ -186,10 +186,6 @@
   .sim-toggle:hover { background: var(--bg-soft); }
   .sim-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
   .spacer { flex: 1; }
-  .sim-lang { display: inline-flex; align-items: center; gap: 8px; }
-  .seg-mini { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-soft); }
-  .seg-mini button { border: 0; background: none; border-radius: 6px; padding: 3px 10px; font-size: 12px; color: var(--ink-2); }
-  .seg-mini button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
   .sim-canvas { position: relative; height: 500px; background: var(--canvas); overflow: hidden; outline: none; }
   .sim-story { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% - 556px); min-width: 200px; display: grid; place-items: center; }
   .sim-hint { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 13px; color: var(--ink-3); }
@@ -230,6 +226,7 @@
   .i-btn:hover { background: var(--tool-raise); color: var(--tool-fg); }
   .i-btn[aria-pressed="true"] { background: var(--tool-accent-soft); color: var(--tool-accent); }
   .i-btn:disabled { opacity: 0.4; }
+  .i-btn.i-lang { width: auto; min-width: 26px; padding: 0 5px; font-size: 11px; font-weight: 600; line-height: 1; letter-spacing: 0.02em; }
   .i-body { overflow: auto; min-height: 0; flex: 1 1 auto; }
   .i-guide { padding: 16px 14px; display: grid; grid-template-columns: auto 1fr; gap: 10px 12px; align-items: center; color: var(--tool-dim); }
   .i-guide b { font-weight: 600; color: var(--tool-fg); background: var(--tool-pill); border-radius: 6px; padding: 2px 8px; text-align: center; }
@@ -574,12 +571,6 @@
             <span class="ghost" aria-hidden="true"></span><span class="ghost" aria-hidden="true"></span>
             <button class="sim-toggle" type="button" data-act="toggle" aria-pressed="false" id="sim-toggle"></button>
             <span class="spacer"></span>
-            <span class="sim-lang">介面語言
-              <span class="seg-mini" role="group" aria-label="模擬器的介面語言">
-                <button type="button" data-lang="zh" aria-pressed="true">中文</button>
-                <button type="button" data-lang="en" aria-pressed="false">English</button>
-              </span>
-            </span>
           </div>
           <div class="sim-canvas" id="sim-canvas" tabindex="0" aria-label="模擬的 Storybook 畫布">
             <div class="sim-story"><div class="m-badge" data-el="root"><span class="m-star" aria-hidden="true">★</span><span data-el="content">精選</span></div></div>
@@ -828,8 +819,8 @@
         <div class="a"><p>Storybook 重新啟動過，而且工具更新了。重新整理一次就會用到新版。只是重新啟動、沒有更新的話，頁面會自己恢復連線，不用處理。</p></div>
       </details>
       <details>
-        <summary>介面為什麼是英文？</summary>
-        <div class="a"><p>介面跟著瀏覽器的語言走。想固定成中文，請管理專案的人在 Code Layer 的專案設定加上 <code>"locale": "zh-Hant"</code>。</p></div>
+        <summary>介面可以換成中文或英文嗎？</summary>
+        <div class="a"><p>可以。檢視器標題列的「中」或「EN」按鈕顯示目前的語言，按一下就換成另一種：檢視器、畫布上的標籤、報告和 AI 對話框會一起改，不用重新整理；之後請 AI 修改時，電腦跳出的確認視窗也會用這個語言。</p><p>這個選擇記在你自己的瀏覽器，不會影響同專案的其他人。沒有切換過的人，看到的是專案設定的語言（<code>locale</code>），沒有設定時跟著瀏覽器。</p></div>
       </details>
       <details>
         <summary>檢視器擋到我要看的地方？</summary>
@@ -846,6 +837,14 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.5.0<small>2026-12-01</small></div>
+        <ul>
+          <li>檢視器標題列多了語言按鈕（「中」或「EN」），按一下就換成另一種語言，不用改專案設定，也不用重新啟動。</li>
+          <li>切換時，檢視器、畫布上的標籤、報告和 AI 對話框立即改變，選取的元素不變；之後請 AI 修改時，電腦跳出的確認視窗也用新的語言。</li>
+          <li>選擇記在你自己的瀏覽器，重新整理後仍然有效，不影響同專案的其他人。沒有切換過的人，仍然看專案設定的語言，沒有設定時跟著瀏覽器。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.4.0<small>2026-11-27</small></div>
         <ul>
@@ -923,8 +922,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.4.0";
-  const GUIDE_UPDATED = "2026-11-27";
+  const GUIDE_VERSION = "1.5.0";
+  const GUIDE_UPDATED = "2026-12-01";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -1032,6 +1031,7 @@
       applying: "套用中…", verifying: "已寫入，驗證中…", verified: "已寫入並驗證", undo: "還原", undoing: "還原中…", undoVerifying: "已還原，驗證中…", undone: "已還原並驗證",
       items: (n) => `逐項結果（${n}）`, itemOk: (e) => `已驗證（預期 ${e}，實際 ${e}）`, docs: (n) => `已同步改寫規格文件 ${n} 處`, pending: (n) => `文件待同步（${n}）`,
       copyForAi: "複製給 AI", resolve: "標示完成", derived: "衍生文件已重新產生", reverify: "重新驗證", reloadVerify: "重新整理預覽並驗證",
+      lang: "介面語言：繁體中文，按一下改為 English", langShort: "中",
       copyRef: "複製參照", contrast: (a, b) => `對比 ${a} → ${b}`, pairAccept: "一起改內容色",
       lock: { structure: "display 只供檢視", expression: "運算式或無法辨識的值，不能直接換成 token", unset: "沒有宣告：使用瀏覽器預設值" },
       unbound: "未綁定", literalHint: "寫死的數值，可以換成 token", literalHead: (v) => `寫死的數值：${v}，選一個 token 取代它`,
@@ -1066,6 +1066,7 @@
       applying: "Applying…", verifying: "Written; verifying…", verified: "Written and verified", undo: "Undo", undoing: "Undoing…", undoVerifying: "Undone; verifying…", undone: "Undone and verified",
       items: (n) => `Results (${n})`, itemOk: (e) => `verified (expected ${e}, got ${e})`, docs: (n) => `${n} specification row(s) rewritten in the same write`, pending: (n) => `Documents pending sync (${n})`,
       copyForAi: "Copy for AI", resolve: "Mark done", derived: "Derived artifacts regenerated", reverify: "Verify again", reloadVerify: "Reload the preview and verify",
+      lang: "Interface language: English. Click to switch to Traditional Chinese", langShort: "EN",
       copyRef: "Copy reference", contrast: (a, b) => `Contrast ${a} → ${b}`, pairAccept: "Update content color too",
       lock: { structure: "display is shown for reference only", expression: "An expression or an unrecognised value; it cannot be replaced by a token here", unset: "No declaration: the browser default applies" },
       unbound: "no token", literalHint: "A literal value; it can be replaced by a token", literalHead: (v) => `Literal value: ${v}; pick a token to replace it`,
@@ -1282,6 +1283,7 @@
       <button type="button" class="i-btn" data-act="dev" data-part="dev" aria-pressed="${s.dev}" aria-label="${esc(T.dev)}" title="${esc(T.dev)}">${ICON.code}</button>
       <button type="button" class="i-btn" data-act="ai-toggle" data-part="ai" aria-pressed="${aiShown(s)}" aria-disabled="${!aiOffered}" aria-label="${esc(s.aiReady ? T.aiOpen : aiTip)}" title="${esc(aiTip)}">${ICON.sparkle}</button>
       <button type="button" class="i-btn" data-act="copy" data-part="copy" ${s.selection ? "" : "disabled"} aria-label="${esc(T.copyRef)}" title="${esc(T.copyRef)}">${s.flags.justCopied ? ICON.check : ICON.copy}</button>
+      <button type="button" class="i-btn i-lang" data-act="lang" data-part="lang" aria-label="${esc(T.lang)}" title="${esc(T.lang)}">${esc(T.langShort)}</button>
       <button type="button" class="i-btn" data-act="collapse" data-part="collapse" aria-expanded="${!s.collapsed}" aria-label="${esc(s.collapsed ? T.expand : T.collapse)}" title="${esc(s.collapsed ? T.expand : T.collapse)}">${s.collapsed ? ICON.down : ICON.up}</button>
     </div>`;
   }
@@ -1607,7 +1609,6 @@
     const toggle = $("#sim-toggle");
     toggle.setAttribute("aria-pressed", String(s.on));
     toggle.innerHTML = `${ICON.pointer}<span>${esc(T().toggle)}</span>`;
-    $$("[data-lang]", sim).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === s.lang)));
     if (!s.on) {
       insp.remove();
       return;
@@ -2036,16 +2037,13 @@
 
   /* ------------------------------------------------------------------ events */
   sim.addEventListener("click", (event) => {
-    const target = event.target instanceof Element ? event.target.closest("[data-act],[data-lang]") : null;
+    const target = event.target instanceof Element ? event.target.closest("[data-act]") : null;
     if (!target || !sim.contains(target)) return;
-    if (target.dataset.lang) {
-      s.lang = target.dataset.lang;
-      return render();
-    }
     const name = target.dataset.act;
     const prop = target.dataset.prop ?? s.openRow;
     if (name === "toggle") act.toggle();
     else if (name === "dev") (s.dev = !s.dev), render();
+    else if (name === "lang") (s.lang = s.lang === "zh" ? "en" : "zh"), render();
     else if (name === "collapse") (s.collapsed = !s.collapsed), (s.openRow = null), render();
     else if (name === "copy") act.copy();
     else if (name === "more") (s.more[target.dataset.section] = !s.more[target.dataset.section]), render();
@@ -2399,6 +2397,7 @@
         { sel: '[data-part="dev"]', at: "top", t: "開發者資訊", d: "打開後會多顯示每個值來自哪個檔案的哪一行。設計時不需要開。" },
         { sel: '[data-part="ai"]', at: "top", t: "請 AI 修改", d: "打開「請 AI 修改」的對話框，和選取框標籤上的「AI」一樣。專案沒有啟用時是灰的，滑鼠停上去會說明原因。" },
         { sel: '[data-part="copy"]', at: "top", t: "複製參照", d: "把這個元件的描述複製起來，貼給 AI 就知道你指的是哪裡。" },
+        { sel: '[data-part="lang"]', at: "top", t: "介面語言", d: "「中」或「EN」是目前的語言，按一下換成另一種。選擇記在你自己的瀏覽器，不影響別人。" },
         { sel: '[data-part="collapse"]', at: "top", t: "收合", d: "收成只剩標題列，不擋畫面。" },
         { sel: '[data-part="crumb"]', at: "left", t: "所在層級", d: "◆ 是元件的根。選到內層時，點上層可以往回選。" },
         { sel: '[data-part="child"]', at: "left", t: "內層元素", d: "「↳」後面是元件裡面的東西，點了就進入。" },

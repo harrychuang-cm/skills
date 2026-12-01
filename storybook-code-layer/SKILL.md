@@ -131,7 +131,7 @@ Go through **every** item of `needsConfirmation` with the person, in plain langu
 - `postApply` — commands that regenerate derived documents after each apply. Each needs an `id`, `writes` (paths outside the Storybook root) and a `cwd`. They run after the write; a failure does not undo it.
 - `components.roots`, `components.classPrefixes`, `tokens.prefix` — when listed.
 
-Optional keys the person may want: `locale` (`"zh-Hant"` or `"en"`; default follows the browser), `tokens.tiers[sys].writable: true` (allows system-token edits, which affect every component using the role), `governance.pairing`, `governance.proseScan`.
+Optional keys the person may want: `locale` (`"zh-Hant"` or `"en"`: the language for people who have not chosen one in the panel, otherwise the browser's; since 1.5.0 each person switches with the inspector header's language button, kept in their own browser, so a project rarely needs it), `tokens.tiers[sys].writable: true` (allows system-token edits, which affect every component using the role), `governance.pairing`, `governance.proseScan`.
 
 Save the confirmed binding to a file outside the project and write it:
 

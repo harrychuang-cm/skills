@@ -510,7 +510,7 @@ code:
 ---
 ### Requirement: Interface language
 
-Every string the tool shows — in the toolbar, the panel, the overlay, reasons, reports and the object reference labels — SHALL come from one message catalog with Traditional Chinese and English entries that have identical key sets. The language SHALL follow the binding's `locale` when set and the browser language otherwise, falling back to English. Server error codes SHALL be translated by the catalog; text produced by project check commands SHALL be shown as produced.
+Every string the tool shows — in the toolbar, the panel, the overlay, reasons, reports and the object reference labels — SHALL come from one message catalog with Traditional Chinese and English entries that have identical key sets. The language SHALL follow the viewer's own choice when one is stored, otherwise the binding's `locale` when set, otherwise the browser language, falling back to English. The inspector header SHALL carry a language control that shows the current language and switches to the other language when activated. Switching SHALL store the viewer's choice in the browser, SHALL relabel the toolbar, the panel, the overlay on the canvas and any open report or dialog without a reload, and SHALL make every agent request submitted afterwards ask for its out-of-browser confirmation in the chosen language. When browser storage is unavailable the choice SHALL apply until the tab is closed. Server error codes SHALL be translated by the catalog; text produced by project check commands SHALL be shown as produced.
 
 #### Scenario: The two catalogs stay complete
 
@@ -519,14 +519,63 @@ Every string the tool shows — in the toolbar, the panel, the overlay, reasons,
 
 #### Scenario: Language follows the binding
 
-- **WHEN** the binding sets `locale` to `en` and the browser language is Traditional Chinese
+- **WHEN** the binding sets `locale` to `en`, the browser language is Traditional Chinese, and the viewer has not chosen a language
 - **THEN** the panel, overlay and reports are in English
 
+#### Scenario: The viewer's choice wins and is remembered
+
+- **WHEN** the binding sets `locale` to `en`, the viewer activates the language control, and then reloads the page
+- **THEN** the panel, overlay and reports are in Traditional Chinese before and after the reload
+
+#### Scenario: Switching relabels the canvas without a reload
+
+- **WHEN** a component is selected in English and the viewer switches to Traditional Chinese
+- **THEN** the selection label on the canvas and the inspector show Traditional Chinese text without the story or the page reloading, and the selection is kept
+
+#### Scenario: The confirmation follows the chosen language
+
+- **WHEN** the viewer switches to English and then submits an agent request
+- **THEN** the out-of-browser confirmation for that request uses the English labels
+
+##### Example: which language is shown
+
+| Viewer's choice | Binding `locale` | Browser language | Shown |
+| --------------- | ---------------- | ---------------- | ----- |
+| none | none | en-US | English |
+| none | none | zh-TW | Traditional Chinese |
+| none | en | zh-TW | English |
+| zh-Hant | en | en-US | Traditional Chinese |
+| en | zh-Hant | zh-TW | English |
+
+
 <!-- @trace
-source: add-storybook-code-layer
-updated: 2026-11-25
+source: add-code-layer-language-toggle
+updated: 2026-12-01
 code:
-  - storybook-code-layer/
+  - docs/code-layer-guide.html
+  - storybook-code-layer/template/code-layer/manager/api.ts
+  - storybook-code-layer/template/code-layer/manager.tsx
+  - storybook-code-layer/template/code-layer/runtime/index.ts
+  - storybook-code-layer/template/code-layer/manager/actions.ts
+  - storybook-code-layer/template/code-layer/shared/i18n.ts
+  - docs/skills-usage.md
+  - storybook-code-layer/SKILL.md
+  - storybook-code-layer/template/code-layer/manager/persist.ts
+  - storybook-code-layer/template/code-layer/package.json
+  - storybook-code-layer/template/code-layer/shared/messages.en.ts
+  - storybook-code-layer/template/KNOWN_MANIFESTS.json
+  - storybook-code-layer/template/TEMPLATE_MANIFEST.json
+  - storybook-code-layer/template/code-layer/manager/styles.ts
+  - storybook-code-layer/template/code-layer/shared/messages.zh-Hant.ts
+  - storybook-code-layer/README.md
+  - storybook-code-layer/template/code-layer/shared/protocol.ts
+  - storybook-code-layer/template/code-layer/manager/Inspector.tsx
+tests:
+  - storybook-code-layer/test/test_i18n.test.mjs
+  - storybook-code-layer/test/run_core_loop_browser.mjs
+  - storybook-code-layer/test/test_agent_confirm.test.mjs
+  - storybook-code-layer/test/test_installer_update.test.mjs
+  - storybook-code-layer/test/run_agent_browser.mjs
 -->
 
 ---

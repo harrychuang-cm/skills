@@ -549,7 +549,7 @@ Use $storybook-tools-install to install only the component timeline into ./apps/
 - 已經裝過，要確認安裝是否完整（`--check`）、升級到新版模板（`--update`，不會覆蓋你改過的檔），或整個移除（`--uninstall`，只拿走安裝器放進去的東西）。
 - 需要為專案產生或檢視綁定設定（token 檔位置、元件目錄、檢查指令、規格目錄）。腳本只提出草稿與證據，每個無法由證據決定的項目都會請你確認。
 
-它只改綁既有的 token，不會新增 token 或寫入任意數值。只在 `storybook dev` 存在；面板需要 Chromium 系瀏覽器。
+它只改綁既有的 token，不會新增 token 或寫入任意數值。只在 `storybook dev` 存在；面板需要 Chromium 系瀏覽器。介面有中文與英文，每個人可以在檢視器標題列的「中／EN」按鈕自己切換，選擇記在自己的瀏覽器（1.5.0 起）。
 
 選用的「請 AI 修改」（1.3.0 起，預設關閉）：在檢視器旁的對話框用文字描述檢視器做不到的修改，由你電腦上的 AI 命令列工具（預設 Claude Code）經 `$agent-automation-orchestrate` 在專案的複本上完成。每次請求都會使用你自己的額度，而且要你在瀏覽器外按允許（macOS 系統對話框，或終端機的確認碼）；只有「修改既有檔案、而且在允許範圍內」的結果會寫進專案，整筆可以還原，其他結果專案完全不變。要啟用時請 AI 先說明這些事，你同意後它才會執行 `enable_agent.mjs`。
 

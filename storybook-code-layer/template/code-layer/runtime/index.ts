@@ -1,6 +1,6 @@
 // Preview runtime controller. A singleton per main preview frame; dormant in
 // any other frame (nested route previews, iframe.html opened directly).
-import { applyBindingLocale, t } from "../shared/i18n";
+import { applyBindingLocale, setViewerLocale, t } from "../shared/i18n";
 import { buildReference } from "../shared/reference";
 import {
   API_BASE,
@@ -123,6 +123,10 @@ export class Runtime {
         this.overlay?.setHighlight(element, element ? labelFor(element, this.prefixes) : "");
       }),
       onManager<SyncPayload>(c, EVENTS.sync, (p) => this.live.sync(p)),
+      // The viewer's language choice comes from the manager; the chrome already on screen is relabelled, the story is not reloaded.
+      onManager<{ locale: string | null }>(c, EVENTS.locale, (p) => {
+        if (setViewerLocale(p.locale ?? null)) this.overlay?.relabel();
+      }),
       onManager<{ ready: boolean }>(c, EVENTS.agent, (p) => {
         this.agentReady = Boolean(p.ready);
         this.overlay?.setAgentReady(this.agentReady);
@@ -187,7 +191,7 @@ export class Runtime {
       this.serverReadOnly = Boolean(state?.readOnly?.active);
       this.unwritable = new Set((state?.writableSet?.unwritable ?? []).map((entry) => entry.file));
       this.indexState = "ok";
-      // The binding's language wins over the browser's; chrome already on screen is relabelled.
+      // The binding's language wins over the browser's (the viewer's choice wins over both); chrome already on screen is relabelled.
       if (applyBindingLocale(this.index.locale ?? null)) this.overlay?.relabel();
     } catch {
       this.index = null;

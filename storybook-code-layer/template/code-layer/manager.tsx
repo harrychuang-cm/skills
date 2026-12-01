@@ -15,13 +15,14 @@ import {
   type SelectionPayload,
   type StatusPayload,
 } from "./shared/protocol";
-import { hydrate, refreshServer, syncPreview } from "./manager/actions";
+import { onLocaleChange, setViewerLocale } from "./shared/i18n";
+import { announceLocale, hydrate, refreshServer, syncPreview } from "./manager/actions";
 import { agentSelectionArrived, announceAgentReadiness, openAgentDialog, resumeAgentRun } from "./manager/agent";
 import { restoreLastApply, resumePending } from "./manager/apply";
 import { fetchIndex, fetchSession, fetchState } from "./manager/api";
 import { emitToPreview, onPreview } from "./manager/channel";
 import { CanvasInspector } from "./manager/Inspector";
-import { recallSelection, rememberSelection } from "./manager/persist";
+import { loadViewerLocale, recallSelection, rememberSelection } from "./manager/persist";
 import { store } from "./manager/store";
 import { Tool } from "./manager/Tool";
 
@@ -46,9 +47,13 @@ function restoreSelectionFor(storyId: string | null): void {
 
 if (!scope[FLAG]) {
   scope[FLAG] = true;
+  // The language the person chose in the panel last time; every language change re-renders the panel.
+  setViewerLocale(loadViewerLocale());
+  onLocaleChange(() => store.set({ localeTick: store.get().localeTick + 1 }));
   addons.register(ADDON_ID, () => {
     onPreview(EVENTS.ready, () => {
       syncPreview();
+      announceLocale();
       resumePending();
       announceAgentReadiness();
     });

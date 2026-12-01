@@ -21,9 +21,10 @@ export async function fetchIndex(): Promise<IndexJson | null> {
       return null;
     }
     const index = (await response.json()) as IndexJson;
-    // The binding's language wins over the browser's.
-    const changed = applyBindingLocale(index.locale ?? null);
-    store.set({ index, indexError: null, ...(changed ? { localeTick: store.get().localeTick + 1 } : {}) });
+    // The binding's language wins over the browser's (a choice made in the panel wins over both);
+    // a change re-renders the panel through the locale subscription in the manager entry.
+    applyBindingLocale(index.locale ?? null);
+    store.set({ index, indexError: null });
     return index;
   } catch (error) {
     store.set({ indexError: String(error) });

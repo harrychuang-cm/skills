@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -15,13 +15,13 @@
     },
     {
       "path": "manager.tsx",
-      "sha256": "sha256:b9f5c3b33b672b3829d7d01645b491640aa7d17c9c8f3cc60a6694ce702547f4",
-      "bytes": 5489
+      "sha256": "sha256:b64e651dea7f81f3d3b75de9cda7d9a6d5577f5f791fe26e2c11ee2bcf2fd377",
+      "bytes": 5833
     },
     {
       "path": "manager/Inspector.tsx",
-      "sha256": "sha256:edac0ff5277d0abd68e0fbc678e93f768b901615835e5b7ec191525bf60c7925",
-      "bytes": 25279
+      "sha256": "sha256:d5e78a3cf34f8e29b576485c63b66089fb40a1477ff332692672d9f0a21341e9",
+      "bytes": 25566
     },
     {
       "path": "manager/Tool.tsx",
@@ -30,8 +30,8 @@
     },
     {
       "path": "manager/actions.ts",
-      "sha256": "sha256:d46d795fb2821eeec35550e3b0e6f72f89e8b67c33c8207f2730fb3f2386a0e2",
-      "bytes": 9430
+      "sha256": "sha256:c8db6ac9a5c2c5862aa71ff88929d2acf94d8d41c41688efe07b74c9c0425543",
+      "bytes": 10034
     },
     {
       "path": "manager/agent.ts",
@@ -40,8 +40,8 @@
     },
     {
       "path": "manager/api.ts",
-      "sha256": "sha256:a35cda6e791b7a25ab8185f79306be22d73e640d0af3d379a1f0237fae57f747",
-      "bytes": 5381
+      "sha256": "sha256:aae9e480a9621583000d1f871838ea8c3ec2eb01b063e445c838c172cfff63e1",
+      "bytes": 5436
     },
     {
       "path": "manager/apply.ts",
@@ -105,8 +105,8 @@
     },
     {
       "path": "manager/persist.ts",
-      "sha256": "sha256:4c8863197cd01c9ba40668750444bf9b409fce07bba7f073da91fce8fbe5c502",
-      "bytes": 4373
+      "sha256": "sha256:f49be634a2af87b44d9170330597b5b71534a09845d55e6ff861d30846070368",
+      "bytes": 5279
     },
     {
       "path": "manager/store.ts",
@@ -115,12 +115,12 @@
     },
     {
       "path": "manager/styles.ts",
-      "sha256": "sha256:2fe12e7c1f8eb57a3a7244343af1f969ca451c03d0e6396adb86098cc582e0b7",
-      "bytes": 20930
+      "sha256": "sha256:fb85c9f9fbd619d1335345d536b9baf17613b8ec72deddad58e476651924dc91",
+      "bytes": 21184
     },
     {
       "path": "package.json",
-      "sha256": "sha256:4b73462e64fe32e21bafa67317b2e07afacf5389b412dfe20e20752b730a3897",
+      "sha256": "sha256:fbd7457a99df17ee48dca90bb240e07efacbaa08fc2ab667531bb33916a8b01d",
       "bytes": 64
     },
     {
@@ -175,8 +175,8 @@
     },
     {
       "path": "runtime/index.ts",
-      "sha256": "sha256:9b118f645536d8bcdecb7fa4e6952b46af2147140bb47571a66734c0ec619f77",
-      "bytes": 26078
+      "sha256": "sha256:36d411d6f5df5a92dff1e265eb6119efb77fed0ee753bb91dd2e36b7e4090806",
+      "bytes": 26417
     },
     {
       "path": "runtime/inherit.ts",
@@ -440,8 +440,8 @@
     },
     {
       "path": "shared/i18n.ts",
-      "sha256": "sha256:c5e514e797a8ec28810b4e28fdd8731ee735b751ff8a62a6021f10be7529360f",
-      "bytes": 3032
+      "sha256": "sha256:6bc647454bcd135cd2584530ececbcfa2359e08466607aad96075f9fd08e096b",
+      "bytes": 3953
     },
     {
       "path": "shared/kinds.d.mts",
@@ -480,13 +480,13 @@
     },
     {
       "path": "shared/messages.en.ts",
-      "sha256": "sha256:00d88b96cae0d4217759b9b8afb18fa6e239829b7399fc97454ef74bab76b535",
-      "bytes": 36541
+      "sha256": "sha256:6f4bdc17071dfb60bb41eb8a5af73ddbb38a0d1d2163ba2e388cc03d512bf93e",
+      "bytes": 36671
     },
     {
       "path": "shared/messages.zh-Hant.ts",
-      "sha256": "sha256:283b626923d7b2a5b1712a158ce90d96817fc84a278a2c514c013b903c2dacb5",
-      "bytes": 34805
+      "sha256": "sha256:4065e5b17077505a4eca0a0b9a6c428019f30c506b97d40cf14e6964078adbf1",
+      "bytes": 34922
     },
     {
       "path": "shared/pairing.d.mts",
@@ -515,8 +515,8 @@
     },
     {
       "path": "shared/protocol.ts",
-      "sha256": "sha256:4b1e73ee02a5fb3c40d39029fa00708a327281a3bd188233df97e8905cc13f78",
-      "bytes": 17598
+      "sha256": "sha256:4cd1ff5076d77cd6748531ec8e238cf0e9fe2c293ab1b00c155ae5ddb0737729",
+      "bytes": 17846
     },
     {
       "path": "shared/reference.ts",

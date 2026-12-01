@@ -34,6 +34,11 @@ export const EVENTS = {
   layout: "code-layer/layout",
   /** manager → preview: whether AI runs are ready (the selection label shows its AI button only then). */
   agent: "code-layer/agent",
+  /**
+   * manager → preview: the language the viewer chose in the panel (null: none). The preview cannot read
+   * the manager's storage (under composition it can be another origin), so the manager tells it.
+   */
+  locale: "code-layer/locale",
 } as const;
 
 /** Version of the channel payloads, of the trace and of stored drafts. */

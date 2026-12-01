@@ -30,6 +30,8 @@ export const zhHant = {
   "inspector.expand": "展開",
   "inspector.dev": "開發者資訊：顯示檔案位置與 token 鏈",
   "inspector.drag": "拖曳移動",
+  "inspector.languageShort": "中",
+  "inspector.language": "介面語言：繁體中文，按一下改為 English",
   "guide.selectKey": "點一下",
   "guide.select": "選取元件",
   "guide.drillKey": "雙擊",

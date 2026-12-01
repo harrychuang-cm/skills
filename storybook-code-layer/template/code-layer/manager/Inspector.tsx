@@ -7,12 +7,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { createPortal } from "react-dom";
 import { useGlobals } from "storybook/manager-api";
 
-import { t } from "../shared/i18n";
+import { getLocale, t } from "../shared/i18n";
 import { sectionLabel, suspendText } from "../shared/labels";
 import { SECTIONS } from "../shared/properties";
 import { GLOBAL_KEY, type ElementTrace, type IndexJson, type LayoutPayload } from "../shared/protocol";
 import { buildReference } from "../shared/reference";
-import { highlight, selectDescriptor } from "./actions";
+import { highlight, selectDescriptor, switchLocale } from "./actions";
 import { closeAgentDialog, fetchAgentStatus, openAgentDialog } from "./agent";
 import { fetchState } from "./api";
 import { applyDrafts } from "./apply";
@@ -28,7 +28,7 @@ import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
 import { DEFAULT_INSPECTOR_PREFS, loadInspectorPrefs, saveInspectorPrefs, type InspectorPrefs } from "./persist";
 import { store, useLocale, useStore } from "./store";
-import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TitleText, WIDTH } from "./styles";
+import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TextButton, TitleText, WIDTH } from "./styles";
 
 const MARGIN = 8;
 const STATE_REFRESH_MS = 3000;
@@ -399,6 +399,9 @@ function Inspector() {
         <IconButton type="button" disabled={!trace} aria-label={t("header.copyTitle")} title={t("header.copyTitle")} onClick={() => void copy()} data-code-layer-action="copy-reference" data-copied={copied ? "true" : "false"}>
           {copied ? <CheckIcon /> : <CopyIcon />}
         </IconButton>
+        <TextButton type="button" aria-label={t("inspector.language")} title={t("inspector.language")} onClick={switchLocale} data-code-layer-action="language" data-locale={getLocale()}>
+          {t("inspector.languageShort")}
+        </TextButton>
         <IconButton type="button" aria-expanded={!prefs.collapsed} aria-label={prefs.collapsed ? t("inspector.expand") : t("inspector.collapse")} title={prefs.collapsed ? t("inspector.expand") : t("inspector.collapse")} onClick={() => update({ collapsed: !prefs.collapsed })} data-code-layer-action="collapse">
           <ChevronIcon up={!prefs.collapsed} />
         </IconButton>

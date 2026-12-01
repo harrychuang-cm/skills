@@ -32,6 +32,8 @@ export const en: Record<keyof typeof zhHant, string> = {
   "inspector.expand": "Expand",
   "inspector.dev": "Developer details: show file locations and token chains",
   "inspector.drag": "Drag to move",
+  "inspector.languageShort": "EN",
+  "inspector.language": "Interface language: English. Click to switch to Traditional Chinese",
   "guide.selectKey": "Click",
   "guide.select": "Select a component",
   "guide.drillKey": "Double-click",
