@@ -17,7 +17,7 @@ Written by uiux-director into the target project's product-design/ folder.
 | --- | --- |
 | Chosen from | <candidate name(s) on product-design/direction-comparison.html, or "mixed: density of A, color of B"> |
 | Confirmed | <YYYY-MM-DD, by whom> |
-| Designer check | <waiting \| YYYY-MM-DD, by whom \| none: the team has no designer> |
+| Designer check | <waiting \| partly YYYY-MM-DD \| YYYY-MM-DD, by whom \| none: the team has no designer> |
 
 ## Design Decisions
 

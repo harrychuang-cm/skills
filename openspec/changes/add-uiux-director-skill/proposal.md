@@ -4,6 +4,10 @@ PM 用 AI 做產品畫面時，缺少一個能先釐清 TA 與產品目的、再
 
 實作後補充（2026-12-01）：回頭看現有專案的修改紀錄，原本的五個模式解決了「沒有設計基礎就開始做」與「交接前沒有健檢」，但所有確認都由 PM 完成，團隊裡的設計師只在提供色票時出現：PM 加 AI 可以從定方向一路做到修正，設計師進場時方向已經是最高依據，設計師調過的地方之後被改掉也沒有人告知。另外「先改文件再改產品」只靠約定撐不久，文件落後時沒有任何提醒。
 
+再補充（2026-12-01）：`fix` 修完後的摘要（修了哪些、哪些延後與原因、怎麼驗證）只出現在對話裡；健檢報告沒有狀態欄位，「在報告標記已修」沒有固定格式。幾個月後打開報告，看得到為什麼要修，卻查不到實際改了哪些檔案、哪幾條沒修、為什麼沒修。
+
+再補充（2026-12-01，第二項）：健檢報告只有 Markdown，PM 要在腦中想像畫面才看得懂問題在哪；修正後也沒有修正前後的畫面可以對照，很難一眼判斷改得對不對。
+
 ## What Changes
 
 - 新增第六個模式 `designer-check`（設計師確認）：準備一頁設計師 30 分鐘內看得完的確認單（三行產品摘要、目前方向、要看的東西、最多七個要設計師決定的問題、上次確認後改了什麼），並把設計師的回答寫回文件、標成 `confirmed (designer)`。不改 UI 原始碼。
@@ -11,6 +15,8 @@ PM 用 AI 做產品畫面時，缺少一個能先釐清 TA 與產品目的、再
 - 設計師確認過的條目被改動時：先說出是哪一條、問要不要改，PM 同意就照做，記下原因，並列成設計師的待辦問題，下一次確認單會列出。
 - 文件過期檢查：每個模式讀文件前，用 git 比對 `product-design/` 最後一次更新之後產品又改了幾次，達 10 次以上就用一句話說出來並提議 `review`，不阻擋。指引區塊補上「不透過 skill 改功能或改到已確認條目，也要更新文件」。
 - `review` 把「有不只一種合理修法、需要設計判斷」的發現標成需設計師決定，交回報告時提議 `designer-check`。
+- `fix` 的結果寫回來源文件：健檢報告新增 `Fix Log`，每列一個被選的項目，寫日期、狀態、改了什麼、改了哪些檔案、怎麼驗證，以及偏離建議或延後的原因，只往下加不改舊列；套用設計師確認單的決定時，填確認單 After The Check 表新增的 Status 與 Fix record 兩欄。`DECISION_LOG.md` 記一列指向這份紀錄，對話摘要說出紀錄在哪裡。
+- 健檢報告附一份給人看的 HTML 頁（`product-design/reviews/<日期>-review.html`）：每次 `review` 產生，含摘要、核心任務步數與每條發現；每條在修正前就附問題所在畫面的實際截圖（知道位置時框出問題處）與「為什麼要改」：對使用者的影響，加上依據的規則、門檻或證據（md 的發現表新增 Basis 欄）；之後每次 `fix` 更新同一份，修好的項目並排顯示修正前與修正後，延後的寫原因，還沒選的標示出來。截圖只用實際渲染或 PM 提供的畫面，不能渲染時寫明原因，不畫模擬畫面。md 報告保留，仍是之後 AI 與 `fix` 引用編號的依據。新增 `assets/review-report.template.html`（明亮中性、離線、無外部資源）。
 - 目標專案已在別處維護規格（`openspec/`、`docs/`、PRD）時只連結不複製，`PRODUCT_BRIEF.md` 新增 Related Documents；`discover` 訪談前先讀 PM 提供的會議記錄、客戶簡報或既有規格，只問缺的。
 - 重寫 `uiux-director/SKILL.md`：`name` 改為 `uiux-director`，description 改為英文主體加中文觸發詞，修復安裝腳本失敗。
 - 新增五個模式：`discover`（0→1 釐清 TA、產品目的、研究、設計方向）、`build`（依方向做畫面且不阻擋探索）、`review`（對已 vibe coding 一半的專案做 UI/UX 健檢）、`fix`（只動 UI 結構與樣式的修正）、`feature-change`（增刪功能並檢查對核心任務深度的影響）。
@@ -44,6 +50,8 @@ PM 用 AI 做產品畫面時，缺少一個能先釐清 TA 與產品目的、再
   - uiux-director/references/（新增：discovery-interview.md、product-research.md、design-direction.md、md3-token-method.md、experience-review.md、feature-change.md、review-report-template.md）
   - uiux-director/assets/（新增：四份文件模板與 direction-comparison.template.html）
   - uiux-director/references/designer-check.md、uiux-director/assets/DESIGNER_CHECK.template.md（新增：設計師確認的流程與確認單模板）
+  - uiux-director/references/review-report-template.md、uiux-director/assets/DESIGNER_CHECK.template.md、uiux-director/SKILL.md 的 Fix 段落（修正紀錄：Fix Log 與 After The Check 的 Status、Fix record 欄）
+  - uiux-director/assets/review-report.template.html（新增：健檢報告的 HTML 頁模板）、uiux-director/references/experience-review.md（走查時保存修正前截圖）
   - scripts/skill-dependencies.json（新增 uiux-director 的 support 依賴）
   - README.md（新增 skill 段落）
 - 修復：`node scripts/install_agent_skills.mjs` 因 name 與資料夾不符而全部失敗的問題。

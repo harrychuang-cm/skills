@@ -164,7 +164,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 
 ### PM 的確認讓方向可用，設計師的確認才算定案，但不阻擋
 
-決定：`DECISION_LOG.md` 在 `Document Language:` 之後新增 `Designer:` 一行，值為姓名或角色，或 `none`。缺漏時問一次，時點取最先發生的：`discover` 選定方向後、`review` 交回報告時（不計入三題）、或 `designer-check` 一開始；之後不再問。`none` 表示團隊沒有設計師：PM 的確認就是定案，不提醒，行為與原本相同。有設計師時，`DESIGN_DIRECTION.md` 的 Direction Summary 多一列 `Designer check`（`waiting`，或日期與確認者），`waiting` 同時列在 Open Questions、Owner 為設計師。等待中不阻擋任何模式；`EXPERIENCE_MAP.md` 已記錄三個以上畫面而仍在等待時，`build` 的建議句提醒一次。分工：TA、目的、功能與流程由 PM 決定；外觀（八項決策、密度、token 計畫）有設計師時由設計師定案；導航與核心任務路徑兩者都可確認。設計師的回答若會改變 TA、目的或功能，記成給 PM 的建議，不直接套用。
+決定：`DECISION_LOG.md` 在 `Document Language:` 之後新增 `Designer:` 一行，值為姓名或角色，或 `none`。缺漏時問一次，時點取最先發生的：`discover` 選定方向後、`review` 交回報告時（不計入三題）、或 `designer-check` 一開始；之後不再問。`none` 表示團隊沒有設計師：PM 的確認就是定案，不提醒，行為與原本相同。有設計師時，`DESIGN_DIRECTION.md` 的 Direction Summary 多一列 `Designer check`（`waiting`，或日期與確認者），`waiting` 同時列在 Open Questions、Owner 為設計師。等待中不阻擋任何模式；`EXPERIENCE_MAP.md` 已記錄三個以上畫面而仍在等待時，`build` 的建議句提醒一次。分工：TA、目的、功能與流程由 PM 決定；外觀（八項決策、密度、token 計畫）有設計師時由設計師定案；導航與核心任務路徑兩者都可確認。設計師的回答若會改變 TA、目的或功能，記成給 PM 的建議，不直接套用。演練後補充：`Designer check` 多一個值 `partly <日期>`，表示確認過但還有題目沒回答；`build` 只在 `waiting`（從沒確認過）時提醒。準備確認單前最多問一題（`Designer:`），其餘不知道的寫成假設並在交回時提出，文件沒記錄的不猜。
 
 理由：skill 的第一條原則是讓 PM 自由探索，設計師確認不能變成閘門；但完全沒有標示時，PM 確認過的方向會被之後的 AI 當成最高依據，設計師晚到反而變成推翻的人。`none` 讓沒有設計師的團隊不被打擾。三個畫面是「方向看得出來、改起來還便宜」的估計值，未經量測。
 
@@ -192,6 +192,26 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 
 理由：同一件事寫在兩個地方，一定有一份會過期；已有 OpenSpec 的專案再加 `product-design/` 就是這個情況。先讀會議記錄，設計師之後讀 brief 拿到的是第一手內容，不是 PM 憑記憶回答的版本。
 
+### 修正結果寫回來源文件的 Fix Log
+
+決定：`fix` 結束時，把每個被選項目的結果寫回它來自的文件。來自健檢報告的項目，寫在報告的 `## Fix Log`（位於 Open Questions 之後、Next Step 之前），每項一列：Finding、Date、Status、What changed、Files、How verified、Notes。Status 只有四個值：`fixed`、`fixed with the PM's option (designer to confirm)`、`deferred: needs engineering confirmation`、`deferred: waiting for a PM decision`。How verified 寫 `rendered at <viewport> and seen` 或 `read from source only`，深度相關的項目另寫重算後的步數（例如 3 → 2）。Notes 寫偏離建議或延後的原因，例如 PM 選了建議以外的選項。Fix Log 只往下加：之後再處理同一條就加新列，舊列不改，同一條的最新一列就是目前狀態；沒有列的項目表示還沒被選。來自設計師確認單的決定，填確認單 After The Check 表新增的兩欄：Status（同一組值）與 Fix record（日期、改了哪些檔案、怎麼驗證），同樣只往下加。寫完紀錄後追加一筆 `DECISION_LOG.md`：Change 列出修好與延後的 ID 並指向紀錄位置，Reason 寫依據的報告或確認單；最後在對話給三組摘要，並說紀錄在哪裡。
+
+理由：健檢報告已經寫了「為什麼要修」（問題、對使用者的影響、建議），把「改了什麼、怎麼驗證、為什麼沒修」放在同一處最好找，打開一份報告就看得到從發現到處理的經過。原本只寫「在報告標記已修」卻沒有欄位，每次標法可能不同；對話摘要也會隨對話消失。`DECISION_LOG.md` 只放 ID 與指標，避免同一件事寫兩份而不一致。
+
+替代方案：另開 `product-design/fixes/<日期>-fix.md`——多一個資料夾要找，且要回頭對照報告才看得懂每一條是什麼；全部寫進 `DECISION_LOG.md`——一列放不下檔案清單與驗證方式，log 會變得難讀。
+
+範圍外：新的 `review` 讀取舊 Fix Log 以延續延後項目；`fix` 自動 commit。
+
+### 健檢報告附 HTML 頁，修正後並排修正前後
+
+決定：`review` 寫 md 報告的同時，依 `assets/review-report.template.html` 產生同名的 `product-design/reviews/<YYYY-MM-DD>-review.html`。頁面內容由 md 報告與截圖產生：報告摘要、各級發現數與修正進度（已修、延後、還沒選）、核心任務步數、每條發現（問題、為什麼要改、建議、改動範圍、位置）與它的狀態、未決問題與限制。修正前的頁面就要讓 PM 看懂每一條：問題所在畫面的截圖，知道位置時用一個框標出問題處（以百分比座標疊在圖上，不改動截圖本身）；「為什麼要改」由對使用者的影響與依據組成，依據是這條違反的規則、門檻或證據（例如核心任務 3 步超過 2 步上限、迷路檢查的哪一項、`anti-ai-style` 的 tell ID、token 檢查、PM 的參考或研究到的慣例）。md 報告的 P0／P1／P2 發現表因此新增 Basis 欄；畫面和 token 發現表原有的 Source 欄沿用。截圖放在 `product-design/reviews/<YYYY-MM-DD>-review/`：`before-<ID>.png` 是 review 走查時問題所在的畫面；`after-<ID>.png` 是 `fix` 後以同一 viewport 重拍的同一畫面，再修同一條時換成最新的一張，歷次經過留在 md 的 Fix Log。每次 `fix` 寫完 Fix Log 後重新產生整份 HTML：修好的項目並排顯示修正前與修正後（寬螢幕左右、窄螢幕上下），延後的顯示原因，沒被選的標示還沒選。截圖只能是實際渲染的畫面或 PM 提供的截圖；不能渲染時（只讀原始碼、需要登入、沒有可用的瀏覽器工具）在該位置寫「沒有截圖」與原因，不畫也不模擬畫面。拍攝時用範例或測試資料，不拍真實客戶資料。不是畫面問題的發現（例如程式碼裡寫死的色碼）可以沒有截圖，改列出檔案。HTML 不另外手改；md 是之後的 AI 與 `fix` 讀取的紀錄。交回時先給 HTML 的路徑與開啟方式，再給 md 的路徑。頁面風格沿用設計方向比較頁的明亮中性頁面 token，離線、沒有外部資源，不用漸層、半透明與毛玻璃，區塊不加外框，字不小於 12px，`<html lang>` 依文件語言。
+
+理由：PM 看 Markdown 表格時要自己想像畫面，修正後也沒有畫面可以對照，判斷不了改得對不對；並排的修正前後是最直接的證據。修正前就附截圖與依據（使用者要求），PM 選要修哪幾條時才判斷得了值不值得修，而不是只能相信 AI 的結論。整份報告做成一頁（使用者選定），從發現問題到修好都在同一處，也看得到還沒修的。md 保留，是因為 AI 讀表格比讀 HTML 穩定，`fix` 也靠 md 的編號與 Fix Log；HTML 每次從 md 重新產生，兩份不會各自演變。明亮中性與比較頁一致，產品截圖多為淺色，放在淺底上最接近實際樣子（使用者選定）。
+
+替代方案：只在 `fix` 後產生修正結果頁——看不到還沒修的問題，使用者沒選；只留 HTML——AI 與 `fix` 要從 HTML 解析編號與 Fix Log；深色操作台（與 pipeline-board 等靜態報告一致）——使用者選了明亮；把截圖以 base64 內嵌成單一檔案——檔案會很大，每次重拍都要重寫整份，改用旁邊的資料夾。
+
+範圍外：PDF 匯出、自動截圖腳本、把 HTML 發布到外部網站。
+
 ## Implementation Contract
 
 **行為：**
@@ -208,13 +228,15 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - `uiux-director/README.md`（繁中，給 PM 看的使用說明與範例對話）、`uiux-director/agents/openai.yaml`（沿用 `anti-ai-style/agents/openai.yaml` 結構）。
 - repo `README.md` 新增 `### uiux-director` 段落，說明用途、五個模式、與同伴 skill 的關係與安裝指令。
 - 2026-12-01 補充的檔案契約：`uiux-director/references/designer-check.md`（誰決定什麼、何時進行、準備與記錄的步驟、設計師確認的條目被改動時怎麼處理）；`uiux-director/assets/DESIGNER_CHECK.template.md`（確認單）；`DECISION_LOG.template.md` 多 `Designer:` 一行，Mode 含 `designer-check`；`DESIGN_DIRECTION.template.md` 的 Direction Summary 多 `Designer check` 一列；`PRODUCT_BRIEF.template.md` 多 Related Documents；四份模板的說明都寫明 `confirmed (designer)`；`agent-pointer.snippet.md` 多「改功能要更新文件」與「設計師確認的條目先問再改」兩句；`SKILL.md` 的模式表與路由表各多一列，並有 Designer Check 段落與文件過期檢查規則，長度不超過 230 行；`review-report-template.md` 的 Change Scope 多 `needs the designer's decision`；README 與 `agents/openai.yaml` 改為六個模式。
+- 2026-12-01 再補充的檔案契約：`review-report-template.md` 的報告結構多 `## Fix Log`（Open Questions 之後、Next Step 之前），附四個 Status 值的說明、How verified 的寫法與只往下加的規則；`DESIGNER_CHECK.template.md` 的 After The Check 表多 Status 與 Fix record 兩欄；`SKILL.md` 的 Fix 第 4 步改為 Record and summarize（先寫紀錄、再寫 `DECISION_LOG.md`、最後對話摘要說出紀錄位置）；`designer-check.md` 說明 `fix` 套用確認單決定時填這兩欄；README（uiux-director 與 repo）的 `fix` 說明提到修正紀錄。
+- 2026-12-01 第三次補充的檔案契約：新增 `assets/review-report.template.html`（明亮中性頁面 token 沿用比較頁的 `--page-*`；版頭、摘要與修正進度、核心任務步數、依 P0／P1／P2 與畫面和 token 分組的發現區塊、每條的狀態標籤、為什麼要改（影響與依據）、可選的問題位置框、修正前後圖片對、沒有截圖時的說明區塊、延後原因、修正紀錄、未決問題、限制；離線、無外部資源）；`review-report-template.md` 的 P0／P1／P2 發現表多 Basis 欄，並多一段說明 HTML 頁怎麼產生、截圖資料夾與檔名、問題位置框、拍攝規則；`experience-review.md` 的走查步驟加上保存每條發現所在畫面的修正前截圖；`SKILL.md` 的 review 報告與交回步驟、fix 的重新檢查與紀錄步驟、文件表的 reviews 列提到 HTML 頁與截圖，長度仍不超過 230 行；README（uiux-director 與 repo）說明 HTML 報告。
 
 **失敗模式：**
 
 - 沒有網路研究工具：明說未研究，研究段標示未驗證，不捏造。
 - 同伴 skill 缺席：使用底線並在輸出中說明。
 - 無 `AGENTS.md`／`CLAUDE.md`：先問再建。
-- fix 遇到需改邏輯的項目：不套用，標示需工程確認。
+- fix 遇到需改邏輯的項目：不套用，標示需工程確認，並在 Fix Log 記一列 `deferred: needs engineering confirmation` 與原因。
 
 **驗收：**
 
@@ -225,6 +247,8 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - `direction-comparison.template.html` 在離線狀態以瀏覽器開啟可正常顯示，寬度 1280px 並排、375px 堆疊，不含漸層、毛玻璃與外部資源請求；每個候選以一組 `--md-sys-*` 值與指向它們的 `--md-comp-*` 槽位呈現，demo markup 與樣式中沒有 hex 值與 `--md-ref-*` 引用；模板預設值不含 `#6750A4` 與 Roboto。
 - 以新 session 實際演練：一次 `discover`（從一句話產品點子開始）與一次 `review`（以使用者指定的 vibe-coded 專案），確認模式判定、語言詢問、文件產出與「review 不改 UI 原始碼」符合 spec。
 - 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練另列任務。
+- 健檢報告的 HTML 頁模板：以無頭瀏覽器開啟，寬 1280 與 375 都沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`anti-ai-style` 的掃描沒有發現；review 與 fix 產生 HTML 的實際演練另列任務。
+- 修正紀錄：兩份模板含 Fix Log 與 Status、Fix record 欄；`SKILL.md` 不超過 230 行；`fix` 的實際演練（健檢後選三項、其中一項需改事件邏輯）另列任務。
 
 **範圍：**
 
@@ -250,6 +274,12 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - [設計師讀不到 product-design/（在另一個 repo 或只用 Figma）] → 準備確認單時說明檔案位置，設計師不在同一個 repo 時列出要另外送的檔案。
 - [過期檢查在 monorepo 把無關的 commit 算進去] → 只說出次數並提議 `review`，不阻擋；次數是提醒不是判定。
 - [`product-design/` 與既有規格各寫一份而互相矛盾] → 既有規格只連結不複製，Related Documents 寫明各自負責什麼。
+- [Fix Log 與 `DECISION_LOG.md` 各寫一份而不一致] → `DECISION_LOG.md` 只列 ID 並指向 Fix Log，細節只寫在一處。
+- [Fix Log 隨多次修正越來越長] → 每列一個項目、只寫一句；同一條的最新一列就是目前狀態，不需要回頭整理。
+- [不能渲染時用模擬畫面充當截圖] → 明文禁止；沒有截圖就寫原因，修正紀錄的驗證方式標 `read from source only`。
+- [截圖拍到真實客戶資料] → 規定用範例或測試資料拍；避不開時不拍，改寫原因。
+- [HTML 與 md 內容不一致] → HTML 每次從 md 重新產生，不手改。
+- [截圖讓目標 repo 變大] → 每條最多一張修正前、一張修正後，再修時換掉修正後那張。
 
 ## Migration Plan
 

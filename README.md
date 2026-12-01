@@ -328,8 +328,8 @@ Six modes, one per request:
 |---|---|---|
 | `discover` | Shaping a product from an idea | The four documents and `product-design/direction-comparison.html`, which renders the same screen in two or three candidate directions with real reference products and source links |
 | `build` | Making screens inside the recorded direction | The requested UI; guardrails add at most two sentences of advice and never block |
-| `review` | Checking a half-built or vibe-coded product | `product-design/reviews/<date>-review.md` with P0/P1/P2 findings; no UI source changes |
-| `fix` | Applying the findings the PM selected | UI-only changes; data structures, state, API calls, and event logic stay untouched |
+| `review` | Checking a half-built or vibe-coded product | `product-design/reviews/<date>-review.md` with P0/P1/P2 findings, each with its basis, plus `<date>-review.html` for people with a real screenshot of each finding's screen (before and after once fixed); no UI source changes |
+| `fix` | Applying the findings the PM selected | UI-only changes; data structures, state, API calls, and event logic stay untouched; each selected finding's outcome (fixed or deferred with the reason, files changed, how it was verified) is appended to the review report's Fix Log |
 | `feature-change` | Adding, removing, parking, or moving a feature | An impact check on navigation and core-task depth before the change |
 | `designer-check` | Bringing the team's designer in | `product-design/designer-checks/<date>-designer-check.md`: at most seven questions sized for 30 minutes, each a choice with a suggestion; answers are written back as `confirmed (designer)`; no UI source changes |
 

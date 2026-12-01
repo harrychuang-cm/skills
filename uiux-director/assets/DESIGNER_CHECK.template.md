@@ -2,10 +2,14 @@
 
 <!--
 Written by uiux-director into the target project's product-design/designer-checks/ folder as <YYYY-MM-DD>-designer-check.md (add -2, -3 for another check on the same day).
-- Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses. Write narrative content and table cells in the document language.
+- Do not copy this comment into the page.
+- Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses to the section headings. Write narrative content and table cells in the document language.
+- <product> is the product's name from PRODUCT_BRIEF.md › Product Summary; when it has none, use the project folder name.
+- Do not guess. Where the documents and the log do not record who decided something or when, write "not recorded". A material that is mentioned but missing is listed as missing.
 - Sized for one sitting of about 30 minutes: at most seven questions, the ones that affect the most screens first. Further questions go under Later.
 - Every question is a choice the designer can answer in a few words. Leave out anything with a single rule-based fix; that goes to `fix`.
-- The Answer column is filled only with what the designer said, or what the PM relays as the designer's decision. An empty Answer means the question is still open. When an answer is recorded, the entry it settles becomes `confirmed (designer)` in the document that owns it, and Recorded in names that entry.
+- The Answer column is filled only with what the designer said, or what the PM relays as the designer's decision. An empty Answer means the question is still open; so does "pending: <their words>" for an answer the designer has put off. When an answer is recorded, the entry it settles becomes `confirmed (designer)` in the document that owns it, and Recorded in names that entry.
+- Status and Fix record under After The Check are filled only by `fix`, when it applies a decision from this page, with the status values of uiux-director/references/review-report-template.md › Writing The Fix Log. A later `fix` of the same decision adds a row; earlier rows stay as they are.
 - Follow uiux-director/references/designer-check.md.
 -->
 
@@ -29,7 +33,7 @@ Written by uiux-director into the target project's product-design/designer-check
 
 | Part | Current answer | Decided by | Entry |
 | --- | --- | --- | --- |
-| <Density \| Key color \| Type \| Navigation model \| ...> | <the value in plain words> | <PM, <date> \| designer, <date> \| assumed by the AI> | <DESIGN_DIRECTION.md › Density Profile> |
+| <Density \| Key color \| Type \| Navigation model \| ...> | <the value in plain words> | <PM, <date> \| designer, <date> \| assumed by the AI \| not recorded> | <DESIGN_DIRECTION.md › Density Profile> |
 
 ## What To Open
 
@@ -37,7 +41,7 @@ Written by uiux-director into the target project's product-design/designer-check
 | --- | --- | --- |
 | <direction comparison page \| the running product \| latest review report \| design-system/ \| reference screenshots> | <product-design/direction-comparison.html, a local URL and the command that starts it, ...> | <what it shows> |
 
-<When the designer does not work in this repository: the files above that must be sent or synced, by path.>
+<Where the designer reads these. Same repository: say so. Elsewhere (another repository, a design tool only): the files above that must be sent or synced, by path. Not known yet: say that the page assumes the same repository.>
 
 ## Questions For The Designer
 
@@ -59,10 +63,10 @@ Written by uiux-director into the target project's product-design/designer-check
 
 ## Not Needed From The Designer
 
-<What the review already found and `fix` already handles without a design decision, in one or two sentences, so the designer's time goes to the questions above.>
+<What the review already found and `fix` already handles without a design decision, in one or two sentences, so the designer's time goes to the questions above. Without a review: say that none has been run, and name only what was noticed while preparing.>
 
 ## After The Check
 
-| Decision | Needs a UI change | Next step |
-| --- | --- | --- |
-| <the designer's decision> | <yes \| no> | <`fix` \| `build` \| `feature-change` \| none> |
+| Decision | Needs a UI change | Next step | Status | Fix record |
+| --- | --- | --- | --- | --- |
+| <question number and the designer's decision> | <yes \| no> | <`fix` for existing screens \| `build` for a new screen \| `feature-change` \| none> | <empty until `fix` applies the decision; then one status from review-report-template.md › Writing The Fix Log> | <empty until then; then the date, the files changed, and how it was verified, plus the reason when it is deferred> |

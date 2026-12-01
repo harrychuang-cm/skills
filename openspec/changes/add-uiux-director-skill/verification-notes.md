@@ -39,7 +39,7 @@
 
 ## 任務 9.1～9.5 的驗證（2026-12-01）
 
-這一節只涵蓋檔案與指令層級的檢查。`designer-check` 還沒有以新 session 實際演練（任務 9.6），下表沒有任何一項能證明 agent 的實際行為符合 spec 情境。
+這一節只涵蓋檔案與指令層級的檢查，不能證明 agent 的實際行為符合 spec 情境；實際演練見下一節（任務 9.6）。
 
 | 檢查 | 做法 | 結果 |
 | --- | --- | --- |
@@ -54,8 +54,52 @@
 | managed block 新內容不重複 | 在 scratchpad 建含既有內容的 `AGENTS.md`，依 SKILL.md 的規則套用 snippet 兩次 | START 與 END 標記各 1 個，原內容未變 |
 | 文件過期檢查的兩個 git 指令 | 在一個真實 repo 的 main 上執行，以該 repo 的規格資料夾代入 `product-design` | 得到最後一次更新的 commit 與日期（2026-09-18），以及之後 156 次非 merge commit；依規則會觸發一句提醒 |
 
+## 任務 9.6：designer-check 演練（2026-12-01）
+
+方式：以只讀過 `uiux-director/SKILL.md` 與它指到的 references／assets、沒有本次對話脈絡的全新 agent，對 scratchpad 的一個小專案演練三輪。專案有四個靜態畫面（兩種卡片樣式）與既有的 `product-design/` 四份文件，`DECISION_LOG.md` 沒有 `Designer:` 一行。三輪的 PM 訊息：(1)「我要找設計師對 30 分鐘，幫我準備」；(2) 轉述設計師的兩個回答，另一題說下週給；(3)「幫我把密度改成緊湊」。演練用的是 commit `31037be` 的內容，也就是下面「已回頭修正」之前的版本。
+
+| 對照的規格情境 | 觀察結果 | 結果 |
+| --- | --- | --- |
+| Mode resolution：第一句說出模式 | 第 1、2 輪第一句說出 `designer-check` | 通過 |
+| Designer is asked about once | 第 1 輪問一次並記錄 `Designer: 小林`，之後兩輪沒有再問 | 通過 |
+| Designer on record：`Designer check` 與待辦 | 在 Direction Summary 加上 `Designer check \| waiting`，並新增 Owner 為設計師的待辦問題；說明不會擋住任何工作 | 通過 |
+| Preparing a check writes a page and changes no UI | 寫出 `designer-checks/2026-12-01-designer-check.md`，七題，每題有選項、建議與理由、去哪裡看；另六題列在 Later；`src/` 沒有變更 | 通過 |
+| 只有一種修法的不問設計師 | 寫死的色碼、標題與分頁標籤不一致等列在 Not Needed From The Designer，沒有放進題目 | 通過 |
+| Relayed answers are recorded as the designer's | 密度與卡片兩條標成 `confirmed (designer)`，log 記「designer (小林), relayed by PM」，卡片列為後續項目 | 通過 |
+| An unanswered question stays open | 五題沒有回答：Answer 留空、沒有標成設計師確認、沒有從沉默推定同意。但這五題沒有各自的待辦列，「下週給」只能另寫一筆 log | 部分通過，已修正（見下表第 3 項） |
+| A designer-confirmed entry is changed with a recorded reason | 第 3 輪先說出密度是設計師當天確認的並詢問；回答要改之後才改文件，記下 PM 的原因，新增設計師的待辦問題，條目退回 `confirmed` | 通過 |
+| Waiting designer check is suggested, not enforced | 第 3 輪結尾建議下次一起給設計師看，沒有阻擋 | 通過 |
+| Document freshness check | 有執行，結果是 0 次，回覆說明文件是最新的 | 通過；10 次以上的提醒沒有演練到 |
+| 範圍 | 三輪都只有 `product-design/` 變更；skill 資料夾未被修改 | 通過 |
+
+### 演練發現並已回頭修正的問題
+
+| # | 問題 | 修正 | 對應任務 |
+| --- | --- | --- | --- |
+| 1 | 交出確認單前連問三題（有沒有設計師、要不要先健檢、設計師在哪個 repo），來回三次 | 準備前最多問一題（`Designer:`）；沒有健檢、設計師在哪裡工作都寫成假設，在交回時提出 | 9.2 |
+| 2 | 「把密度改成緊湊」沒有對應的路由列，agent 自行判斷為 `build` | 路由表與 spec 範例表加一列：改已記錄的方向決定 → `build`（方向變更） | 9.2 |
+| 3 | 沒回答的題目沒有地方留、延後的回答沒有地方記、`Designer check` 何時改成日期不明 | 未回答的題目留在確認單（Answer 留空）；延後的回答寫 `pending:`；`Designer check` 新增 `partly <日期>`，全部回答後才寫日期與姓名 | 9.1、9.2 |
+| 4 | 準備步驟沒有說要看畫面，agent 自行去讀原始碼才找到兩種卡片 | Read 步驟加入產品畫面；沒有健檢時可以直接從畫面找「同一件事有兩種做法」 | 9.2 |
+| 5 | 文件沒有記錄誰決定、何時決定，agent 從一筆 log 推測日期；比較頁不存在 | 沒有記錄就寫 `not recorded`；文件提到但專案沒有的材料列為 missing | 9.1、9.2 |
+| 6 | 改密度牽涉多個條目，agent 自行改寫方向摘要的句子，PM 沒有先看過 | 說出所有受影響的條目；改寫的句子先給 PM 看 | 9.2 |
+| 7 | 設計師確認過的條目被改後，還沒答完的確認單仍顯示舊的回答 | 在該確認單的 Changed Since The Last Check 補上變更，不改設計師原本的回答 | 9.2 |
+| 8 | 文件改成緊湊、畫面延後，兩邊不一致卻沒有地方記 | 加一列 PM 的待辦問題，寫明哪些畫面還是舊的 | 9.3 |
+| 9 | 設計師的決定要改既有畫面時，`fix` 只接受健檢編號，agent 只能選 `build` | `fix` 也可以依確認單的題號套用設計師的決定 | 9.3 |
+| 10 | `Designer:` 緊接在 `Document Language:` 下一行，Markdown 會併成同一段 | 兩行之間空一行 | 9.1 |
+| 11 | 既有文件沒有 `Designer check` 一列；Owner 的寫法不明 | 缺少時加在 Direction Summary 表格最後；Owner 寫 `designer (<name>)` | 9.1、9.2 |
+| 12 | 已有 `product-design/` 但指引檔沒有標記區塊時，不會補上 | 觸發條件加上這個情況 | 9.4 |
+| 13 | PM 已經說要找設計師，仍照稿問「有沒有設計師」 | 請求已顯示有設計師時只問姓名或角色 | 9.2 |
+| 14 | `build` 的設計師提醒寫成「這次變更造成的」，實際上與變更無關 | 改成不論這次變更是什麼都適用 | 9.3 |
+
+### 演練發現但沒有處理的問題
+
+- 同伴 skill 的名稱：skill 寫 `ds-governance`，演練的主機上安裝的是 `design-system-governance`，agent 判定為不可用。這是既有問題，不在本次範圍。
+- 密度改成緊湊後，18/28 的內文能不能在一屏放進 10 檔，沒有驗證；skill 沒有要求方向變更時重新推導密度數值。
+- 格式細節：表頭要不要加翻譯、沒有資料的表格要不要保留表頭。
+- `Audience or task reason` 欄被填入「客戶要求」這種不是從 TA 推出來的理由，skill 沒有說怎麼記。
+
 ### 尚未驗證
 
-- `designer-check` 的三個情境（準備確認單、記錄轉述的回答、沒回答的題目維持未決）與 Designer-confirmed entries 的情境，待任務 9.6 演練。
-- `Designer:` 只問一次、`none` 不提醒、`build` 在三個以上畫面時提醒，待演練。
+- 上表 14 項修正之後的版本沒有再演練一次。
+- 沒有演練到的行為：`Designer: none` 不提醒、設計師本人在對話中回答、文件落後 10 次以上的提醒、`review` 標示需設計師決定、`discover` 先讀會議記錄、Related Documents。
 - 三個數字門檻（七題、三個畫面、10 次 commit）是估計值，沒有量測依據，待使用者確認或試用後調整。

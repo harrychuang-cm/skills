@@ -58,6 +58,7 @@ When no mode is named, resolve it from the request and the target project:
 | Add, remove, or move a feature | absent or present | absent or present | `feature-change` |
 | Make or change a screen | present with a confirmed direction | absent or present | `build` |
 | Make or change a screen | absent | absent or present | `discover` before `build` |
+| Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
 A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes.
@@ -73,7 +74,7 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 | `EXPERIENCE_MAP.md` | Navigation model, depth thresholds, core-task paths, feature registry, screens and states | Every feature change |
 | `DECISION_LOG.md` | Document language, the team's designer, dated decisions, open questions | Every decision; append only |
 | `direction-comparison.html` | The candidate directions with references and demos | `discover` |
-| `reviews/<YYYY-MM-DD>-review.md` | One review report | Each `review` |
+| `reviews/<YYYY-MM-DD>-review.md`, `.html`, and `<YYYY-MM-DD>-review/` | One review report, its page for people, and the page's screenshots | Each `review`; the page and screenshots also on each `fix` |
 | `designer-checks/<YYYY-MM-DD>-designer-check.md` | One designer check: questions for the designer and their answers | Each `designer-check` |
 
 - **Read before UI work.** In every mode, read the existing documents first. Confirmed entries are the product's authority; do not ask again what they answer. Unconfirmed entries are assumptions: use them, say so, and ask when the work depends on one.
@@ -94,14 +95,14 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 
 ### The Designer
 
-1. Read the `Designer:` line under `Document Language:` in `DECISION_LOG.md`. A name, a role, or `none` is an answer: use it and do not ask.
-2. When the line is missing, ask once, at whichever comes first: after the direction is chosen in `discover`, at the `review` hand-back (not one of its three confirmation questions), or at the start of `designer-check`. Ask 「這個產品有沒有會確認或接手設計的設計師？」 and record `Designer: <name or role>` or `Designer: none`.
+1. Read the `Designer:` line in `DECISION_LOG.md`; it sits after `Document Language:`, separated by a blank line. A name, a role, or `none` is an answer: use it and do not ask.
+2. When the line is missing, ask once, at whichever comes first: after the direction is chosen in `discover`, at the `review` hand-back (not one of its three confirmation questions), or at the start of `designer-check`. Ask 「這個產品有沒有會確認或接手設計的設計師？」; when the request already shows there is one, ask only for the name or role. Record `Designer: <name or role>` or `Designer: none`.
 3. With `none`, the PM's confirmations are final: suggest no designer check, and write `none` in `DESIGN_DIRECTION.md` › Direction Summary › Designer check.
-4. With a designer, the PM's choice makes the direction `confirmed` and usable, and the designer's check settles it. Until then Designer check reads `waiting` and is listed under Open Questions with the designer as Owner. A waiting check never blocks a mode. Entries the designer decided or reviewed are written `confirmed (designer)`.
+4. With a designer, the PM's choice makes the direction `confirmed` and usable, and the designer's check settles it. Designer check reads `waiting` until a check happens, `partly <YYYY-MM-DD>` while questions from a check are open, then the date and the designer's name; add the row at the end of the Direction Summary table when it is missing. While it is not settled it is listed under Open Questions with Owner `designer (<name>)`, and it never blocks a mode. Entries the designer decided or reviewed are written `confirmed (designer)`.
 
 ### Agent Instruction Pointer
 
-The documents are only useful if the next agent reads them. After creating `product-design/` for the first time:
+The documents are only useful if the next agent reads them. After creating `product-design/` for the first time, or when the documents exist and a root instruction file has no block:
 
 1. Look for `AGENTS.md` and `CLAUDE.md` at the target project root.
 2. In each file that exists: when it already contains `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->`, replace everything between and including the markers with [assets/agent-pointer.snippet.md](assets/agent-pointer.snippet.md); otherwise append the snippet after one blank line. Never change text outside the markers.
@@ -140,8 +141,8 @@ Make the screen the PM asked for, inside the recorded direction. Speed matters m
    - a dialog with more than six input fields: suggest a side sheet or a separate page;
    - a table with more than six columns in a narrow space (a compact window or a side panel): suggest hiding secondary columns or an expandable row;
    - a core task pushed beyond its depth threshold: name the counted path and suggest an entry point;
-   - three or more screens recorded in `EXPERIENCE_MAP.md` while Designer check is still `waiting`: suggest `designer-check` now, while the direction can still change.
-5. **Keep the documents current.** A new screen or entry updates the Feature Registry and Screens And States in `EXPERIENCE_MAP.md`; a direction change goes through the PM and `DECISION_LOG.md` first (Authority).
+   - whatever the change, three or more screens recorded in `EXPERIENCE_MAP.md` while Designer check is still `waiting`: suggest `designer-check` now, while the direction can still change.
+5. **Keep the documents current.** A new screen or entry updates the Feature Registry and Screens And States in `EXPERIENCE_MAP.md`; a direction change goes through the PM and `DECISION_LOG.md` first (Authority), names every entry it touches, and, when the PM defers the screens, leaves an Open Question owned by the PM naming the screens that still follow the old value.
 
 ## Review
 
@@ -152,17 +153,17 @@ For a half-built or vibe-coded product. `review` changes no UI source files; it 
 3. **Experience checks.** Count the steps of every core task against the thresholds and run the wayfinding checks (experience-review.md).
 4. **Token checks.** Report literal color, spacing, radius, and type values in UI code, direct use of `--md-ref-*` in UI code, baseline values without a recorded source, and domain meanings that reuse `error` or `primary` (md3-token-method.md › Review Checks).
 5. **Visual and design-system checks.** Run `anti-ai-style` in review mode with `DESIGN_DIRECTION.md` as the recorded direction, and `ds-governance` review-only. Without them, use the baseline rules (Companion Skills) and say so.
-6. **Report.** Write `product-design/reviews/<YYYY-MM-DD>-review.md` from [references/review-report-template.md](references/review-report-template.md) in the document language. Rank findings P0 (users get lost, get stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish). Each finding states the problem, the impact on users, the recommendation, and whether the fix is UI-only or needs engineering confirmation; depth findings include the counted path. When the team has a designer, a finding with more than one defensible fix whose choice shapes the product's look or structure is marked as needing the designer's decision, with the options. Update the current steps in `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry.
-7. **Hand back.** In the conversation, give the summary and the top P0 findings in plain words, the report path, and ask which finding IDs to fix and whether the PM has reference websites, apps, or screenshots for the visual fixes. This question is not one of the three confirmation questions. Resolve the `Designer:` line here when it is missing; when findings need the designer's decision, say how many and offer `designer-check`.
+6. **Report.** Write `product-design/reviews/<YYYY-MM-DD>-review.md` from [references/review-report-template.md](references/review-report-template.md) in the document language. Rank findings P0 (users get lost, get stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish). Each finding states the problem, the impact on users, the basis (the rule, threshold, or evidence it fails), the recommendation, and whether the fix is UI-only or needs engineering confirmation; depth findings include the counted path. Also write the HTML page of the same name from [assets/review-report.template.html](assets/review-report.template.html), with each finding's before screenshot from the walk (review-report-template.md › The HTML Page); real screens only, never drawn or simulated. When the team has a designer, a finding with more than one defensible fix whose choice shapes the product's look or structure is marked as needing the designer's decision, with the options. Update the current steps in `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry.
+7. **Hand back.** In the conversation, give the summary and the top P0 findings in plain words, the HTML page's path and how to open it (in a browser; `open <path>` on macOS), then the Markdown report's path, and ask which finding IDs to fix and whether the PM has reference websites, apps, or screenshots for the visual fixes. This question is not one of the three confirmation questions. Resolve the `Designer:` line here when it is missing; when findings need the designer's decision, say how many and offer `designer-check`.
 
 ## Fix
 
-Apply only the finding IDs the PM selected from a review report.
+Apply only the finding IDs the PM selected from a review report, or the decisions listed under After The Check on a designer check page.
 
 1. **Logic lock.** Change only UI structure, layout, styling, copy, tokens, and state presentation. Do not change data structures, state management, API calls, or event-handler logic. A selected finding that needs one of these (for example moving a feature to a route that changes how data loads) is marked as needing engineering confirmation and left unapplied. A selected finding that needs the designer's decision is applied with the option the PM chooses and recorded as an Open Question owned by the designer.
 2. **Layers.** Fix in this order: tokens and theme, then shared components, then page composition, then missing states. A problem repeated across screens is fixed at the lowest layer that owns it. Fixed UI follows Design Tokens above. Token and shared-component changes go through the `ds-governance` gates; approval the PM already gave for the same change carries forward.
-3. **Re-check.** Re-run the checks behind each applied finding: recount the core-task paths, re-run the wayfinding checks on changed screens, and re-run `anti-ai-style` when it produced the finding. Render the changed screens when possible.
-4. **Summary.** End with a short summary in three groups: fixed (with the finding IDs), deferred (needs engineering confirmation or a PM decision, with the reason), and how each fix was verified (rendered and seen, or read from source only). Mark fixed findings in the review report and append a `DECISION_LOG.md` entry.
+3. **Re-check.** Re-run the checks behind each applied finding: recount the core-task paths, re-run the wayfinding checks on changed screens, and re-run `anti-ai-style` when it produced the finding. Render the changed screens when possible, and save each applied finding's screen as `after-<ID>.png` at its before screenshot's viewport.
+4. **Record and summarize.** Record every selected item, applied or not, in the document it came from: one row per finding in the review report's Fix Log, or the Status and Fix record columns under the designer check page's After The Check ([references/review-report-template.md](references/review-report-template.md) › Writing The Fix Log). Append rows; never rewrite an earlier one. Then append one `DECISION_LOG.md` entry that lists the fixed and deferred IDs and points to that record, and regenerate the review's HTML page from the Markdown report (review-report-template.md › The HTML Page). End with a short summary in three groups: fixed (with the IDs), deferred (needs engineering confirmation or a PM decision, with the reason), and how each fix was verified (rendered and seen, or read from source only), and say where the record and the page are.
 
 ## Feature Change
 
@@ -175,9 +176,9 @@ Adding, removing, parking, or moving a feature. Follow [references/feature-chang
 
 For bringing the team's designer in. `designer-check` changes no UI source files; it writes only to `product-design/`. Follow [references/designer-check.md](references/designer-check.md), which also says who decides what.
 
-- **Prepare.** Read the documents, the latest review, and earlier checks. Write `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md` from [assets/DESIGNER_CHECK.template.md](assets/DESIGNER_CHECK.template.md): the product in three lines, the direction so far and who decided each part, what to open, **at most seven questions**, and what changed since the last check. Each question is a choice among stated options with the AI's suggestion, its audience or task reason, and where to look. Leave out anything with a single rule-based fix; that goes to `fix`.
-- **Reach.** Say where the page is. When the designer does not work in this repository, list the files that must be sent or synced.
-- **Record.** Write each answer into the entry that owns it as `confirmed (designer)`, append a `DECISION_LOG.md` entry naming the designer (and who relayed the answer, when the PM relays it), resolve the matching Open Questions, and set Designer check to the date once the direction questions are answered. Unanswered questions stay open. An answer that would change the audience, the purpose, or the feature set is a suggestion for the PM, not a change.
+- **Prepare.** Read the documents, the latest review, earlier checks, and the product's screens. Ask at most one thing first, the `Designer:` line when it is missing; anything else unknown is written as an assumption and raised in the hand-back, and nothing is guessed. Write `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md` from [assets/DESIGNER_CHECK.template.md](assets/DESIGNER_CHECK.template.md): the product in three lines, the direction so far and who decided each part, what to open, **at most seven questions**, and what changed since the last check. Each question is a choice among stated options with the AI's suggestion, its audience or task reason, and where to look. Leave out anything with a single rule-based fix; that goes to `fix`.
+- **Reach.** Say where the page is. When the designer does not work in this repository, list the files that must be sent or synced; when that is not known, assume this repository and ask in the hand-back.
+- **Record.** Write each answer into the entry that owns it as `confirmed (designer)`, marking only what the designer's words cover, and append one `DECISION_LOG.md` entry per answer naming the designer (and who relayed it, when the PM relays it). Unanswered and put-off questions stay open on the page; Designer check becomes `partly <YYYY-MM-DD>`, and the date with the designer's name once every question on the page is answered. An answer that would change the audience, the purpose, or the feature set is a suggestion for the PM, not a change.
 - **Follow-up.** List the decisions that need UI changes with the mode that applies, and offer to continue in that mode.
 
 ## Companion Skills
