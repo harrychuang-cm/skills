@@ -427,3 +427,38 @@ When the target project already keeps specifications or requirements elsewhere, 
 
 - **WHEN** `review` first creates `product-design/` in a project that has an `openspec/` folder
 - **THEN** `PRODUCT_BRIEF.md` lists `openspec/` under Related Documents with what it holds, and the `product-design/` documents hold only the audience, direction, navigation, and design decisions
+
+---
+### Requirement: Persona walkthrough
+
+At the start of `review` the skill SHALL ask once whether to have the AI play personas and use the product, unless the request already says yes or no; this question SHALL NOT count toward the three confirmation questions. A persona walkthrough SHALL run only when the product can be run and the host exposes a tool that can operate it; otherwise the skill SHALL say why and continue with the standard review, and SHALL NOT present journeys derived from source as experienced. When `product-design/PERSONAS.md` is absent, the skill SHALL draft one to three personas from the primary and secondary users in `PRODUCT_BRIEF.md`, each naming the target user it represents, its goal, context of use, familiarity, constraints that affect use, and the tasks it will attempt, without demographic traits that do not affect use; it SHALL show them to the product manager for confirmation in one message, write the confirmed set to `PERSONAS.md`, and append a `DECISION_LOG.md` entry. Later reviews and re-walks SHALL reuse `PERSONAS.md` without drafting new personas. By default the primary persona SHALL attempt every core task and each secondary persona its own main task, with at most three personas and three tasks each. While playing a persona the skill SHALL start from the entry screen, find its way only from what the screen shows, apply the persona's constraints, record each step (the screen, what the persona looks for, what it does, its simulated thought, the outcome, and a screenshot), record any help it needed such as test credentials, count a task as given up when no next step is found after examining the visible screen and trying the two most likely controls, use sample or test data and accounts, and stop before any irreversible action such as a real order, a payment, a message to a real person, or a deletion. The journeys SHALL be added to the review report and its HTML page, labeled as an AI simulation that is not testing with real users; each place a persona got stuck SHALL become a finding whose basis names the persona, the task, and the step, with a core task given up ranked P0. After `fix` applies a finding that came from a persona walkthrough, the skill SHALL have the same persona repeat that task and record the new journey with its date, and the HTML page SHALL show the results before and after.
+
+#### Scenario: The choice is offered once at the start
+
+- **WHEN** a product manager asks for a UX review of a product that runs locally without mentioning personas
+- **THEN** the first question asks whether to run a persona walkthrough, and the review still asks at most three confirmation questions
+
+#### Scenario: A product that cannot run gets no walkthrough
+
+- **WHEN** the product manager chooses the persona walkthrough but the product cannot be run
+- **THEN** the skill says the walkthrough cannot be done and why, runs the standard review, and the report contains no persona journeys
+
+#### Scenario: Personas are drafted, saved, and reused
+
+- **WHEN** the brief lists a primary and a secondary user, `PERSONAS.md` does not exist, and the product manager chooses the walkthrough
+- **THEN** the skill shows two personas traced to those users for confirmation, writes them to `PERSONAS.md` after the product manager agrees, and a later review uses the same personas without drafting new ones
+
+#### Scenario: A persona gives up on a core task
+
+- **WHEN** the primary persona cannot find how to add a stock after examining the watchlist screen and trying the two most likely controls
+- **THEN** the report's persona section shows that journey step by step with screenshots and simulated thoughts, marks it given up at that step, labels the section as an AI simulation, and lists a P0 finding whose basis names the persona, the task, and the step
+
+#### Scenario: A fixed finding is walked again
+
+- **WHEN** `fix` applies a finding that came from the primary persona's walkthrough
+- **THEN** the same persona repeats that task, the new journey is recorded with its date, and the HTML page shows the result before and after
+
+#### Scenario: The walk stops before an irreversible action
+
+- **WHEN** a persona's task ends in submitting a real order
+- **THEN** the persona stops before submitting, and the journey records that it stopped there

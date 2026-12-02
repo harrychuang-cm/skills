@@ -1,6 +1,6 @@
 interface:
   display_name: "UI/UX 設計總監"
-  short_description: "幫 PM 釐清 TA 與產品目的、定設計方向、健檢體驗，並在方向還能改的時候把團隊的設計師帶進來做決定"
+  short_description: "幫 PM 釐清 TA 與產品目的、定設計方向、健檢體驗（可讓 AI 扮演 persona 實際操作），並在方向還能改的時候把團隊的設計師帶進來做決定"
   default_prompt: "使用 $uiux-director 協助這個產品。先判斷要用哪個模式（discover、build、review、fix、feature-change、designer-check），並把決定寫進 product-design/："
 
 policy:

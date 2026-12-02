@@ -4,7 +4,7 @@
 
 Write for the PM: lead each finding with what the user experiences, not with the code.
 
-Later, `fix` appends rows to the report's Fix Log (see Writing The Fix Log below) and changes no other part of the report.
+Later, `fix` appends rows to the report's Fix Log (see Writing The Fix Log below) and, after a persona re-walk, a journey under Persona Walkthroughs; it changes no other part of the report.
 
 Next to the Markdown report, each `review` also writes an HTML page for people, with a screenshot of every finding's screen (see The HTML Page below).
 
@@ -18,6 +18,7 @@ Next to the Markdown report, each `review` also writes an HTML page for people, 
 | Seen as | <rendered at <viewport> / source only / screenshots supplied> |
 | Brief | <confirmed / inferred and confirmed with <n> questions / inferred, unconfirmed> |
 | Companion checks | <anti-ai-style review / ds-governance / baseline rules only, because ...> |
+| Persona walkthrough | <not run, by the PM's choice / run with <persona names> / not possible: <what was missing>> |
 
 ## Summary
 
@@ -32,6 +33,20 @@ Next to the Markdown report, each `review` also writes an HTML page for people, 
 | Task | Tier | Counted path from entry screen | Steps | Threshold | Result |
 | --- | --- | --- | --- | --- | --- |
 | <task> | core | <Home → tap X → tap Y (primary action visible)> | <n> | <n> | <pass / fail / fail: overflow-only / fail: settings-only / fail: hover-only entry> |
+
+## Persona Walkthroughs
+
+<Leave this section out when no walkthrough ran. First line, in the document language: "AI simulation, not testing with real users. Thoughts are simulated from the screen and the persona's context." Follow persona-walkthrough.md.>
+
+| Persona | Task | Date | Result | Steps | Where it broke | Findings |
+| --- | --- | --- | --- | --- | --- | --- |
+| <name> | <task number: name> | <YYYY-MM-DD, or "re-walk after fix YYYY-MM-DD"> | <completed / completed with trouble / gave up at step k / stopped before submit> | <n> | <step k: what happened, or none> | <finding IDs> |
+
+### <Name> · Task <n>: <task> · <YYYY-MM-DD | re-walk after fix YYYY-MM-DD>
+
+| Step | Screen | Looking for | Did | Thought (simulated) | Outcome | Screenshot |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | <screen title> | <what the persona looks for> | <what it tapped, typed, or scrolled> | <one sentence in the persona's voice> | <progressed / hesitated / wrong turn / stuck / help: what / gave up / stopped before submit / completed> | <persona-<id>-<task>-1.png> |
 
 ## Findings
 
@@ -109,6 +124,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
 | `anti-ai-style` | Tell ID and its rule |
 | PM reference or research | The convention, with the reference or source link from `PRODUCT_BRIEF.md` |
+| Persona walkthrough | Persona walkthrough: 小美, task 1 (add a stock), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
 
 Visual and token findings keep their Source column, which names the same thing. A finding without any of these is a suggestion: say so in the Basis cell and rank it P2.
 
@@ -149,6 +165,7 @@ Each `review` writes `product-design/reviews/<YYYY-MM-DD>-review.html` from [../
 | One block per finding | The finding's row, its status from the newest Fix Log row, and its screenshots |
 | 為什麼要改 (why it should change) | Impact on users, then Basis (Source for visual and token findings) |
 | Fix record | The newest Fix Log row for the finding |
+| Persona 體驗 (persona walkthroughs) | Persona Walkthroughs: the simulation label, one block per persona with its context, each journey's result and steps with screenshots and simulated thoughts, the step where it broke marked, and a re-walk shown below the journey it repeats |
 | Questions, next step, limits | Open Questions, Next Step, Limits |
 
 ### Screenshots

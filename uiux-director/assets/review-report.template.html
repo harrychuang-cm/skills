@@ -16,6 +16,7 @@ How to fill:
 - "為什麼要改" is the finding's Impact on users followed by its Basis (Source for visual and token findings): the rule, threshold, or evidence it fails.
 - No screenshot: use .shot-missing with the reason (the product could not run, the screen needs sign-in, only source was read). A finding that is not on a screen (for example literal colors in code) uses .shot-missing with the files instead.
 - Status follows the newest Fix Log row for the finding: no row → 還沒選; fixed → 已修正; fixed with the PM's option (designer to confirm) → 已修正（等設計師確認）; deferred: … → 延後, with the reason. Only a fixed finding has an after screenshot.
+- Persona walkthroughs (uiux-director/references/persona-walkthrough.md): leave the 「Persona 體驗」 section out when none ran. Keep its simulation notice. One .persona block per persona; one .journey per task, with each step's screenshot persona-<id>-<task>-<step>.png, what the persona looked for and did, its thought labeled 模擬想法, and the outcome. Mark the step where the journey broke with .step--broke. A re-walk after a fix is another .journey placed right below the one it repeats, with journey--rewalk.
 - Keep the section order. Leave out a severity section that has no findings. No external resources: no web fonts, CDN files, or remote images.
 - The findings below are sample content for a stock watchlist, and their images do not exist in this template. Replace all of them.
 -->
@@ -208,6 +209,40 @@ How to fill:
   }
   .fix-record h4 { margin: 0 0 6px; font-size: 14px; }
 
+  /* ---------- Persona walkthroughs ---------- */
+  .persona {
+    margin: 0 0 16px;
+    padding: 20px;
+    border-radius: 12px;
+    background: var(--page-surface);
+  }
+  .persona h3 { margin: 0 0 2px; font-size: 18px; }
+  .persona-context { margin: 0 0 16px; color: var(--page-muted); font-size: 14px; }
+
+  .journey + .journey { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--page-line); }
+  .journey-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 12px; font-size: 14px; }
+  .journey-task { font-weight: 600; font-size: 15px; }
+  .journey-head a { color: var(--page-text); font-weight: 600; }
+
+  .steps-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 176px;
+    gap: 12px;
+    margin: 0;
+    padding: 0 0 8px;
+    list-style: none;
+    overflow-x: auto;
+  }
+  .step { display: flex; flex-direction: column; gap: 8px; padding: 8px; border-radius: 10px; background: var(--page-bg); }
+  .step--broke { background: var(--tag-p0-bg); }
+  .step-shot { margin: 0; border-radius: 6px; overflow: hidden; background: var(--page-sunken); }
+  .step-shot img { display: block; width: 100%; height: auto; min-height: 80px; color: var(--page-muted); font-size: 13px; }
+  .step-meta { margin: 0; font-size: 13px; font-weight: 600; }
+  .step-did { margin: 0; font-size: 13px; }
+  .thought { margin: 0; color: var(--page-muted); font-size: 13px; }
+  .thought span { font-weight: 600; }
+
   /* ---------- Closing sections ---------- */
   .plain-list { margin: 0; padding-left: 20px; }
   .plain-list li { margin-bottom: 6px; }
@@ -239,6 +274,7 @@ How to fill:
       <dt>日期</dt><dd>2026-12-01</dd>
       <dt>範圍</dt><dd>首頁、自選股、股票詳情、設定</dd>
       <dt>怎麼看的</dt><dd>在本機執行，以 375 × 812 的畫面實際操作並截圖</dd>
+      <dt>Persona 體驗</dt><dd>有做：小美、阿德（AI 模擬，不等於真人測試）</dd>
       <dt>文字版</dt><dd><a href="2026-12-01-review.md">2026-12-01-review.md</a>（之後的 AI 與修正都以它為準）</dd>
       <dt>最後更新</dt><dd>2026-12-02，第 1 次修正後</dd>
     </dl>
@@ -285,6 +321,87 @@ How to fill:
     </div>
   </section>
 
+  <section aria-labelledby="persona-title">
+    <h2 id="persona-title">Persona 體驗</h2>
+    <p class="notice">AI 模擬體驗，不等於真人測試。每一步的想法是依畫面與 persona 的情境推測的。</p>
+
+    <article class="persona" id="persona-xiaomei">
+      <h3>小美：盤中用手機看盤的上班族</h3>
+      <p class="persona-context">代表主要使用者 · 手機、單手、通勤時 · 第一次用這個 App</p>
+
+      <div class="journey">
+        <div class="journey-head">
+          <span class="journey-task">任務 1：新增一檔股票</span>
+          <span class="tag tag--p0">第 3 步放棄</span>
+          <span>2026-12-01 · 產生 <a href="#P0-1">P0-1</a></span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 前進</p>
+            <p class="step-did">找自選股，點了底部的「自選股」</p>
+            <p class="thought"><span>模擬想法：</span>「要加股票應該先去自選股。」</p>
+          </li>
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2.png" alt="第 2 步：自選股頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 自選股 · 猶豫</p>
+            <p class="step-did">找加號，往下捲到底沒看到，點了右上角的齒輪</p>
+            <p class="thought"><span>模擬想法：</span>「怎麼沒有加號？只好去設定看看。」</p>
+          </li>
+          <li class="step step--broke">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-3.png" alt="第 3 步：設定頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 3 步 · 設定 · 放棄</p>
+            <p class="step-did">看完設定頁的前兩項都不像，沒有再往下找</p>
+            <p class="thought"><span>模擬想法：</span>「這裡都是帳號設定，應該不能加股票吧。」</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="journey journey--rewalk">
+        <div class="journey-head">
+          <span class="journey-task">任務 1：新增一檔股票 · 修正後重走</span>
+          <span class="tag tag--fixed">2 步完成</span>
+          <span>2026-12-02</span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-1-2026-12-02.png" alt="第 1 步：首頁，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 前進</p>
+            <p class="step-did">點了底部的「自選股」</p>
+            <p class="thought"><span>模擬想法：</span>「先去自選股。」</p>
+          </li>
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-xiaomei-1-2-2026-12-02.png" alt="第 2 步：自選股頁，頁首有「新增股票」，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 2 步 · 自選股 · 完成</p>
+            <p class="step-did">點了頁首的「新增股票」</p>
+            <p class="thought"><span>模擬想法：</span>「在這裡，一眼就看到了。」</p>
+          </li>
+        </ol>
+      </div>
+    </article>
+
+    <article class="persona" id="persona-ade">
+      <h3>阿德：每週看一次的退休投資人</h3>
+      <p class="persona-context">代表次要使用者 · 平板、在家 · 小字看得吃力</p>
+
+      <div class="journey">
+        <div class="journey-head">
+          <span class="journey-task">任務 2：查看今日損益</span>
+          <span class="tag tag--fixed">1 步完成</span>
+          <span>2026-12-01</span>
+        </div>
+        <ol class="steps-list">
+          <li class="step">
+            <figure class="step-shot"><img src="2026-12-01-review/persona-ade-2-1.png" alt="第 1 步：首頁，損益在第一屏，375 × 812" width="375" height="812"></figure>
+            <p class="step-meta">第 1 步 · 首頁 · 完成</p>
+            <p class="step-did">在第一屏看到今日損益</p>
+            <p class="thought"><span>模擬想法：</span>「數字夠大，看得清楚。」</p>
+          </li>
+        </ol>
+      </div>
+    </article>
+  </section>
+
   <section aria-labelledby="p0-title">
     <h2 id="p0-title">P0：使用者會迷路、卡住或到不了核心任務</h2>
 
@@ -316,7 +433,7 @@ How to fill:
           <div>
             <h4>為什麼要改</h4>
             <p>第一次用的人在自選股頁找不到新增的地方，以為不能加股票就離開。</p>
-            <p class="basis">依據：核心任務最多 2 步，目前要 3 步（首頁 → 設定 → 新增股票），而且入口只在設定頁。</p>
+            <p class="basis">依據：核心任務最多 2 步，目前要 3 步（首頁 → 設定 → 新增股票），而且入口只在設定頁；Persona 體驗中，小美在任務 1 第 3 步放棄。</p>
           </div>
           <div>
             <h4>建議怎麼改</h4>

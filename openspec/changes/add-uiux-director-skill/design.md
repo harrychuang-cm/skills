@@ -212,6 +212,22 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 
 範圍外：PDF 匯出、自動截圖腳本、把 HTML 發布到外部網站。
 
+### Persona 實際體驗是 review 的選項，結果併入健檢報告
+
+決定：`review` 開始時問一次「要不要讓 AI 扮演 persona 實際操作產品？會多花一些時間」，請求已說要或不要時不問；這一題不計入三題確認，排在它們之前。前提是產品能執行（dev server、Storybook、模擬器或預覽網址）且主機有能操作它的工具；做不到時說明原因並改做一般健檢，不得從原始碼推演後當成體驗結果。
+
+Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的主要與次要使用者擬 1 到 3 個 persona，一次列給開發者確認（可改可加），確認後寫入 `PERSONAS.md` 並追加 `DECISION_LOG.md`；之後的健檢與修正後重走都用同一批，不再重擬。每個 persona 寫：代表哪個 TA（連到 brief 的條目）、目標、使用情境（裝置、場所、時間壓力）、熟悉程度、會影響使用的限制、要走的任務、Confirmation。只寫會影響使用的特徵，不加無關的人口特徵或刻板印象。沒有 brief 時，先以三題確認 TA，再從確認的 TA 擬 persona。
+
+扮演：預設主要 persona 走全部核心任務、次要 persona 走自己的主要任務，最多 3 個 persona × 3 個任務。從入口畫面開始，只用畫面上看得到的資訊找路，不用程式碼或文件知識；套用 persona 的情境限制（第一次用、不懂術語、單手、手機沒有 hover 等）。需要測試帳號或跳過驗證碼時記成「協助」。每一步記錄：畫面、在找什麼、做了什麼、模擬的想法（標示為模擬）、結果（前進、猶豫、走錯、卡住、放棄）與截圖 `persona-<persona>-<任務>-<步>.png`。看完畫面上可見的元素、也試過兩個最可能的選項仍找不到下一步，就算放棄。用範例或測試資料與帳號；遇到不可逆的操作（真實下單、付款、寄信或訊息給真人、刪除資料）停在送出前並記錄。
+
+結果：併入健檢報告。md 報告多 `## Persona Walkthroughs`（每個 persona 每個任務一條旅程：結果、步數、在哪裡卡住、產生的問題編號，以及逐步表）；HTML 頁多 Persona 體驗段落（旅程時間軸、步驟縮圖、想法、卡住處標示、結果標籤）。卡住處成為一般的 P0／P1／P2 問題：核心任務放棄是 P0，走錯或猶豫依影響是 P1 或 P2，Basis 寫明是哪個 persona 在哪個任務第幾步發生什麼。報告與頁面都標明「AI 模擬體驗，不等於真人測試」，高風險的 P0 建議找真人驗證。`fix` 修好來自 persona 體驗的問題後，讓同一個 persona 重走該任務，新的旅程記在同一段落並標日期，頁面並排修正前後的結果。
+
+理由：檢查清單是從規則看產品，persona 是從某個人的情境用產品，兩者抓到的問題不同；開發者要的是後者留下的體驗紀錄與優化依據。讓開發者每次選擇，是因為走查要實際操作、時間明顯較長，而且需要產品能執行（使用者選定）。persona 存檔重用，前後兩次健檢與修正後重走才比得出差異（使用者選定）。併入同一份報告，問題清單、修正紀錄與前後對照都在一處，不必在兩份文件間對照（使用者選定）。「只用畫面資訊」與「放棄規則」是為了避免 AI 用它讀過的程式碼找到路，讓結果看起來比實際順利。標明模擬，是因為 AI 的想法是推測，不是使用者的真實反應。
+
+替代方案：每次都做——健檢會變慢，產品不能執行時也無法做，使用者沒選；每次臨時產生 persona——前後無法比較，使用者沒選；獨立的 persona 報告——問題清單分在兩份文件，使用者沒選；從原始碼推演旅程當成體驗——等於捏造使用者行為，不採用。
+
+範圍外：真人可用性測試的招募與排程、自動化 persona 腳本或錄影、任務時間等量化統計。3 個 persona × 3 個任務的上限是控制時間的估計值，未經量測。
+
 ## Implementation Contract
 
 **行為：**
@@ -230,6 +246,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - 2026-12-01 補充的檔案契約：`uiux-director/references/designer-check.md`（誰決定什麼、何時進行、準備與記錄的步驟、設計師確認的條目被改動時怎麼處理）；`uiux-director/assets/DESIGNER_CHECK.template.md`（確認單）；`DECISION_LOG.template.md` 多 `Designer:` 一行，Mode 含 `designer-check`；`DESIGN_DIRECTION.template.md` 的 Direction Summary 多 `Designer check` 一列；`PRODUCT_BRIEF.template.md` 多 Related Documents；四份模板的說明都寫明 `confirmed (designer)`；`agent-pointer.snippet.md` 多「改功能要更新文件」與「設計師確認的條目先問再改」兩句；`SKILL.md` 的模式表與路由表各多一列，並有 Designer Check 段落與文件過期檢查規則，長度不超過 230 行；`review-report-template.md` 的 Change Scope 多 `needs the designer's decision`；README 與 `agents/openai.yaml` 改為六個模式。
 - 2026-12-01 再補充的檔案契約：`review-report-template.md` 的報告結構多 `## Fix Log`（Open Questions 之後、Next Step 之前），附四個 Status 值的說明、How verified 的寫法與只往下加的規則；`DESIGNER_CHECK.template.md` 的 After The Check 表多 Status 與 Fix record 兩欄；`SKILL.md` 的 Fix 第 4 步改為 Record and summarize（先寫紀錄、再寫 `DECISION_LOG.md`、最後對話摘要說出紀錄位置）；`designer-check.md` 說明 `fix` 套用確認單決定時填這兩欄；README（uiux-director 與 repo）的 `fix` 說明提到修正紀錄。
 - 2026-12-01 第三次補充的檔案契約：新增 `assets/review-report.template.html`（明亮中性頁面 token 沿用比較頁的 `--page-*`；版頭、摘要與修正進度、核心任務步數、依 P0／P1／P2 與畫面和 token 分組的發現區塊、每條的狀態標籤、為什麼要改（影響與依據）、可選的問題位置框、修正前後圖片對、沒有截圖時的說明區塊、延後原因、修正紀錄、未決問題、限制；離線、無外部資源）；`review-report-template.md` 的 P0／P1／P2 發現表多 Basis 欄，並多一段說明 HTML 頁怎麼產生、截圖資料夾與檔名、問題位置框、拍攝規則；`experience-review.md` 的走查步驟加上保存每條發現所在畫面的修正前截圖；`SKILL.md` 的 review 報告與交回步驟、fix 的重新檢查與紀錄步驟、文件表的 reviews 列提到 HTML 頁與截圖，長度仍不超過 230 行；README（uiux-director 與 repo）說明 HTML 報告。
+- 2026-12-02 補充的檔案契約：新增 `assets/PERSONAS.template.md`（每個 persona：代表的 TA 與 brief 連結、目標、使用情境、熟悉程度、影響使用的限制、要走的任務、Confirmation；填寫規則寫明不加無關特徵）與 `references/persona-walkthrough.md`（何時詢問、前提、擬 persona、扮演規則、放棄規則、安全、每步紀錄、嚴重度對應、模擬標示、修正後重走）；`review-report-template.md` 多 `## Persona Walkthroughs` 段落、Basis 表多 persona 一列、HTML 頁對應表多 Persona 體驗；`review-report.template.html` 多 Persona 體驗段落；`SKILL.md` 的 review 開頭詢問、走查、fix 重走、文件表多 `PERSONAS.md`、description 多觸發詞，長度不超過 230 行；README（uiux-director 與 repo）說明 Persona 實際體驗。
 
 **失敗模式：**
 
@@ -247,6 +264,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - `direction-comparison.template.html` 在離線狀態以瀏覽器開啟可正常顯示，寬度 1280px 並排、375px 堆疊，不含漸層、毛玻璃與外部資源請求；每個候選以一組 `--md-sys-*` 值與指向它們的 `--md-comp-*` 槽位呈現，demo markup 與樣式中沒有 hex 值與 `--md-ref-*` 引用；模板預設值不含 `#6750A4` 與 Roboto。
 - 以新 session 實際演練：一次 `discover`（從一句話產品點子開始）與一次 `review`（以使用者指定的 vibe-coded 專案），確認模式判定、語言詢問、文件產出與「review 不改 UI 原始碼」符合 spec。
 - 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練另列任務。
+- Persona 實際體驗：`review-report.template.html` 加入 Persona 段落後，仍通過下一條的頁面檢查；persona 走查的實際演練另列任務。
 - 健檢報告的 HTML 頁模板：以無頭瀏覽器開啟，寬 1280 與 375 都沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`anti-ai-style` 的掃描沒有發現；review 與 fix 產生 HTML 的實際演練另列任務。
 - 修正紀錄：兩份模板含 Fix Log 與 Status、Fix record 欄；`SKILL.md` 不超過 230 行；`fix` 的實際演練（健檢後選三項、其中一項需改事件邏輯）另列任務。
 
@@ -280,6 +298,11 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - [截圖拍到真實客戶資料] → 規定用範例或測試資料拍；避不開時不拍，改寫原因。
 - [HTML 與 md 內容不一致] → HTML 每次從 md 重新產生，不手改。
 - [截圖讓目標 repo 變大] → 每條最多一張修正前、一張修正後，再修時換掉修正後那張。
+- [AI 用讀過的程式碼找到路，persona 體驗看起來比實際順利] → 規定只用畫面上看得到的資訊，並有明確的放棄規則；需要協助的步驟記成「協助」。
+- [把 AI 的推測當成使用者的真實反應] → 想法標示為模擬，報告標明不等於真人測試，高風險的 P0 建議找真人驗證。
+- [persona 寫成刻板印象] → 只寫影響使用的特徵，每個 persona 連到 brief 的 TA 條目，開發者確認後才用。
+- [走查時誤觸不可逆的操作] → 用測試資料與帳號，在下單、付款、寄信、刪除等操作送出前停下。
+- [persona 走查時間太長] → 每次開始前讓開發者選擇；預設範圍與 3 × 3 的上限。
 
 ## Migration Plan
 
