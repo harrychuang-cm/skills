@@ -462,3 +462,38 @@ At the start of `review` the skill SHALL ask once whether to have the AI play pe
 
 - **WHEN** a persona's task ends in submitting a real order
 - **THEN** the persona stops before submitting, and the journey records that it stopped there
+
+---
+### Requirement: Color system
+
+The skill SHALL choose and check product colors by `references/color-system.md`. Key colors SHALL come from design evidence or, without evidence, from a stated audience or domain reason offered as a candidate. Every contrast ratio, tonal palette, and color-vision result written into a document, the comparison page, or the color system page SHALL come from the output of `scripts/color-check.mjs` or another recorded palette tool, never estimated by eye; when the script cannot run, the skill SHALL say so and mark the numbers unverified. Contrast SHALL meet WCAG 2.x AA: 4.5:1 for body text, 3:1 for large text, and 3:1 for non-text UI components and focus indicators. Each pair of colors that carries a distinct meaning, such as price rise and fall, success and error, or chart categories, SHALL be checked under simulated protanopia, deuteranopia, and tritanopia; a pair that is not distinguishable SHALL also differ by a non-color cue. When the product needs a dark theme, its roles SHALL come from the palette's dark mapping rather than inverted colors, and both themes SHALL meet the contrast minimums. When a brand color cannot reach the contrast minimum as an action color, the skill SHALL keep it for brand moments, use a darker tone of the same hue for actions, and record the reason. After `discover` confirms a direction, and whenever the colors change, the skill SHALL write `product-design/color-system.html` from the color system template, generated from `DESIGN_DIRECTION.md` and the script output: key colors with sources, tonal palettes, light and dark role mappings, the contrast of every `on-*` and text pair with its result, semantic and extension colors, color-vision simulations, and a light and dark preview built from the roles. In `review`, the skill SHALL run the color checks in `references/color-system.md`, measure existing color tokens with the script when the product defines them, and report failures as findings with the measured values as their basis.
+
+#### Scenario: Contrast values come from the script
+
+- **WHEN** the skill drafts a direction candidate with a primary color and its `on-primary` color
+- **THEN** the contrast ratio recorded for the pair equals the script's output, and a pair below 4.5:1 is not proposed for text
+
+#### Scenario: Price colors that color-blind users cannot tell apart
+
+- **WHEN** a Taiwan stock product's `price-rise` red and `price-fall` green are reported by the script as not distinguishable under deuteranopia
+- **THEN** the direction requires ▲ and ▼ or signs beside the prices, and the color system page shows the simulation with the result
+
+#### Scenario: A color system page after the direction is confirmed
+
+- **WHEN** the product manager confirms a direction in `discover`
+- **THEN** the skill writes `product-design/color-system.html` with the palettes, the light and dark role mappings, the contrast table, the color-vision simulations, and a light and dark preview, and rewrites it after a later color change
+
+#### Scenario: A brand color too light for actions
+
+- **WHEN** the brand color is a light yellow below 3:1 against the surface
+- **THEN** the brand color is kept for brand moments, the primary action color is a darker tone of the same hue that meets the minimum, and the reason is recorded in `DECISION_LOG.md`
+
+#### Scenario: Review measures existing color tokens
+
+- **WHEN** a review finds a CSS file that defines `--md-sys-color-*` tokens
+- **THEN** the skill runs the script's check on it and reports each `on-*` pair below the minimum as a finding whose basis gives the measured ratio and the threshold
+
+#### Scenario: Dark theme from the palette, not inversion
+
+- **WHEN** the product needs a dark theme
+- **THEN** the dark roles map to dark-theme tones of the same palettes, such as surfaces near tone 6 and primary near tone 80, and every `on-*` pair meets the contrast minimum in both themes

@@ -40,7 +40,7 @@ repo 內既有的 MD3 慣例：`design-system-extractor/references/token-archite
 - 不產生 Storybook 原型、PRD、UI Flow 或 Production Handoff；這些交給 `storybook-product-prototype`。
 - 不串接真實資料、不修改資料流、state 管理、API 呼叫或事件邏輯。
 - 不建立任何特定產品的 token 或元件清單。
-- 不內附 tonal palette 產生腳本；palette 來源用 Material Theme Builder、`@material/material-color-utilities` 或設計師提供，並記錄來源。
+- （已被「配色由色彩系統方法與檢查腳本負責」取代，2026-12-02）原為：不內附 tonal palette 產生腳本。現在內附零依賴的 `scripts/color-check.mjs`；Material Theme Builder、`@material/material-color-utilities` 或設計師提供的 palette 仍可使用並記錄來源。
 - 不在 Token Gate 核准前寫入任何 token 檔；不把既有的非 MD3 token 系統遷移成 MD3。
 - 不要求畫面使用 Material 元件庫或呈現 Google 產品外觀。
 
@@ -228,6 +228,39 @@ Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的�
 
 範圍外：真人可用性測試的招募與排程、自動化 persona 腳本或錄影、任務時間等量化統計。3 個 persona × 3 個任務的上限是控制時間的估計值，未經量測。
 
+### 配色由色彩系統方法與檢查腳本負責
+
+Supersedes：Non-Goals 中「不內附 tonal palette 產生腳本」與 Implementation Contract 範圍外的「tonal palette 產生腳本」（使用者 2026-12-02 選定附腳本）。
+
+決定：新增 `references/color-system.md` 作為配色的知識與規則，`md3-token-method.md` 的 Color 段落保留 MD3 角色與命名，並連到它。內容：
+- 色彩空間：用 HCT 的色相、彩度、明度（tone）描述顏色；tone 等於 CIELAB 的 L*，所以 tone 差距決定對比（差 40 約 3:1、差 50 約 4.5:1，實際值以腳本為準）。
+- 挑主色：先看品牌證據，沒有證據時從受眾與領域理由提出候選，避開領域刻板配色與 M3 baseline 紫；主色要能在淺色背景上做出達標的操作色。
+- 衍生：次要色同色相低彩度、第三色相移約 60 度、中性色帶一點主色相的低彩度灰，錯誤色固定在紅色區；設計師或證據另有指定時照證據。
+- 比例與層級：大面積用中性表面，主色只給方向中寫明的那個主要操作；強調色相數量有上限。
+- 品牌色不適合當操作色（例如淺黃在白底不到 3:1）時，品牌色留給品牌時刻，操作色取同色相較深的 tone，並記錄原因。
+- 語意色與地區慣例：成功、警告、錯誤、資訊各有角色；台股紅漲綠跌與多數西方產品相反，用延伸角色表達，不挪用 `error`。
+- 色盲安全：有意義差異的每組顏色（漲跌、成功與錯誤、圖表類別）都要用腳本模擬紅色盲、綠色盲、藍色盲；分不出來時一定要有非顏色線索（▲▼、正負號、文字、圖示），並在 L* 上拉開差距。
+- 深色模式：不是反轉顏色，用色階的深色對應（表面約 tone 6–24、主色約 tone 80），層次靠較亮的 surface container，不用純黑大面積，兩種模式都要過對比。
+- 圖表配色：類別色用明度相近、色相分開且色盲可分的一組（最多約 6–8 個），連續資料用單一色相的明度階，正負發散用兩個色相夾中性中點；不把語意色挪作類別色。
+- 對比門檻：內文 4.5:1、大字（24px，或 18.66px 粗體以上）3:1、非文字的 UI 元件與焦點指示 3:1；停用狀態不要求對比，但要看得出是停用。
+
+腳本 `scripts/color-check.mjs`（只用 Node 內建功能）：
+- `palette`：從主色（與可選的次要、第三、中性、錯誤色）產生 tone 0–100 色階與 light／dark 的 M3 角色對應。以 CIELAB LCh 近似 HCT：L* 精確等於 tone，色相與彩度在 sRGB 色域內盡量保留；輸出標明是近似值，要與 M3 工具完全一致時改用 Material Theme Builder 或 `@material/material-color-utilities`。
+- `contrast`：計算每組前景／背景的 WCAG 2.x 對比與是否達到內文、大字、非文字門檻。
+- `cvd`：模擬紅色盲、綠色盲、藍色盲下兩個顏色的色差（CIEDE2000），回報是否仍分得出來。
+- `check`：讀既有 CSS，依選擇器分組找出 `--md-sys-color-*` 的 `on-*` 配對並計算對比，供 `review` 使用。
+- 都支援 `--json`，色彩系統頁從 JSON 產生。
+
+文件、比較頁與色彩系統頁上的對比值、色階與色盲結果，一律來自腳本輸出，不目測、不心算；沒有 Node 時說明，並標示數字未驗證。
+
+色彩系統頁：`discover` 的方向定案、或之後配色有變更時，依 `assets/color-system.template.html` 產生 `product-design/color-system.html`：主色與來源、各色階、light／dark 角色對照、所有 `on-*` 與文字配對的對比與是否達標、語意與延伸色、色盲模擬、以同一組角色呈現的淺色與深色預覽。頁面由 `DESIGN_DIRECTION.md` 與腳本 JSON 產生，不手改；風格沿用其他頁面的明亮中性頁面 token。`review` 依 color-system.md 的配色健檢項目報告問題，並用 `check` 量測。
+
+理由：配色是 PM 最常直接提出意見、也最容易憑感覺決定的部分；只有角色表與門檻，AI 仍會挑出刻板或不好用的顏色。對比、色階與色盲是可以計算的事，交給腳本才可信（使用者選定附腳本）。色彩系統頁讓 PM 與設計師看得到每個顏色用在哪、夠不夠清楚、深色時長怎樣（使用者選定）。用 CIELAB LCh 近似 HCT，是因為 HCT 需要 CAM16 與色域映射，自寫容易出錯；tone 精確保住了對比保證，色相與彩度的小偏差在近似值中標明即可。
+
+替代方案：只寫規則文件——數字仍靠目測或外部工具，使用者沒選；把 `@material/material-color-utilities` 列為依賴——要安裝套件，與零依賴的安裝方式衝突；色彩系統只寫在 `DESIGN_DIRECTION.md`——PM 看不到實際效果，使用者沒選。
+
+範圍外：完整 HCT／CAM16 實作、自動把配色寫進目標專案的 token 檔（仍經 Token Gate）、Figma Variables 同步（交給 `figma-m3-variables`）、APCA 作為門檻（只作參考說明）。色盲「分得出來」的色差門檻是常用經驗值，未經本專案量測。
+
 ## Implementation Contract
 
 **行為：**
@@ -247,6 +280,7 @@ Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的�
 - 2026-12-01 再補充的檔案契約：`review-report-template.md` 的報告結構多 `## Fix Log`（Open Questions 之後、Next Step 之前），附四個 Status 值的說明、How verified 的寫法與只往下加的規則；`DESIGNER_CHECK.template.md` 的 After The Check 表多 Status 與 Fix record 兩欄；`SKILL.md` 的 Fix 第 4 步改為 Record and summarize（先寫紀錄、再寫 `DECISION_LOG.md`、最後對話摘要說出紀錄位置）；`designer-check.md` 說明 `fix` 套用確認單決定時填這兩欄；README（uiux-director 與 repo）的 `fix` 說明提到修正紀錄。
 - 2026-12-01 第三次補充的檔案契約：新增 `assets/review-report.template.html`（明亮中性頁面 token 沿用比較頁的 `--page-*`；版頭、摘要與修正進度、核心任務步數、依 P0／P1／P2 與畫面和 token 分組的發現區塊、每條的狀態標籤、為什麼要改（影響與依據）、可選的問題位置框、修正前後圖片對、沒有截圖時的說明區塊、延後原因、修正紀錄、未決問題、限制；離線、無外部資源）；`review-report-template.md` 的 P0／P1／P2 發現表多 Basis 欄，並多一段說明 HTML 頁怎麼產生、截圖資料夾與檔名、問題位置框、拍攝規則；`experience-review.md` 的走查步驟加上保存每條發現所在畫面的修正前截圖；`SKILL.md` 的 review 報告與交回步驟、fix 的重新檢查與紀錄步驟、文件表的 reviews 列提到 HTML 頁與截圖，長度仍不超過 230 行；README（uiux-director 與 repo）說明 HTML 報告。
 - 2026-12-02 補充的檔案契約：新增 `assets/PERSONAS.template.md`（每個 persona：代表的 TA 與 brief 連結、目標、使用情境、熟悉程度、影響使用的限制、要走的任務、Confirmation；填寫規則寫明不加無關特徵）與 `references/persona-walkthrough.md`（何時詢問、前提、擬 persona、扮演規則、放棄規則、安全、每步紀錄、嚴重度對應、模擬標示、修正後重走）；`review-report-template.md` 多 `## Persona Walkthroughs` 段落、Basis 表多 persona 一列、HTML 頁對應表多 Persona 體驗；`review-report.template.html` 多 Persona 體驗段落；`SKILL.md` 的 review 開頭詢問、走查、fix 重走、文件表多 `PERSONAS.md`、description 多觸發詞，長度不超過 230 行；README（uiux-director 與 repo）說明 Persona 實際體驗。
+- 2026-12-02 第二次補充的檔案契約：新增 `references/color-system.md`（上述配色知識、規則與配色健檢項目）、`scripts/color-check.mjs` 與 `scripts/test_color_check.test.mjs`（palette、contrast、cvd、check 四個指令與 `--json`）、`assets/color-system.template.html`（色彩系統頁）；`md3-token-method.md` 的 Color 與 Review Checks 改用腳本並連到 color-system.md；`design-direction.md` 的比較頁候選色以腳本驗證、方向定案後產生色彩系統頁；`DESIGN_DIRECTION.template.md` 的 Palette source 可填腳本；`SKILL.md` 的 discover 方向步驟、review 的 token 檢查、文件表與資源索引提到色彩系統，長度不超過 230 行；README（uiux-director 與 repo）說明配色能力。
 
 **失敗模式：**
 
@@ -264,6 +298,7 @@ Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的�
 - `direction-comparison.template.html` 在離線狀態以瀏覽器開啟可正常顯示，寬度 1280px 並排、375px 堆疊，不含漸層、毛玻璃與外部資源請求；每個候選以一組 `--md-sys-*` 值與指向它們的 `--md-comp-*` 槽位呈現，demo markup 與樣式中沒有 hex 值與 `--md-ref-*` 引用；模板預設值不含 `#6750A4` 與 Roboto。
 - 以新 session 實際演練：一次 `discover`（從一句話產品點子開始）與一次 `review`（以使用者指定的 vibe-coded 專案），確認模式判定、語言詢問、文件產出與「review 不改 UI 原始碼」符合 spec。
 - 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練另列任務。
+- 色彩系統：`node --test uiux-director/scripts/test_color_check.test.mjs` 全數通過（含 #000／#fff 為 21:1、色階 L* 與 tone 相差不超過 0.5 且都在 sRGB 色域內、台股紅綠在綠色盲模擬下被標為難以分辨）；`color-system.template.html` 通過與健檢頁相同的頁面檢查；配色的實際演練另列任務。
 - Persona 實際體驗：`review-report.template.html` 加入 Persona 段落後，仍通過下一條的頁面檢查；persona 走查的實際演練另列任務。
 - 健檢報告的 HTML 頁模板：以無頭瀏覽器開啟，寬 1280 與 375 都沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`anti-ai-style` 的掃描沒有發現；review 與 fix 產生 HTML 的實際演練另列任務。
 - 修正紀錄：兩份模板含 Fix Log 與 Status、Fix record 欄；`SKILL.md` 不超過 230 行；`fix` 的實際演練（健檢後選三項、其中一項需改事件邏輯）另列任務。
@@ -271,7 +306,7 @@ Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的�
 **範圍：**
 
 - 範圍內：`uiux-director/` 全部內容、`scripts/skill-dependencies.json` 的新鍵、repo `README.md` 的新段落；MD3 token 方法的文件化規則；PM 參考素材的詢問、記錄與截圖保存規則。
-- 範圍外：修改 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`figma-m3-variables` 的內容；tonal palette 產生腳本；修改安裝腳本本身；步數自動檢查腳本；任何目標產品專案的實際修改（演練產生的檔案不提交到本 repo）。
+- 範圍外：修改 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`figma-m3-variables` 的內容；修改安裝腳本本身；步數自動檢查腳本；任何目標產品專案的實際修改（演練產生的檔案不提交到本 repo）。
 
 ## Risks / Trade-offs
 
@@ -303,6 +338,9 @@ Persona：沒有 `product-design/PERSONAS.md` 時，依 `PRODUCT_BRIEF.md` 的�
 - [persona 寫成刻板印象] → 只寫影響使用的特徵，每個 persona 連到 brief 的 TA 條目，開發者確認後才用。
 - [走查時誤觸不可逆的操作] → 用測試資料與帳號，在下單、付款、寄信、刪除等操作送出前停下。
 - [persona 走查時間太長] → 每次開始前讓開發者選擇；預設範圍與 3 × 3 的上限。
+- [腳本的近似色階與 M3 工具輸出不同] → 輸出標明近似；tone 精確所以對比成立；需要完全一致時改用 Material Theme Builder 並記錄來源。
+- [AI 仍目測對比值] → 規則寫明數字只能來自腳本輸出；沒有 Node 時標示未驗證。
+- [挑出領域刻板配色（金融一律藍、健康一律綠）] → 主色要有證據或受眾理由，比較頁至少一個候選跳出領域慣例並說明取捨。
 
 ## Migration Plan
 

@@ -29,10 +29,12 @@ A baseline value is used only when evidence supports it (the product already use
 
 ## Color
 
+How to choose colors and check them for contrast, color vision, dark theme, and charts: [color-system.md](color-system.md). Every number comes from [../scripts/color-check.mjs](../scripts/color-check.mjs).
+
 1. **Key colors.** Take the primary key color from evidence: the brand guide, the logo, the existing product. Without evidence, derive it from a stated audience or domain reason and offer it as a candidate for the PM to choose. Secondary, tertiary, neutral, and neutral-variant are derived from the primary unless evidence gives them.
-2. **Tonal palettes.** Generate tones 0–100 for each key color with Material Theme Builder (keep the export), `@material/material-color-utilities` (record the version), or a designer-supplied palette. Record the tool in Palette source. Do not hand-pick tones by eye and call the result a palette.
+2. **Tonal palettes.** Generate tones 0–100 for each key color with `scripts/color-check.mjs palette` (an approximation with exact tones; see color-system.md), Material Theme Builder (keep the export), `@material/material-color-utilities` (record the version), or a designer-supplied palette. Record the tool in Palette source. Do not hand-pick tones by eye and call the result a palette.
 3. **System roles.** Map roles to tones with the mapping the palette tool produces, for light and, when the product needs it, dark. Change a mapping by hand only for an accessibility remap, and record the reason.
-4. **Contrast.** Check every `on-*` pair against its background: at least 4.5:1 for body text and 3:1 for large text and UI component boundaries (WCAG 2.x AA).
+4. **Contrast.** Measure every `on-*` pair against its background with the script, never by eye: at least 4.5:1 for body text and 3:1 for large text and UI component boundaries (WCAG 2.x AA; color-system.md › Contrast Minimums).
 5. **Accent restraint.** `primary` is reserved for the role written in the direction, usually the one main action per region. Everything else starts neutral.
 6. **Extension roles.** A domain meaning M3 does not cover gets its own named role with `on-` and `-container` variants as needed: `--md-sys-color-price-rise`, `--md-sys-color-price-fall`, `--md-sys-color-success`, `--md-sys-color-warning`. Never reuse `error` or `primary` for a domain meaning. In Taiwan stock products red means a rise and green a fall, the opposite of many Western products, which is exactly why `error` must not stand in for "down". When an extension role ends up close in value to another role (a red `price-rise` next to `error`), keep both named roles and make sure neither relies on color alone: rises carry ▲ or a sign, errors carry text.
 
@@ -164,3 +166,4 @@ When the design is maintained in Figma and `figma-m3-variables` is available, ha
 - Baseline values (`#6750A4`, Roboto) with no recorded source.
 - A domain meaning expressed by reusing `error` or `primary`.
 - An `on-*` pair below the contrast minimum.
+- The color checks C1–C9 in [color-system.md](color-system.md) › Review Checks, measured with `scripts/color-check.mjs check` when the product defines color tokens.

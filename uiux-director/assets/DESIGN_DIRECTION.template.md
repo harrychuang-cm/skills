@@ -60,7 +60,7 @@ Material Design 3 is the method here, not the look. Every value below traces to 
 | Token system in the target | <none \| MD3 (`--md-*`) \| other: name and file> |
 | Naming | <`--md-ref-*` / `--md-sys-*` / `--md-comp-*`, or the target's existing convention> |
 | Figma naming | <`ref/` / `sys/` / `comp/`, or "no Figma file"> |
-| Palette source | <Material Theme Builder export, @material/material-color-utilities with version, or designer-supplied file> |
+| Palette source | <uiux-director color-check.mjs (approximation) with the date, Material Theme Builder export, @material/material-color-utilities with version, or designer-supplied file> |
 
 ### Key Colors
 
