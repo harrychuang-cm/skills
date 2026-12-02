@@ -12,7 +12,7 @@ How to fill:
 - Write every visible text in the document language recorded in DECISION_LOG.md; set <html lang> to match. This template's text is Traditional Chinese.
 - Show two or three candidates. Delete the third <section class="candidate"> when there are two.
 - Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them. Change only those blocks to change how a candidate looks.
-- The demo markup between the "demo:start" and "demo:end" comments is identical in every candidate. It uses only var(--md-sys-*) and var(--md-comp-*): no hex values, no px literals, no --md-ref-*.
+- The demo markup between the "demo:start" and "demo:end" comments is identical in every candidate. It uses only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, and shape: no hex values, no --md-ref-*, and no px values except the demo frame's width and 1px hairlines.
 - Replace the example demo with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
 - Every candidate lists at least two real reference products from the research, each with its source URL, what to borrow, and what not to borrow. Link to sources; embed third-party images only when the PM supplied them.
 - No external resources: no web fonts, no CDN scripts or styles. Use locally installed fonts and say in the candidate which family is intended when the demo shows a local substitute.

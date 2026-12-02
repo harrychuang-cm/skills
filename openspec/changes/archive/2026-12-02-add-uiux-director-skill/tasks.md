@@ -38,7 +38,7 @@
 
 ## 8. 實際演練
 
-- [ ] 8.1 以新 session 實際演練兩次並記錄結果：(a) 在 scratchpad 空專案用一句話產品點子觸發，確認回覆第一句說出 `discover`、先問文件語言且繁體中文為第一個預設選項、一次只問一題、品牌素材與喜歡的參考分兩題問且會追問「喜歡哪一點」、產生四份文件、`DESIGN_DIRECTION.md` 的 MD3 Token Plan 不含未經選擇的 `#6750A4`／Roboto、比較頁與 managed block 詢問；(b) 對使用者指定的 vibe-coded 專案觸發 UX 健檢，確認判定為 `review`、最多問三題、報告寫入 `product-design/reviews/`、交回報告時詢問參考素材且不計入三題、目標專案 `git status` 除 `product-design/` 與指引檔標記區塊外沒有 UI 原始碼變更。驗證：兩次演練的觀察結果逐條對照 spec 情境記錄在 change 的驗證筆記中，未通過項目回頭修正對應任務。 [after: 7.3]
+本組唯一的任務 8.1 已於 2026-12-02 取消，不是完成；見文末「變更註記：取消的實際演練」。
 
 ## 9. 設計師確認與文件過期檢查
 
@@ -54,7 +54,6 @@
 - [x] 10.1 在 `uiux-director/references/review-report-template.md` 的報告結構加入 `## Fix Log`，並在 `uiux-director/assets/DESIGNER_CHECK.template.md` 的 After The Check 表加 Status 與 Fix record 兩欄，交付 Fix mode logic lock 的紀錄格式，依「修正結果寫回來源文件的 Fix Log」：Fix Log 位於 `## Open Questions` 之後、`## Next Step` 之前，欄位為 Finding／Date／Status／What changed／Files／How verified／Notes；模板內附四個 Status 值的說明表、How verified 的寫法（含深度項目重算後的步數）、只往下加與「沒有列表示還沒被選」的規則；`review` 剛寫好的報告 Fix Log 只有表頭與一句「尚未修正」。驗證：人工核對兩份模板含上述欄位且標題為英文正規名稱；以 node 指令確認 `review-report-template.md` 中 `## Fix Log` 出現在 `## Open Questions` 與 `## Next Step` 之間；`DESIGNER_CHECK.template.md` 的 After The Check 表頭含 Status 與 Fix record。 [after: 9.5]
 - [x] 10.2 改寫 `uiux-director/SKILL.md` Fix 段落的第 4 步為 Record and summarize，並在 `uiux-director/references/designer-check.md` 列出後續步驟的段落補上 `fix` 套用確認單決定時填 Status 與 Fix record，交付 Fix mode logic lock 的紀錄行為：先寫紀錄（Fix Log 或 After The Check）、再追加一筆 `DECISION_LOG.md`（Change 列出修好與延後的 ID 並指向紀錄位置），最後在對話給三組摘要並說紀錄在哪；需工程確認而不套用的項目也要有一列。驗證：人工對照 spec 的「Logic change is deferred」、「Fix outcomes are kept in the report」與「Fixing a deferred finding later adds a row」三個情境，逐條找到對應的指令文字；`wc -l uiux-director/SKILL.md` 不超過 230 行。 [after: 10.1]
 - [x] 10.3 更新說明文件：`uiux-director/README.md` 的「它幫你做什麼」中只動畫面的修正一項、六個模式表的 `fix` 那列、以及 `product-design/` 文件說明中健檢報告那列，都說明修正紀錄寫在報告的 Fix Log；repo `README.md` 的 `### uiux-director` 段落模式表 `fix` 那列提到 Fix Log。驗證：以 node 指令檢查 `uiux-director/` 內 Markdown 與 repo `README.md` 的相對連結全部有效；`node --test scripts/test_install_agent_skills.mjs` 全數通過；`spectra validate add-uiux-director-skill` 通過。 [after: 10.2]
-- [ ] 10.4 以新 session 實際演練 `fix` 的紀錄（可與 8.1(b) 用同一個專案，健檢後接著做）：選三個項目，其中一個需要改事件處理邏輯、一個需要 PM 先回答問題；確認報告的 Fix Log 新增三列，修好的那列有檔案與驗證方式，需改邏輯的那列是 `deferred: needs engineering confirmation` 並寫原因，等 PM 回答的那列是 `deferred: waiting for a PM decision` 並寫出問題，`DECISION_LOG.md` 有一列列出三個 ID 並指向 Fix Log，對話摘要說出報告路徑；再回答那個問題並要求修那一條，確認新增一列 `fixed` 而舊列不變。驗證：觀察結果逐條對照 spec 情境記錄在驗證筆記，未通過項目回頭修正。 [after: 10.3]
 
 ## 11. 健檢報告的 HTML 頁
 
@@ -62,7 +61,6 @@
 - [x] 11.2 在 `uiux-director/references/review-report-template.md` 的 P0／P1／P2 發現表加 Basis 欄（依據的規則、門檻或證據，附寫法說明），並加一段說明 HTML 頁：檔名與截圖資料夾、`before-<ID>.png`／`after-<ID>.png` 的命名與換新規則、頁面各區塊對應 md 的哪一段（「為什麼要改」＝ Impact on users 加 Basis）、問題位置框的用法、每次 review 與 fix 從 md 重新產生且不手改、拍攝規則（實際渲染或 PM 提供、同一 viewport、範例或測試資料、不能渲染時寫原因、不畫模擬畫面、非畫面型發現列檔案）；並在 `uiux-director/references/experience-review.md` 的 Walk The Product 加上保存每條發現所在畫面的修正前截圖。驗證：人工對照 spec 的「Review report has a page with screenshots」、「Screen that cannot be rendered」與「Fixed finding shows before and after」三個情境，逐條找到對應的指令文字；以 node 指令檢查兩份檔案的相對連結有效。 [after: 11.1]
 - [x] 11.3 修改 `uiux-director/SKILL.md`：review 的 Report 步驟寫 HTML 頁與修正前截圖、Hand back 步驟先給 HTML 路徑與開啟方式再給 md 路徑；fix 的 Re-check 步驟在同一 viewport 重拍修正後截圖、Record and summarize 步驟重新產生 HTML 頁；文件表的 reviews 那列提到 HTML 頁與截圖資料夾。驗證：人工對照上述三個情境，逐條找到對應文字；`wc -l uiux-director/SKILL.md` 不超過 230 行。 [after: 11.2]
 - [x] 11.4 更新說明文件：`uiux-director/README.md` 的「它幫你做什麼」體驗健檢一項、模式表 `review` 與 `fix` 兩列、範例對話中交回報告的那句（先給 HTML 路徑）、`product-design/` 文件說明表（HTML 頁與截圖資料夾）；repo `README.md` 的 `### uiux-director` 段落模式表 `review` 那列。驗證：以 node 指令檢查 `uiux-director/` 內 Markdown 與 repo `README.md` 的相對連結全部有效；`node --test scripts/test_install_agent_skills.mjs` 全數通過；`spectra validate add-uiux-director-skill` 通過。 [after: 11.3]
-- [ ] 11.5 以新 session 實際演練 HTML 頁（可與 8.1(b)、10.4 用同一個能在本機執行的專案）：review 後確認 md 與同名 HTML 都產生、報告資料夾有問題畫面的 `before-<ID>.png`、HTML 在瀏覽器開啟可正常顯示且沒有外部請求、交回時先給 HTML 路徑；fix 後確認修好的項目有同一 viewport 的 `after-<ID>.png` 並在 HTML 並排、延後的顯示原因、沒選的標示還沒選；再以不能執行的專案（或只讀原始碼）確認頁面寫明沒有截圖的原因、沒有模擬畫面。驗證：觀察結果逐條對照 spec 情境記錄在驗證筆記，未通過項目回頭修正。 [after: 11.4]
 
 ## 12. Persona 實際體驗
 
@@ -70,7 +68,6 @@
 - [x] 12.2 在 `uiux-director/references/review-report-template.md` 加 `## Persona Walkthroughs` 段落（每條旅程：persona、任務、結果、步數、卡住處、問題編號，以及逐步表：步、畫面、在找什麼、做了什麼、模擬的想法、結果、截圖；重走的旅程標日期）、Basis 表加 persona 體驗一列、HTML 頁對應表加 Persona 體驗；在 `uiux-director/assets/review-report.template.html` 加 Persona 體驗段落（模擬標示、persona 摘要、旅程時間軸與步驟縮圖、想法、卡住處標示、結果標籤、修正後重走的前後結果）。驗證：以無頭 Chrome 開啟模板，寬 1280 與 375 時沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`node anti-ai-style/scripts/scan_ai_tells.mjs uiux-director/assets/review-report.template.html` 沒有發現；樣式中沒有 `gradient`、`backdrop-filter`、`rgba(`，字不小於 12px。 [after: 12.1]
 - [x] 12.3 修改 `uiux-director/SKILL.md`：description 加入觸發詞（persona、扮演使用者、實際體驗）；review 開頭詢問是否做 persona 體驗（不計入三題）、走查步驟依 persona-walkthrough.md 執行；fix 的重新檢查步驟讓同一個 persona 重走；文件表加 `PERSONAS.md`；資源索引加新的 reference 與模板。驗證：人工對照 spec 的六個情境；`wc -l uiux-director/SKILL.md` 不超過 230 行。 [after: 12.2]
 - [x] 12.4 更新說明文件：`uiux-director/README.md` 的「它幫你做什麼」加 Persona 實際體驗、模式表 `review` 那列、`product-design/` 文件說明表加 `PERSONAS.md`；repo `README.md` 的 `### uiux-director` 段落提到 Persona 實際體驗。驗證：以 node 指令檢查 `uiux-director/` 內 Markdown 與 repo `README.md` 的相對連結全部有效；`node --test scripts/test_install_agent_skills.mjs` 全數通過；`spectra validate add-uiux-director-skill` 通過。 [after: 12.3]
-- [ ] 12.5 以新 session 實際演練 persona 體驗（可與 8.1(b)、10.4、11.5 用同一個能在本機執行的專案）：說「幫我健檢」，確認第一題問要不要做 persona 體驗；選要之後確認擬出的 persona 連到 brief、確認後寫入 `PERSONAS.md`；走查只用畫面資訊、每步有截圖與模擬的想法、在不可逆操作前停下；卡住處成為問題且 Basis 寫明 persona 與步驟；報告與 HTML 頁標明是 AI 模擬；修好其中一條後同一個 persona 重走並在頁面並排前後。驗證：觀察結果逐條對照 spec 情境記錄在驗證筆記，未通過項目回頭修正。 [after: 12.4]
 
 ## 13. 色彩系統
 
@@ -79,4 +76,15 @@
 - [x] 13.3 新增 `uiux-director/assets/color-system.template.html`：主色與來源、色階列、light／dark 角色對照、對比表（比值與是否達標）、語意與延伸色、色盲模擬、以角色 CSS 變數組成的淺色與深色預覽；範例值由 `color-check.mjs palette --json` 實際產生並標成範例；HTML 註解寫明由腳本 JSON 與 `DESIGN_DIRECTION.md` 產生、不手改。驗證：以無頭 Chrome 開啟，寬 1280 與 375 沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`node anti-ai-style/scripts/scan_ai_tells.mjs uiux-director/assets/color-system.template.html` 沒有發現；頁面外框樣式沒有 `gradient`、`backdrop-filter`、`rgba(`，字不小於 12px；範例中的對比值與腳本輸出一致。 [after: 13.2]
 - [x] 13.4 修改 `uiux-director/SKILL.md`：discover 的方向步驟以 color-system.md 與腳本挑色並在定案後產生色彩系統頁；review 的 token 檢查加上配色健檢與 `check`；文件表加 `color-system.html`；資源索引加 color-system.md、腳本與模板。驗證：人工對照 spec 的六個情境；`wc -l uiux-director/SKILL.md` 不超過 230 行；description 不超過 1024 字元。 [after: 13.3]
 - [x] 13.5 更新說明文件：`uiux-director/README.md`（「它幫你做什麼」加配色、文件說明表加 `color-system.html`、說明腳本怎麼用）與 repo `README.md` 的 `### uiux-director` 段落。驗證：以 node 指令檢查 `uiux-director/` 內 Markdown 與 repo `README.md` 的相對連結全部有效；`node --test scripts/test_install_agent_skills.mjs` 與 `node --test uiux-director/scripts/test_color_check.test.mjs` 全數通過；`spectra validate add-uiux-director-skill` 通過；安裝 dry-run 列出 `uiux-director`。 [after: 13.4]
-- [ ] 13.6 以新 session 實際演練配色（可與其他演練用同一個專案）：在 `discover` 定方向時確認主色有來源或受眾理由、比較頁的對比值與腳本一致、定案後產生 `color-system.html` 且在瀏覽器中正常顯示；在 `review` 對有 `--md-sys-color-*` 的專案確認有執行 `check` 並把未達標的配對寫成問題。驗證：觀察結果逐條對照 spec 情境記錄在驗證筆記，未通過項目回頭修正。 [after: 13.5]
+
+## 變更註記：取消的實際演練（2026-12-02）
+
+使用者在 2026-12-02 決定剩下的實際演練「不需要演練，可以略過」，要直接封存這個 change。下列任務從待辦清單移出；這是取消，不是完成。這些行為只做過檔案與指令層級的檢查（模板欄位、相對連結、腳本測試、頁面的無頭瀏覽器檢查），沒有用新 session 實際演練。沒有演練過的規格情境列在 `verification-notes.md` 的「沒有實際演練過的規格情境」。之後要補演練時另開 change。
+
+| 原任務 | 原本要確認的事 | 處理 |
+| --- | --- | --- |
+| 8.1 | (a) 從一句話點子跑 `discover`；(b) 對 vibe-coded 專案跑 `review`，最多三題、報告寫入 `product-design/reviews/`、交回時問參考素材、不改 UI 原始碼 | (a) 已於 2026-11-27 完成並記在 `verification-notes.md`，但早於任務 7.1～7.3，參考素材分兩題問與追問「喜歡哪一點」沒有演練到；(b) 取消 |
+| 10.4 | `fix` 後 Fix Log 的三種狀態列、`DECISION_LOG.md` 指向 Fix Log、之後補修新增一列 | 取消 |
+| 11.5 | review 與 fix 產生的 HTML 頁、修正前後截圖、不能執行的專案寫明沒有截圖的原因 | 取消 |
+| 12.5 | review 開頭問要不要做 persona 體驗、`PERSONAS.md`、只用畫面資訊走查、停在不可逆操作前、修正後重走 | 取消 |
+| 13.6 | `discover` 主色有來源、比較頁對比值與腳本一致、產生 `color-system.html`；`review` 執行 `check` 並把未達標配對寫成問題 | 取消 |

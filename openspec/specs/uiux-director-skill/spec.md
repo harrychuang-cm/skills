@@ -1,8 +1,10 @@
+# uiux-director-skill Specification
+
 ## Purpose
 
 Define a portable skill for Claude Code, Codex, and Cursor that acts as a UI/UX design director for product managers. It clarifies the target audience and product purpose, records a design direction, a Material Design 3 token plan, and an experience map as durable project documents that later AI sessions follow, and reviews or repairs vibe-coded products so users do not get lost and core features are not buried.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Installable skill identity
 
@@ -17,6 +19,44 @@ The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `n
 
 - **WHEN** `node scripts/install_agent_skills.mjs --agent claude --scope user --skill anti-ai-style --dry-run` runs from the repository root
 - **THEN** the command prints the planned destination for `anti-ai-style` instead of failing on the `uiux-director` folder
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Mode resolution
@@ -41,6 +81,44 @@ The skill SHALL operate in exactly one of six modes per request: `discover`, `bu
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Durable product-design documents
 
@@ -56,6 +134,44 @@ The skill SHALL record its decisions in the target project's `product-design/` f
 - **WHEN** the skill writes an inferred or assumed answer the product manager has not confirmed
 - **THEN** the entry is marked as unconfirmed in the document and is listed as an open question in `DECISION_LOG.md`
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Agent instruction pointer
 
@@ -70,6 +186,44 @@ After it first creates `product-design/`, or when the documents exist and an ins
 
 - **WHEN** the target project root has neither `AGENTS.md` nor `CLAUDE.md`
 - **THEN** the skill asks the user which file to create and writes no instruction file before the answer
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Document language selection
@@ -93,6 +247,44 @@ Before writing the first `product-design/` document, the skill SHALL ask the use
 | zh-Hant (繁體中文) | `## Target Users（目標使用者）` |
 | en (English) | `## Target Users` |
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Discovery interview and product research
 
@@ -113,6 +305,44 @@ In `discover` mode the skill SHALL ask one focused question at a time until it h
 - **WHEN** a product manager starts `discover` and supplies client meeting notes that describe the primary users and the product purpose
 - **THEN** the skill states which answers it took from the notes, does not ask those questions again, and asks only the questions the notes leave open
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Design direction comparison with references and demo
 
@@ -127,6 +357,44 @@ Before a design direction is confirmed, the skill SHALL present two or three can
 
 - **WHEN** the product manager picks the density of candidate A with the color roles of candidate B
 - **THEN** `DESIGN_DIRECTION.md` records the combined direction and `DECISION_LOG.md` records the choice with the date and the confirmer
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Density profile derived from the audience
@@ -154,6 +422,44 @@ Before a design direction is confirmed, the skill SHALL present two or three can
 - **WHEN** a candidate density is justified only as "more whitespace feels premium"
 - **THEN** the skill replaces the justification with an audience or task reason, or changes the value
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Experience map with depth thresholds
 
@@ -173,10 +479,48 @@ Before a design direction is confirmed, the skill SHALL present two or three can
 | Export history | secondary | Home → Account → History (Export visible) | 2 | 3 | pass |
 | Compare two stocks | core | Home → hover row → Compare (hover-only) | 2 | 2 | fail: hover-only entry |
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Review mode experience health check
 
-In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` is absent it SHALL infer the target audience, product purpose, and core tasks from the code and rendered screens, and confirm them with the product manager using at most three questions before judging. It SHALL build the current experience map from routes, navigation structure, and rendered screens, and SHALL check wayfinding: each page title matches the label of the control that opened it, navigation indicates the current location, every page offers a visible way back or out, success, empty, and error states offer a next step, one concept uses one name across the product, dialogs are not stacked, flows longer than three steps show progress, and mobile top-level navigation has at most five items. It SHALL check core-task depth against the experience map thresholds. It SHALL report literal color, spacing, radius, and type values in UI code and direct use of reference-tier (`--md-ref-*`) tokens in UI code as findings. Visual AI-style findings SHALL come from the `anti-ai-style` review mode and design-system findings from `ds-governance` when those skills are available. The report SHALL be written in the document language to `product-design/reviews/<YYYY-MM-DD>-review.md`, rank findings as P0 (users get lost, stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish), and state for each finding the problem, the impact on users, the basis (the rule, threshold, or evidence the finding fails, such as a depth threshold, a wayfinding check, an `anti-ai-style` tell ID, a token check, a PM reference, or a researched convention), the recommendation, and whether the fix is UI-only or needs engineering confirmation. When handing the report back, the skill SHALL ask whether the product manager has reference websites, apps, or screenshots to use before `fix` changes visuals; this question SHALL NOT count toward the three confirmation questions and SHALL NOT delay the report. When the team has a designer on record, a finding that has more than one defensible fix and whose choice shapes the product's look or structure SHALL be marked as needing the designer's decision, and the hand-back SHALL state how many findings are marked this way and offer `designer-check`. Alongside the Markdown report, the skill SHALL write `product-design/reviews/<YYYY-MM-DD>-review.html` from the HTML report template, generated from the Markdown report: the summary with finding counts and fix progress, the core-task depth table, and every finding with its status, why it should change (its impact on users and its basis), and the recommendation, so the product manager can judge each finding before any fix. For each finding seen on a screen it SHALL save a screenshot of that screen, taken from the rendered product or supplied by the product manager, as `before-<ID>.png` in `product-design/reviews/<YYYY-MM-DD>-review/` and show it with the finding, marking the problem area on top of the image when its position is known without altering the screenshot; when no screenshot can be taken, the page SHALL say so with the reason, and the skill SHALL NOT draw or simulate a screen. Screenshots SHALL be taken with sample or test data. The page SHALL load no external resources. The Markdown report SHALL remain the record that later sessions and `fix` read, and the hand-back SHALL give the HTML page's path and how to open it before the Markdown report's path.
+In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` is absent it SHALL infer the target audience, product purpose, and core tasks from the code and rendered screens, and confirm them with the product manager using at most three questions before judging. It SHALL build the current experience map from routes, navigation structure, and rendered screens, and SHALL check wayfinding: each page title matches the label of the control that opened it, navigation indicates the current location, every page offers a visible way back or out, success, empty, and error states offer a next step, one concept uses one name across the product, dialogs are not stacked, flows longer than three steps show progress, and mobile top-level navigation has at most five items. It SHALL check core-task depth against the experience map thresholds. It SHALL report literal color, spacing, radius, and type values in UI code and direct use of reference-tier (`--md-ref-*`) tokens in UI code as findings. Visual AI-style findings SHALL come from the `anti-ai-style` review mode and design-system findings from `ds-governance` when those skills are available. The report SHALL be written in the document language to `product-design/reviews/<YYYY-MM-DD>-review.md`, rank findings as P0 (users get lost, stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish), and state for each finding the problem, the impact on users, the basis (the rule, threshold, or evidence the finding fails, such as a depth threshold, a wayfinding check, an `anti-ai-style` tell ID, a token check, a PM reference, or a researched convention), the recommendation, and whether the fix is UI-only or needs engineering confirmation. When handing the report back, the skill SHALL ask whether the product manager has reference websites, apps, or screenshots to use before `fix` changes visuals; this question SHALL NOT count toward the three confirmation questions and SHALL NOT delay the report. When the team has a designer on record, a finding that has more than one defensible fix and whose choice shapes the product's look or structure SHALL be marked as needing the designer's decision, and the hand-back SHALL state how many findings are marked this way and offer `designer-check`. Alongside the Markdown report, the skill SHALL write `product-design/reviews/<YYYY-MM-DD>-review.html` from the HTML report template, generated from the Markdown report: the summary with finding counts and fix progress, the core-task depth table, and every finding with its status, why it should change (its impact on users and its basis), and the recommendation, so the product manager can judge each finding before any fix. For each finding seen on a screen it SHALL save a screenshot of that screen, taken from the rendered product or supplied by the product manager, as `before-<ID>.png` in the report's screenshot folder, which has the report's file name without `.md` (`product-design/reviews/<YYYY-MM-DD>-review/`, or `<YYYY-MM-DD>-review-2/` for a second report that day, so a later report never overwrites an earlier report's screenshots), and show it with the finding, marking the problem area on top of the image when its position is known without altering the screenshot; when no screenshot can be taken, the page SHALL say so with the reason, and the skill SHALL NOT draw or simulate a screen. Screenshots SHALL be taken with sample or test data. The page SHALL load no external resources. The Markdown report SHALL remain the record that later sessions and `fix` read, and the hand-back SHALL give the HTML page's path and how to open it before the Markdown report's path.
 
 #### Scenario: Finding that needs the designer's decision
 
@@ -208,10 +552,48 @@ In `review` mode the skill SHALL NOT modify UI source. When `PRODUCT_BRIEF.md` i
 - **WHEN** the product cannot be run and the review reads only source
 - **THEN** the HTML page shows no screenshot for the findings, states that the screens were not rendered and why, and contains no drawn or simulated screen
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Fix mode logic lock
 
-In `fix` mode the skill SHALL apply only the findings the product manager selected from a review report or the decisions listed as follow-up on a designer check page. It SHALL change only UI structure, layout, styling, copy, and state presentation, and SHALL NOT change data structures, state management, API calls, or event-handler logic. A selected finding that requires such a change SHALL be marked as needing engineering confirmation and left unapplied. A selected finding marked as needing the designer's decision SHALL be applied with the option the product manager chooses and recorded as an open question owned by the designer. Changes SHALL proceed in layers (tokens and theme, then shared components, then page composition, then missing states) and follow `ds-governance` approval gates when available. After applying, the skill SHALL re-check the affected findings and record each selected item's outcome in the document it came from: a review finding as a row in the report's `Fix Log` section, and a designer check decision in the Status and Fix record columns of that page's After The Check table. Each record SHALL state the date, one status (`fixed`, `fixed with the PM's option (designer to confirm)`, `deferred: needs engineering confirmation`, or `deferred: waiting for a PM decision`), what changed, the files changed, how it was verified (rendered and seen at a stated viewport, or read from source only, with the recounted steps for a depth finding), and the reason when the outcome departs from the recommendation or is deferred. Records SHALL be appended: a later run on the same item adds a row and SHALL NOT rewrite an earlier one, and an item without a row has not been selected. The skill SHALL then append one `DECISION_LOG.md` entry that lists the fixed and deferred IDs and points to the record, and end with a short summary of what was fixed, what was deferred, and what was verified by rendering versus by reading source, naming where the record is. After recording, the skill SHALL re-render each applied finding's screen at the viewport of its before screenshot, save it as `after-<ID>.png` in the report's folder (replacing an earlier one for the same finding), and regenerate the HTML page from the Markdown report so that each applied finding shows before and after side by side, each deferred finding shows its reason, and each finding not yet selected is labeled as not selected. When the changed screen cannot be rendered, the page SHALL say so and the record SHALL say the fix was verified from source only.
+In `fix` mode the skill SHALL apply only the findings the product manager selected from a review report or the decisions listed as follow-up on a designer check page. It SHALL change only UI structure, layout, styling, copy, and state presentation, and SHALL NOT change data structures, state management, API calls, or event-handler logic. A selected finding that requires such a change SHALL be marked as needing engineering confirmation and left unapplied. A selected finding marked as needing the designer's decision SHALL be applied with the option the product manager chooses and recorded as an open question owned by the designer. Changes SHALL proceed in layers (tokens and theme, then shared components, then page composition, then missing states) and follow `ds-governance` approval gates when available. After applying, the skill SHALL re-check the affected findings and record each selected item's outcome in the document it came from: a review finding as a row in the report's `Fix Log` section, and a designer check decision in the Status and Fix record columns of that page's After The Check table. Each record SHALL state the date, one status (`fixed`, `fixed with the PM's option (designer to confirm)`, `deferred: needs engineering confirmation`, or `deferred: waiting for a PM decision`), what changed, the files changed, how it was verified (rendered and seen at a stated viewport, or read from source only, with the recounted steps for a depth finding), and the reason when the outcome departs from the recommendation or is deferred. Records SHALL be appended: a later run on the same item adds a row and SHALL NOT rewrite an earlier one, and an item without a row has not been selected. The skill SHALL then append one `DECISION_LOG.md` entry that lists the fixed and deferred IDs and points to the record, and end with a short summary of what was fixed, what was deferred, and what was verified by rendering versus by reading source, naming where the record is. When re-checking, the skill SHALL re-render each applied finding's screen at the viewport of its before screenshot and save it as `after-<ID>.png` in the report's screenshot folder (replacing an earlier one for the same finding). After recording, it SHALL regenerate the HTML page from the Markdown report so that each applied finding shows before and after side by side, each deferred finding shows its reason, and each finding not yet selected is labeled as not selected. When the changed screen cannot be rendered, the page SHALL say so and the record SHALL say the fix was verified from source only.
 
 #### Scenario: Logic change is deferred
 
@@ -233,6 +615,44 @@ In `fix` mode the skill SHALL apply only the findings the product manager select
 - **WHEN** the product manager selects P0-1 and P1-3 from a review that has an HTML page, and the skill fixes P0-1 and defers P1-3
 - **THEN** the report's folder holds `before-P0-1.png` and `after-P0-1.png` taken at the same viewport, the regenerated page shows them side by side with P0-1, shows P1-3 with its deferral reason, and labels the other findings as not selected
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Non-blocking build mode guardrails
 
@@ -247,6 +667,44 @@ In `build` mode the skill SHALL complete the requested screen change following t
 
 - **WHEN** `build` adds a fourth screen to a product whose `DESIGN_DIRECTION.md` shows `Designer check: waiting`
 - **THEN** the skill builds the screen as requested and appends a sentence suggesting `designer-check` while the direction can still change
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Feature change impact check
@@ -263,6 +721,44 @@ In `feature-change` mode, before implementing an added feature the skill SHALL s
 - **WHEN** the product manager removes the "community" feature
 - **THEN** its navigation item and links are removed, the registry row shows status removed, and `DECISION_LOG.md` has a dated entry
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Delegation to companion skills with fallback
 
@@ -277,6 +773,44 @@ The skill SHALL delegate generic AI-style judgment to `anti-ai-style`, token and
 
 - **WHEN** `node --test scripts/test_install_agent_skills.mjs` runs after the registry update
 - **THEN** all tests pass
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Material Design 3 token method
@@ -317,6 +851,44 @@ The skill SHALL record token decisions in `DESIGN_DIRECTION.md` with Material De
 - **WHEN** `build` adds a primary button to a project with M3 tokens
 - **THEN** the button's colors and corner radius reference `--md-comp-*` or `--md-sys-*` custom properties and contain no hex values and no `--md-ref-*` references
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: PM reference materials
 
@@ -353,6 +925,44 @@ The skill SHALL ask for two kinds of reference separately. The product's own bra
 - **WHEN** the product manager answers that they have no brand materials and no liked references
 - **THEN** `discover` continues, the entries are recorded as none, and the candidate directions cite references found in research
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Designer on record
 
@@ -367,6 +977,44 @@ The skill SHALL ask for two kinds of reference separately. The product's own bra
 
 - **WHEN** `DECISION_LOG.md` contains `Designer: none` and `build` adds a fourth screen
 - **THEN** the skill gives no designer check advice and treats the product manager's confirmed direction as final
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Designer check mode
@@ -398,6 +1046,44 @@ In `designer-check` mode the skill SHALL NOT modify UI source. Before writing th
 - **WHEN** a product manager asks to prepare a designer check in a project with no designer on record and no review report
 - **THEN** the skill asks only for the designer, writes the page, and says in the hand-back that no review has been run and that the page assumes the designer works in the same repository
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Designer-confirmed entries
 
@@ -407,6 +1093,44 @@ In every mode, when a request would change an entry marked `confirmed (designer)
 
 - **WHEN** during `build` the product manager asks for a compact table on a product whose density entry is `confirmed (designer)` as spacious
 - **THEN** the skill names the density entry as confirmed by the designer and asks whether to change it, and after a yes it makes the change, logs the reason, and adds an open question owned by the designer
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Document freshness check
@@ -418,6 +1142,44 @@ Before relying on the `product-design/` documents in any mode, when the target i
 - **WHEN** `feature-change` runs in a repository where 40 non-merge commits changed files outside `product-design/` after the last commit that changed it
 - **THEN** the first reply states the count and the date of that last commit, offers `review`, and continues with the requested change after checking the affected `EXPERIENCE_MAP.md` rows against the code
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Existing specifications are linked, not copied
 
@@ -427,6 +1189,44 @@ When the target project already keeps specifications or requirements elsewhere, 
 
 - **WHEN** `review` first creates `product-design/` in a project that has an `openspec/` folder
 - **THEN** `PRODUCT_BRIEF.md` lists `openspec/` under Related Documents with what it holds, and the `product-design/` documents hold only the audience, direction, navigation, and design decisions
+
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
 
 ---
 ### Requirement: Persona walkthrough
@@ -463,6 +1263,44 @@ At the start of `review` the skill SHALL ask once whether to have the AI play pe
 - **WHEN** a persona's task ends in submitting a real order
 - **THEN** the persona stops before submitting, and the journey records that it stopped there
 
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->
+
 ---
 ### Requirement: Color system
 
@@ -497,3 +1335,40 @@ The skill SHALL choose and check product colors by `references/color-system.md`.
 
 - **WHEN** the product needs a dark theme
 - **THEN** the dark roles map to dark-theme tones of the same palettes, such as surfaces near tone 6 and primary near tone 80, and every `on-*` pair meets the contrast minimum in both themes
+
+<!-- @trace
+source: add-uiux-director-skill
+updated: 2026-12-02
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/SKILL.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/review-report.template.html
+  - uiux-director/references/review-report-template.md
+  - uiux-director/references/persona-walkthrough.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/color-system.md
+  - uiux-director/scripts/color-check.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/README.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+-->

@@ -76,7 +76,7 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 | `direction-comparison.html` | The candidate directions with references and demos | `discover` |
 | `color-system.html` | Palettes, light and dark roles, contrast, color-vision checks, and a preview of the chosen colors | `discover`; whenever the colors change |
 | `PERSONAS.md` | One to three personas drawn from the target users, for persona walkthroughs | When the PM first chooses a walkthrough, or edits a persona |
-| `reviews/<YYYY-MM-DD>-review.md`, `.html`, and `<YYYY-MM-DD>-review/` | One review report, its page for people, and the page's screenshots | Each `review`; the page and screenshots also on each `fix` |
+| `reviews/<YYYY-MM-DD>-review.md` (`-2` for a second that day), `.html`, and a screenshot folder of the same name | One review report, its page for people, and the page's screenshots | Each `review`; the page and screenshots also on each `fix` |
 | `designer-checks/<YYYY-MM-DD>-designer-check.md` | One designer check: questions for the designer and their answers | Each `designer-check` |
 
 - **Read before UI work.** In every mode, read the existing documents first. Confirmed entries are the product's authority; do not ask again what they answer. Unconfirmed entries are assumptions: use them, say so, and ask when the work depends on one.

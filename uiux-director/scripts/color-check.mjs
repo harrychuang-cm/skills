@@ -292,30 +292,39 @@ function schemePairs(roles, extras) {
   pairs.push({ fg: "outline", bg: "surface", need: "nonText" });
   return pairs.map((p) => {
     const r = contrastReport(roles[p.fg], roles[p.bg]);
-    return { ...p, fgHex: roles[p.fg], bgHex: roles[p.bg], ratio: r.ratio, pass: r.ratio >= THRESHOLDS[p.need] };
+    return { ...p, fgHex: roles[p.fg], bgHex: roles[p.bg], ratio: r.ratio, pass: contrastRatio(roles[p.fg], roles[p.bg]) >= THRESHOLDS[p.need] };
   });
 }
+
+// Below this CIELAB chroma a color has no usable hue: the hue angle of a grey is rounding noise.
+export const ACHROMATIC_CHROMA = 0.5;
 
 export function buildScheme({ primary, secondary, tertiary, neutral, error = DEFAULT_ERROR, extras = {} }) {
   if (!primary) throw new Error("palette needs --primary <hex>");
   const [sl, sc, sh] = hexToLch(primary);
+  const achromatic = sc < ACHROMATIC_CHROMA;
   const fromKey = (hex, fallback) => {
     if (!hex) return fallback;
     const [, c, h] = hexToLch(hex);
+    if (c < ACHROMATIC_CHROMA) return { hue: 0, chroma: 0, achromatic: true, key: hex.toLowerCase() };
     return { hue: h, chroma: c, key: hex.toLowerCase() };
   };
+  const derived = (hue, chroma) => (achromatic ? { hue: 0, chroma: 0, achromatic: true } : { hue, chroma });
+  const neutralKey = fromKey(neutral, null);
   const keys = {
-    primary: { hue: sh, chroma: Math.max(sc, 16), key: primary.toLowerCase() },
-    secondary: fromKey(secondary, { hue: sh, chroma: 16 }),
-    tertiary: fromKey(tertiary, { hue: (sh + 60) % 360, chroma: 24 }),
-    neutral: fromKey(neutral, { hue: sh, chroma: 6 }),
-    neutralVariant: neutral ? { ...fromKey(neutral), chroma: Math.min(16, fromKey(neutral).chroma * 1.5 + 2) } : { hue: sh, chroma: 8 },
+    primary: achromatic ? { hue: 0, chroma: 0, achromatic: true, key: primary.toLowerCase() } : { hue: sh, chroma: Math.max(sc, 16), key: primary.toLowerCase() },
+    secondary: fromKey(secondary, derived(sh, 16)),
+    tertiary: fromKey(tertiary, derived((sh + 60) % 360, 24)),
+    neutral: neutralKey ?? derived(sh, 6),
+    neutralVariant: neutralKey
+      ? { ...neutralKey, chroma: neutralKey.achromatic ? 0 : Math.min(16, neutralKey.chroma * 1.5 + 2) }
+      : derived(sh, 8),
     error: fromKey(error, null),
   };
   for (const [name, hex] of Object.entries(extras)) keys[name] = fromKey(hex, null);
   const palettes = {};
   for (const [name, k] of Object.entries(keys)) {
-    palettes[name] = { hue: Math.round(k.hue * 10) / 10, chroma: Math.round(k.chroma * 10) / 10, key: k.key ?? null, tones: tonalPalette(k.hue, k.chroma) };
+    palettes[name] = { hue: k.achromatic ? null : Math.round(k.hue * 10) / 10, chroma: Math.round(k.chroma * 10) / 10, key: k.key ?? null, tones: tonalPalette(k.hue, k.chroma) };
   }
   const extraNames = Object.keys(extras);
   const themes = {};
@@ -335,11 +344,14 @@ export function buildScheme({ primary, secondary, tertiary, neutral, error = DEF
     hex: primary.toLowerCase(),
     tone: Math.round(sl * 10) / 10,
     chroma: Math.round(sc * 10) / 10,
-    hue: Math.round(sh * 10) / 10,
+    hue: achromatic ? null : Math.round(sh * 10) / 10,
+    achromatic,
     whiteTextOnIt: contrastReport("#ffffff", primary).ratio,
     againstLightSurface: contrastReport(primary, themes.light.roles.surface).ratio,
   };
-  source.usableAsActionColor = source.whiteTextOnIt >= THRESHOLDS.text && source.againstLightSurface >= THRESHOLDS.nonText;
+  // Decide on the unrounded ratios: 4.497:1 displays as 4.5:1 but does not reach 4.5:1.
+  source.usableAsActionColor =
+    contrastRatio("#ffffff", primary) >= THRESHOLDS.text && contrastRatio(primary, themes.light.roles.surface) >= THRESHOLDS.nonText;
   const cvd = [];
   const meaningful = extraNames.length >= 2 ? extraNames : [];
   for (let i = 0; i < meaningful.length; i += 1) {
@@ -372,20 +384,63 @@ function normalizeColor(value) {
   return null;
 }
 
-export function checkCss(text, file = "<css>") {
-  const clean = text.replace(/\/\*[\s\S]*?\*\//g, "");
+const SYS = "--md-sys-color-";
+const isRootSelector = (selector) => /(^|,)\s*(:root|html)\s*($|,)/.test(selector);
+
+/** Rule blocks with their custom properties and the @media (or other at-rule) conditions around them. */
+function parseBlocks(css) {
   const blocks = [];
-  for (const m of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const selector = m[1].trim().replace(/\s+/g, " ");
-    const props = {};
-    for (const p of m[2].matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/g)) props[p[1]] = p[2].trim();
-    if (Object.keys(props).length) blocks.push({ selector, props });
+  const stack = [];
+  let buf = "";
+  for (const ch of css) {
+    if (ch === "{") {
+      stack.push(buf.split(";").pop().trim().replace(/\s+/g, " "));
+      buf = "";
+    } else if (ch === "}") {
+      const prelude = stack.pop();
+      if (prelude !== undefined && !prelude.startsWith("@")) {
+        const props = {};
+        for (const p of buf.matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/g)) props[p[1]] = p[2].trim();
+        const media = stack.filter((s) => s.startsWith("@")).join(" ") || null;
+        if (Object.keys(props).length) blocks.push({ selector: prelude, media, props });
+      }
+      buf = "";
+    } else buf += ch;
   }
-  const rootProps = Object.assign({}, ...blocks.filter((b) => /(^|,)\s*(:root|html)\s*($|,)/.test(b.selector)).map((b) => b.props));
+  return blocks;
+}
+
+/** The text pairs a set of tokens defines: on-X on X, on-surface-variant on surface, inverse-on-surface on inverse-surface. */
+function tokenPairs(props) {
+  const pairs = [];
+  for (const name of Object.keys(props)) {
+    const m = name.match(/^--md-sys-color-on-([\w-]+)$/);
+    if (!m) continue;
+    if (m[1] === "surface-variant") {
+      pairs.push({ fg: name, bg: `${SYS}surface`, need: "text" });
+      if (`${SYS}surface-variant` in props) pairs.push({ fg: name, bg: `${SYS}surface-variant`, need: "text" });
+    } else pairs.push({ fg: name, bg: `${SYS}${m[1]}`, need: "text" });
+  }
+  if (`${SYS}inverse-on-surface` in props) pairs.push({ fg: `${SYS}inverse-on-surface`, bg: `${SYS}inverse-surface`, need: "text" });
+  if (`${SYS}outline` in props) pairs.push({ fg: `${SYS}outline`, bg: `${SYS}surface`, need: "nonText" });
+  return pairs;
+}
+
+export function checkCss(text, file = "<css>") {
+  const blocks = parseBlocks(text.replace(/\/\*[\s\S]*?\*\//g, ""));
+  const baseBlocks = blocks.filter((b) => !b.media && isRootSelector(b.selector));
+  const baseProps = Object.assign({}, ...baseBlocks.map((b) => b.props));
   const anyProps = Object.assign({}, ...blocks.map((b) => b.props).reverse());
+  // Every other block inherits the unconditional :root values and overrides some of them.
+  const contexts = [];
+  if (baseBlocks.length) contexts.push({ selector: baseBlocks[0].selector, media: null, own: baseProps, props: baseProps, base: true });
+  for (const b of blocks) {
+    if (baseBlocks.includes(b)) continue;
+    contexts.push({ selector: b.selector, media: b.media, own: b.props, props: { ...baseProps, ...b.props }, base: false });
+  }
   const resolve = (name, props, depth = 0) => {
     if (depth > 12) return null;
-    const raw = props[name] ?? rootProps[name] ?? anyProps[name];
+    const raw = props[name] ?? anyProps[name];
     if (raw === undefined) return null;
     const varMatch = raw.match(/^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/);
     if (varMatch) return resolve(varMatch[1], props, depth + 1) ?? (varMatch[2] ? normalizeColor(varMatch[2]) : null);
@@ -393,29 +448,32 @@ export function checkCss(text, file = "<css>") {
   };
   const results = [];
   const unresolved = [];
-  for (const block of blocks) {
-    for (const name of Object.keys(block.props)) {
-      const m = name.match(/^--md-sys-color-on-([\w-]+)$/);
-      if (!m) continue;
-      const bgName = `--md-sys-color-${m[1]}`;
-      const bgOwn = bgName in block.props;
-      if (!bgOwn && !(bgName in rootProps)) continue;
-      const fg = resolve(name, block.props);
-      const bg = resolve(bgName, block.props);
+  for (const ctx of contexts) {
+    for (const pair of tokenPairs(ctx.props)) {
+      // A block is measured only for the pairs it changes; inherited pairs are measured once, on :root.
+      if (!ctx.base && !(pair.fg in ctx.own) && !(pair.bg in ctx.own)) continue;
+      const where = { file, selector: ctx.selector, media: ctx.media, fg: pair.fg, bg: pair.bg };
+      if (!(pair.bg in ctx.props) && !(pair.bg in anyProps)) {
+        unresolved.push({ ...where, reason: "background token is not defined" });
+        continue;
+      }
+      const fg = resolve(pair.fg, ctx.props);
+      const bg = resolve(pair.bg, ctx.props);
       if (!fg || !bg) {
-        unresolved.push({ file, selector: block.selector, fg: name, bg: bgName });
+        unresolved.push({ ...where, reason: "not an opaque color (translucent, color-mix, or an undefined alias)" });
         continue;
       }
       const r = contrastReport(fg, bg);
-      results.push({ file, selector: block.selector, fg: name, bg: bgName, fgHex: fg, bgHex: bg, ratio: r.ratio, need: "text", pass: r.text, bgFromRoot: !bgOwn });
-    }
-    if ("--md-sys-color-outline" in block.props) {
-      const fg = resolve("--md-sys-color-outline", block.props);
-      const bg = resolve("--md-sys-color-surface", block.props);
-      if (fg && bg) {
-        const r = contrastReport(fg, bg);
-        results.push({ file, selector: block.selector, fg: "--md-sys-color-outline", bg: "--md-sys-color-surface", fgHex: fg, bgHex: bg, ratio: r.ratio, need: "nonText", pass: r.nonText, bgFromRoot: !("--md-sys-color-surface" in block.props) });
-      }
+      results.push({
+        ...where,
+        fgHex: fg,
+        bgHex: bg,
+        ratio: r.ratio,
+        need: pair.need,
+        pass: pair.need === "text" ? r.text : r.nonText,
+        fgFromRoot: !ctx.base && !(pair.fg in ctx.own),
+        bgFromRoot: !ctx.base && !(pair.bg in ctx.own),
+      });
     }
   }
   return { results, unresolved, failures: results.filter((r) => !r.pass) };
@@ -460,7 +518,8 @@ function main(argv) {
     if (flags.json) return console.log(JSON.stringify(scheme, null, 2));
     console.log(scheme.note);
     const s = scheme.source;
-    console.log(`\nKey color ${s.hex}: tone ${s.tone}, chroma ${s.chroma}, hue ${s.hue}. White text on it ${s.whiteTextOnIt}:1, against the light surface ${s.againstLightSurface}:1 → ${s.usableAsActionColor ? "usable as the action color" : "not usable as the action color as it is; use primary (tone 40) for actions and keep the key color for brand moments"}.`);
+    console.log(`\nKey color ${s.hex}: tone ${s.tone}, chroma ${s.chroma}, hue ${s.achromatic ? "none" : s.hue}. White text on it ${s.whiteTextOnIt}:1, against the light surface ${s.againstLightSurface}:1 → ${s.usableAsActionColor ? "usable as the action color" : "not usable as the action color as it is; use primary (tone 40) for actions and keep the key color for brand moments"}.`);
+    if (s.achromatic) console.log(`The key color has no hue (chroma below ${ACHROMATIC_CHROMA}), so every palette derived from it is a neutral grey. Pass --secondary and --tertiary with colored hex values for accent palettes.`);
     console.log("\nTonal palettes");
     printTable([["palette", ...TONES.map(String)], ...Object.entries(scheme.palettes).map(([n, p]) => [n, ...TONES.map((t) => p.tones[t])])]);
     for (const theme of ["light", "dark"]) {
@@ -501,8 +560,12 @@ function main(argv) {
     if (flags.json) console.log(JSON.stringify({ thresholds: THRESHOLDS, ...all }, null, 2));
     else if (!all.results.length) console.log("No --md-sys-color-on-* pairs found.");
     else {
-      printTable([["file", "selector", "foreground", "background", "ratio", "needs", "result"], ...all.results.map((r) => [r.file, r.selector, `${r.fg} ${r.fgHex}`, `${r.bg} ${r.bgHex}${r.bgFromRoot ? " (from :root)" : ""}`, `${r.ratio}:1`, `${THRESHOLDS[r.need]}:1`, r.pass ? "pass" : "FAIL"])]);
-      if (all.unresolved.length) console.log(`\n${all.unresolved.length} pair(s) could not be resolved to opaque colors (translucent, color-mix, or undefined).`);
+      const label = (r) => (r.media ? `${r.media} ${r.selector}` : r.selector);
+      printTable([["file", "selector", "foreground", "background", "ratio", "needs", "result"], ...all.results.map((r) => [r.file, label(r), `${r.fg} ${r.fgHex}${r.fgFromRoot ? " (from :root)" : ""}`, `${r.bg} ${r.bgHex}${r.bgFromRoot ? " (from :root)" : ""}`, `${r.ratio}:1`, `${THRESHOLDS[r.need]}:1`, r.pass ? "pass" : "FAIL"])]);
+      if (all.unresolved.length) {
+        console.log(`\n${all.unresolved.length} pair(s) not measured:`);
+        for (const u of all.unresolved) console.log(`  ${u.file} ${label(u)}: ${u.fg} on ${u.bg}: ${u.reason}`);
+      }
       console.log(`\n${all.failures.length} pair(s) below the minimum.`);
     }
     if (flags.strict && all.failures.length) process.exitCode = 1;

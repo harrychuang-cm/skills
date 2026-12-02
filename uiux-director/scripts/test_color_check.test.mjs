@@ -8,6 +8,7 @@ import {
   buildScheme,
   checkCss,
   contrastRatio,
+  THRESHOLDS,
   contrastReport,
   cvdReport,
   deltaE2000,
@@ -142,6 +143,70 @@ test("check: finds failing on-* pairs per selector and resolves var() aliases", 
   const darkPrimary = result.results.find((r) => r.selector === '[data-theme="dark"]' && r.fg === "--md-sys-color-on-primary");
   assert.equal(darkPrimary.bgFromRoot, true);
   assert.ok(result.unresolved.some((u) => u.selector === ".glass"), "translucent colors are reported, not guessed");
+});
+
+test("scheme: a ratio that rounds to 4.5:1 but is below it is not usable for actions", () => {
+  // White on #008769 is 4.497:1: it displays as 4.5:1 and still fails body text.
+  assert.ok(contrastRatio("#ffffff", "#008769") < 4.5);
+  const scheme = buildScheme({ primary: "#008769" });
+  assert.equal(scheme.source.whiteTextOnIt, 4.5);
+  assert.equal(scheme.source.usableAsActionColor, false);
+  for (const theme of ["light", "dark"]) {
+    for (const c of scheme.themes[theme].contrast) {
+      assert.equal(c.pass, contrastRatio(c.fgHex, c.bgHex) >= THRESHOLDS[c.need], `${theme} ${c.fg} on ${c.bg}`);
+    }
+  }
+});
+
+test("scheme: black, grey, and white key colors give neutral palettes, not a hue made of rounding noise", () => {
+  const isGrey = (hex) => hex.slice(1, 3) === hex.slice(3, 5) && hex.slice(3, 5) === hex.slice(5, 7);
+  for (const key of ["#000000", "#333333", "#ffffff"]) {
+    const scheme = buildScheme({ primary: key });
+    assert.equal(scheme.source.achromatic, true, key);
+    assert.equal(scheme.source.hue, null, key);
+    for (const name of ["primary", "secondary", "tertiary", "neutral", "neutralVariant"]) {
+      assert.equal(scheme.palettes[name].chroma, 0, `${key} ${name}`);
+      for (const hex of Object.values(scheme.palettes[name].tones)) assert.ok(isGrey(hex), `${key} ${name} ${hex}`);
+    }
+  }
+  const tinted = buildScheme({ primary: "#333333", secondary: "#1f3a68" });
+  assert.ok(tinted.palettes.secondary.chroma > 0, "an explicit colored secondary keeps its hue");
+  assert.equal(buildScheme({ primary: "#1f3a68" }).source.achromatic, false);
+});
+
+test("check: dark-mode blocks that only change the background are measured, and @media blocks stay separate", () => {
+  const css = `
+    :root {
+      --md-sys-color-surface: #ffffff;
+      --md-sys-color-on-surface: #1a1c1e;
+      --md-sys-color-on-surface-variant: #9a9a9a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --md-sys-color-surface: #121212; }
+    }
+    [data-theme="dark"] { --md-sys-color-surface: #2a2a2a; }
+  `;
+  const result = checkCss(css, "theme.css");
+  const find = (selector, media, fg) => result.results.find((r) => r.selector === selector && r.media === media && r.fg === fg);
+  const light = find(":root", null, "--md-sys-color-on-surface");
+  assert.equal(light.bgHex, "#ffffff", "the @media :root block does not overwrite the light values");
+  assert.equal(light.pass, true);
+  const mediaDark = find(":root", "@media (prefers-color-scheme: dark)", "--md-sys-color-on-surface");
+  assert.ok(mediaDark, "a background-only override inside @media is measured");
+  assert.equal(mediaDark.pass, false);
+  assert.equal(mediaDark.fgFromRoot, true);
+  const themeDark = find('[data-theme="dark"]', null, "--md-sys-color-on-surface");
+  assert.ok(themeDark && !themeDark.pass, "a background-only theme block is measured");
+  const variant = find(":root", null, "--md-sys-color-on-surface-variant");
+  assert.ok(variant, "on-surface-variant is measured on surface when surface-variant is not defined");
+  assert.equal(variant.bg, "--md-sys-color-surface");
+  assert.equal(variant.pass, false);
+});
+
+test("check: a pair whose background token is missing is listed, not skipped", () => {
+  const result = checkCss(":root { --md-sys-color-on-primary: #ffffff; }", "theme.css");
+  assert.equal(result.results.length, 0);
+  assert.ok(result.unresolved.some((u) => u.fg === "--md-sys-color-on-primary" && /not defined/.test(u.reason)));
 });
 
 test("CLI: contrast, cvd, palette, and check run and print JSON", () => {

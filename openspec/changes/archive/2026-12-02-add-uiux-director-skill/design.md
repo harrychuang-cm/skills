@@ -266,7 +266,7 @@ Supersedes：Non-Goals 中「不內附 tonal palette 產生腳本」與 Implemen
 **行為：**
 
 - 從 repo 根目錄執行 `node scripts/install_agent_skills.mjs --agent claude --scope user --skill uiux-director --dry-run` 會列出 `uiux-director` 的安裝目的地且不報錯；指定其他 skill 的 dry-run 也不再因 `uiux-director` 失敗。
-- agent 載入 `uiux-director/SKILL.md` 後，能依 spec 的路由表判定模式並在第一句回覆說明；能依 references 執行五個模式；能從 `assets/` 的模板建立四份文件與比較頁。
+- agent 載入 `uiux-director/SKILL.md` 後，能依 spec 的路由表判定模式並在第一句回覆說明；能依 references 執行各模式（原為五個，2026-12-01 加入第六個 `designer-check`）；能從 `assets/` 的模板建立四份文件與比較頁。
 - `scripts/skill-dependencies.json` 的 `skills` 物件多出 `uiux-director` 鍵，值為兩筆 `{ name, role: "support", reason }`：`anti-ai-style` 與 `ds-governance`。
 
 **檔案契約（skill 內）：**
@@ -275,7 +275,7 @@ Supersedes：Non-Goals 中「不內附 tonal palette 產生腳本」與 Implemen
 - `uiux-director/references/`：`discovery-interview.md`（訪談題庫與停止條件，品牌素材與喜歡的參考分開兩題並追問喜歡哪一點）、`product-research.md`（研究對象、從 PM 參考開始、截圖整理成借／不借、來源要求、事實與推論的標示法）、`design-direction.md`（八項決策對應、密度推導表與 MD3 對應、比較頁流程）、`md3-token-method.md`（三層命名、key color 與 tonal palette、sys 色彩角色與 extension role、typescale、shape、surface 與 elevation、state layer、density scale 與 spacing ladder、window size class 邊距、baseline 外觀防護、既有 token 對應表、Token Gate 起始清單）、`experience-review.md`（迷路檢查清單、步數計算定義與範例、門檻與覆寫）、`feature-change.md`（新增與刪除的影響檢查）、`review-report-template.md`（報告結構）。
 - `uiux-director/assets/`：`PRODUCT_BRIEF.template.md`、`DESIGN_DIRECTION.template.md`（含 `Material Design 3 Token Plan` 段落：key colors 與來源、palette 來源、sys 角色對應表、typescale／shape／elevation／state／density 選擇、既有 token 對應表）、`EXPERIENCE_MAP.template.md`、`DECISION_LOG.template.md`（開頭含 `Document Language:` 一行）、`direction-comparison.template.html`、`agent-pointer.snippet.md`（managed block 內容）。
 - `uiux-director/README.md`（繁中，給 PM 看的使用說明與範例對話）、`uiux-director/agents/openai.yaml`（沿用 `anti-ai-style/agents/openai.yaml` 結構）。
-- repo `README.md` 新增 `### uiux-director` 段落，說明用途、五個模式、與同伴 skill 的關係與安裝指令。
+- repo `README.md` 新增 `### uiux-director` 段落，說明用途、各模式（2026-12-01 起為六個）、與同伴 skill 的關係與安裝指令。
 - 2026-12-01 補充的檔案契約：`uiux-director/references/designer-check.md`（誰決定什麼、何時進行、準備與記錄的步驟、設計師確認的條目被改動時怎麼處理）；`uiux-director/assets/DESIGNER_CHECK.template.md`（確認單）；`DECISION_LOG.template.md` 多 `Designer:` 一行，Mode 含 `designer-check`；`DESIGN_DIRECTION.template.md` 的 Direction Summary 多 `Designer check` 一列；`PRODUCT_BRIEF.template.md` 多 Related Documents；四份模板的說明都寫明 `confirmed (designer)`；`agent-pointer.snippet.md` 多「改功能要更新文件」與「設計師確認的條目先問再改」兩句；`SKILL.md` 的模式表與路由表各多一列，並有 Designer Check 段落與文件過期檢查規則，長度不超過 230 行；`review-report-template.md` 的 Change Scope 多 `needs the designer's decision`；README 與 `agents/openai.yaml` 改為六個模式。
 - 2026-12-01 再補充的檔案契約：`review-report-template.md` 的報告結構多 `## Fix Log`（Open Questions 之後、Next Step 之前），附四個 Status 值的說明、How verified 的寫法與只往下加的規則；`DESIGNER_CHECK.template.md` 的 After The Check 表多 Status 與 Fix record 兩欄；`SKILL.md` 的 Fix 第 4 步改為 Record and summarize（先寫紀錄、再寫 `DECISION_LOG.md`、最後對話摘要說出紀錄位置）；`designer-check.md` 說明 `fix` 套用確認單決定時填這兩欄；README（uiux-director 與 repo）的 `fix` 說明提到修正紀錄。
 - 2026-12-01 第三次補充的檔案契約：新增 `assets/review-report.template.html`（明亮中性頁面 token 沿用比較頁的 `--page-*`；版頭、摘要與修正進度、核心任務步數、依 P0／P1／P2 與畫面和 token 分組的發現區塊、每條的狀態標籤、為什麼要改（影響與依據）、可選的問題位置框、修正前後圖片對、沒有截圖時的說明區塊、延後原因、修正紀錄、未決問題、限制；離線、無外部資源）；`review-report-template.md` 的 P0／P1／P2 發現表多 Basis 欄，並多一段說明 HTML 頁怎麼產生、截圖資料夾與檔名、問題位置框、拍攝規則；`experience-review.md` 的走查步驟加上保存每條發現所在畫面的修正前截圖；`SKILL.md` 的 review 報告與交回步驟、fix 的重新檢查與紀錄步驟、文件表的 reviews 列提到 HTML 頁與截圖，長度仍不超過 230 行；README（uiux-director 與 repo）說明 HTML 報告。
@@ -291,17 +291,19 @@ Supersedes：Non-Goals 中「不內附 tonal palette 產生腳本」與 Implemen
 
 **驗收：**
 
+Supersedes：下列各條中「以新 session 實際演練」與「實際演練另列任務」的驗收方式（使用者 2026-12-02 決定剩下的演練略過、直接封存）。取代為：`discover` 以 2026-11-27 的演練與其修正為準，`designer-check` 以任務 9.6 的演練為準；`review`、`fix`、HTML 頁、persona 體驗與配色只以檔案與指令層級的檢查驗收，沒有演練過的規格情境記在 `verification-notes.md`，之後要補演練時另開 change。
+
 - 上述兩個 installer dry-run 指令成功輸出目的地。
 - `node --test scripts/test_install_agent_skills.mjs` 全數通過。
 - `SKILL.md` 與 references 內所有相對連結指向存在的檔案（以一段 node 指令列出並檢查）。
 - 四份模板的標題皆為英文正規名稱，且含 spec 要求的欄位。
 - `direction-comparison.template.html` 在離線狀態以瀏覽器開啟可正常顯示，寬度 1280px 並排、375px 堆疊，不含漸層、毛玻璃與外部資源請求；每個候選以一組 `--md-sys-*` 值與指向它們的 `--md-comp-*` 槽位呈現，demo markup 與樣式中沒有 hex 值與 `--md-ref-*` 引用；模板預設值不含 `#6750A4` 與 Roboto。
-- 以新 session 實際演練：一次 `discover`（從一句話產品點子開始）與一次 `review`（以使用者指定的 vibe-coded 專案），確認模式判定、語言詢問、文件產出與「review 不改 UI 原始碼」符合 spec。
-- 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練另列任務。
-- 色彩系統：`node --test uiux-director/scripts/test_color_check.test.mjs` 全數通過（含 #000／#fff 為 21:1、色階 L* 與 tone 相差不超過 0.5 且都在 sRGB 色域內、台股紅綠在綠色盲模擬下被標為難以分辨）；`color-system.template.html` 通過與健檢頁相同的頁面檢查；配色的實際演練另列任務。
-- Persona 實際體驗：`review-report.template.html` 加入 Persona 段落後，仍通過下一條的頁面檢查；persona 走查的實際演練另列任務。
-- 健檢報告的 HTML 頁模板：以無頭瀏覽器開啟，寬 1280 與 375 都沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`anti-ai-style` 的掃描沒有發現；review 與 fix 產生 HTML 的實際演練另列任務。
-- 修正紀錄：兩份模板含 Fix Log 與 Status、Fix record 欄；`SKILL.md` 不超過 230 行；`fix` 的實際演練（健檢後選三項、其中一項需改事件邏輯）另列任務。
+- 以新 session 實際演練一次 `discover`（從一句話產品點子開始），確認模式判定、語言詢問與文件產出符合 spec（2026-11-27 完成）。原本另一次 `review` 演練已取消。
+- 文件過期檢查的兩個 git 指令在一個真實 repo 上執行得出次數與日期；managed block 新內容套用兩次仍只有一個區塊；`designer-check` 的實際演練見任務 9.6。
+- 色彩系統：`node --test uiux-director/scripts/test_color_check.test.mjs` 全數通過（含 #000／#fff 為 21:1、色階 L* 與 tone 相差不超過 0.5 且都在 sRGB 色域內、台股紅綠在綠色盲模擬下被標為難以分辨）；`color-system.template.html` 通過與健檢頁相同的頁面檢查；配色的實際演練已取消。
+- Persona 實際體驗：`review-report.template.html` 加入 Persona 段落後，仍通過下一條的頁面檢查；persona 走查的實際演練已取消。
+- 健檢報告的 HTML 頁模板：以無頭瀏覽器開啟，寬 1280 與 375 都沒有水平捲動、沒有 script 錯誤、沒有對外部網址的請求；`anti-ai-style` 的掃描沒有發現；review 與 fix 產生 HTML 的實際演練已取消。
+- 修正紀錄：兩份模板含 Fix Log 與 Status、Fix record 欄；`SKILL.md` 不超過 230 行；`fix` 的實際演練已取消。
 
 **範圍：**
 
@@ -350,7 +352,6 @@ Supersedes：Non-Goals 中「不內附 tonal palette 產生腳本」與 Implemen
 
 ## Open Questions
 
-- 實際演練 `review` 要用哪一個 vibe-coded 專案，需在 apply 最後一個任務前由使用者指定。
 - 2026-12-01 補充的三個數字門檻都是估計值，待使用者確認或試用後調整：確認單最多七題、`build` 在三個以上畫面時提醒、過期檢查以 10 次 commit 為界。
 - 外觀由設計師定案、功能由 PM 定案、導航兩者都可確認，這個分工是否符合團隊實際的決定方式，待使用者確認。
-- `designer-check` 尚未以新 session 實際演練。
+- `review`、`fix`、HTML 頁、persona 體驗與配色沒有以新 session 實際演練（使用者 2026-12-02 決定略過）；實際行為是否符合 spec，要等之後的使用或另開 change 演練確認。

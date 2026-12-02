@@ -1,6 +1,10 @@
-# 驗證筆記：任務 8.1 實際演練（原 7.1）
+# 驗證筆記
 
-## (a) discover 演練（2026-11-27）
+2026-12-02：使用者決定剩下的實際演練略過、直接封存。取消的任務與原因見 `tasks.md` 文末「變更註記：取消的實際演練」，沒有演練過的規格情境見本頁最後一節。
+
+## 任務 8.1 實際演練（原 7.1）
+
+### (a) discover 演練（2026-11-27）
 
 方式：以只讀過 `uiux-director/SKILL.md` 與其 references／assets、沒有本次對話脈絡的全新 agent，在 scratchpad 的空 git repo 觸發 `/uiux-director 我想做一個給退休族看存股的 App`。第一輪回覆讓它停下等待；之後提供預先寫好的 PM 回答清單，清單以外的問題要求它停下來問。
 
@@ -19,7 +23,7 @@
 | Agent instruction pointer：兩個檔都不存在時先問 | 停在「要建立 `AGENTS.md`、`CLAUDE.md` 還是兩個都建？」，未寫入任何指引檔 | 通過 |
 | 範圍 | 所有產出都在演練 repo 的 `product-design/` 內，cm-skills 未被修改 | 通過 |
 
-### 演練發現並已回頭修正的問題
+#### 演練發現並已回頭修正的問題
 
 | 問題 | 修正 | 對應任務 |
 | --- | --- | --- |
@@ -29,13 +33,13 @@
 | 比較頁範例截斷長名稱，與大字方向衝突 | 模板說明加註：大字或寬鬆方向改為換行 | 3.4 |
 | `price-rise` 與 `error` 色值可能幾乎相同 | `references/md3-token-method.md` 加註：兩者保留各自角色，且不可只靠顏色區分 | 3.2 |
 
-(a) 演練早於「PM 參考素材」需求（任務 7.1～7.3）。品牌素材與喜歡的參考分兩題、追問喜歡哪一點的行為，要在 (b) 或下一次 discover 演練時確認。
+(a) 演練早於「PM 參考素材」需求（任務 7.1～7.3）。品牌素材與喜歡的參考分兩題、追問喜歡哪一點的行為，沒有演練過。
 
 演練 agent 另回報 `@material/material-color-utilities` 0.4.0 在 Node 22 無法以 ESM 載入、改用 0.3.0；此為單次觀察，未另行驗證，reference 已要求記錄實際使用的版本。
 
-## (b) review 演練
+### (b) review 演練
 
-待使用者提供 Vibe Coding 做到一半的專案路徑。除了原本的對照項目，也要確認交回報告時會詢問參考素材，且確認問題仍不超過三題。
+已取消（2026-12-02，使用者決定略過）。沒有執行。
 
 ## 任務 9.1～9.5 的驗證（2026-12-01）
 
@@ -103,3 +107,35 @@
 - 上表 14 項修正之後的版本沒有再演練一次。
 - 沒有演練到的行為：`Designer: none` 不提醒、設計師本人在對話中回答、文件落後 10 次以上的提醒、`review` 標示需設計師決定、`discover` 先讀會議記錄、Related Documents。
 - 三個數字門檻（七題、三個畫面、10 次 commit）是估計值，沒有量測依據，待使用者確認或試用後調整。
+
+## 沒有實際演練過的規格情境（2026-12-02）
+
+下列情境只做過檔案與指令層級的檢查：模板欄位、相對連結、`node --test` 測試、模板頁面以無頭瀏覽器開啟的檢查。沒有以新 session 觸發 skill 觀察 agent 的實際行為，是否符合要等之後的使用或補演練確認。
+
+| Requirement | 沒有演練過的情境 | 原本的任務 |
+| --- | --- | --- |
+| Review mode experience health check | Review of a half-built vibe-coded product without a brief；References are requested at hand-back；Buried core feature is a P0 finding；Finding that needs the designer's decision；Review report has a page with screenshots；Screen that cannot be rendered | 8.1(b)、11.5 |
+| Fix mode logic lock | Logic change is deferred；Fix outcomes are kept in the report；Fixing a deferred finding later adds a row；Fixed finding shows before and after | 10.4、11.5 |
+| Persona walkthrough | 全部六個情境 | 12.5 |
+| Color system | Contrast values come from the script；A color system page after the direction is confirmed；Review measures existing color tokens（其餘三個情境的計算由 `test_color_check.test.mjs` 涵蓋，但 agent 是否照做沒有演練） | 13.6 |
+| PM reference materials | Liked reference gets a follow-up question；Brand evidence and liked references play different roles；Supplied screenshot is kept；No references does not block；A mid-build reference conflicts with the confirmed direction | 8.1（(a) 早於這項需求） |
+| Designer on record、Document freshness check、Existing specifications are linked, not copied、Discovery interview and product research | A team without a designer is not reminded；文件落後 10 次以上的提醒；A project with an existing spec folder；Supplied meeting notes answer questions | 9.6 的「尚未驗證」 |
+
+## 封存前的 verify 與 review（2026-12-02）
+
+由另一個 agent 依 `/spectra-verify` 與 `/spectra-review` 檢查，只回報不修改；以下修正由主 session 完成。兩邊都沒有 Critical。
+
+| 來源 | 問題 | 修正 |
+| --- | --- | --- |
+| review | `check` 只量測同一個區塊同時宣告文字色的配對：深色模式只改背景時沒有量到；`on-surface-variant` 在沒有 `surface-variant` 時被略過；`@media` 裡的 `:root` 被當成一般 `:root`，深色值蓋掉淺色值 | `color-check.mjs` 改為依 `@media` 分開讀取，每個區塊繼承無條件的 `:root` 值，只要配對的任一邊在區塊內宣告就量測；`on-surface-variant` 對 `surface` 量測；`inverse-on-surface` 對 `inverse-surface`；量不到的配對連同原因列出 |
+| review | `palette` 用四捨五入後的對比判斷，`#008769`（4.497:1）被說成可當操作色 | 判斷改用未四捨五入的值，只在顯示時四捨五入 |
+| review | 黑、灰、白的主色被硬給彩度 16，色相來自浮點誤差 | 彩度低於 0.5 視為沒有色相，衍生色階都是中性灰並提示另外指定 `--secondary`／`--tertiary`；`color-system.md` 加一條說明 |
+| review | 同一天第二份報告的截圖資料夾仍是 `<日期>-review/`，會蓋掉第一份的截圖 | spec、`review-report-template.md`、`review-report.template.html` 註解與 `SKILL.md` 改為截圖資料夾使用報告的完整檔名（含 `-2`） |
+| verify | `persona-walkthrough.md` 寫 log 為 `deferred`，不是 spec 的四個 Status 值之一 | 改為 `deferred: needs engineering confirmation`，重走結果寫 How verified，原因寫 Notes |
+| verify | spec 寫「記錄後才重拍 `after-<ID>.png`」，與 SKILL.md 的順序相反 | spec 改為重新檢查時拍、記錄後重新產生 HTML 頁 |
+| verify | 比較頁模板註解說 demo 不用 px，實際有框寬與 1px 細線 | 註解改為允許這兩種 |
+| verify | `design.md` 驗收與檔案契約寫「五個模式」 | 註明 2026-12-01 起為六個 |
+
+驗證：`node --test uiux-director/scripts/test_color_check.test.mjs` 18 個通過（新增 4 個：四捨五入、沒有色相的主色、只改背景的深色區塊與 `@media`、缺少背景 token 的配對）；`node --test scripts/test_install_agent_skills.mjs` 35 個通過；`spectra validate` 通過；`uiux-director/` 內 70 個相對連結沒有失效。
+
+沒有處理：spec 約 46 個情境沒有自動測試（依 2026-12-02 的決定接受）；`SKILL.md` 230 行、description 1021 字元已到上限，下次加內容前要先把 Baseline Rules 移到 reference。

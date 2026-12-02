@@ -48,5 +48,5 @@ When `fix` applies a finding whose Basis names a persona walkthrough:
 1. After the re-check, have the same persona repeat that task from the entry screen with the same rules.
 2. Record it as a new journey under Persona Walkthroughs headed `re-walk after fix <YYYY-MM-DD>`, with screenshots named `persona-<persona>-<task>-<step>-<YYYY-MM-DD>.png`. Earlier journeys stay as they are.
 3. Add the result to the Fix Log row's How verified, for example `persona re-walk: completed in 2 steps`.
-4. When the persona still stops at the same place, the fix did not work. Look for the cause within the logic lock; when it cannot be fixed in the UI, log the finding as `deferred` with the re-walk as the reason.
+4. When the persona still stops at the same place, the fix did not work. Look for the cause within the logic lock; when it cannot be fixed in the UI, add a Fix Log row `deferred: needs engineering confirmation`: the re-walk goes in How verified, and what was changed and why it did not help go in Notes.
 5. A new problem the re-walk meets is not added to this report. Name it in the summary and offer a new `review`.
