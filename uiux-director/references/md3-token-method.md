@@ -120,7 +120,35 @@ Starting points per density level, adjusted with audience reasons in the Density
 
 ## Motion
 
-Use the M3 easing tokens (`standard`, `emphasized`, with their accelerate and decelerate variants) and duration tokens (`short1`–`short4`, `medium1`–`medium4`, `long1`–`long4`, `extra-long1`–`extra-long4`). Animate only the changes recorded in the direction's Motion table, and honor the platform's reduce-motion setting.
+Durations and easing curves are tokens like any other value. Which ones a product uses, and for what, is its motion character: [motion-design.md](motion-design.md).
+
+Duration tokens, `--md-sys-motion-duration-{step}` (ms):
+
+| Family | 1 | 2 | 3 | 4 | Typical use |
+| --- | --- | --- | --- | --- | --- |
+| `short` | 50 | 100 | 150 | 200 | A control changing state: press, hover, toggle, selection |
+| `medium` | 250 | 300 | 350 | 400 | Part of the screen: a menu, a sheet, an expanding row |
+| `long` | 450 | 500 | 550 | 600 | The whole screen; a signature moment |
+| `extra-long` | 700 | 800 | 900 | 1000 | Rare: determinate progress, one acknowledged moment |
+
+Easing tokens, `--md-sys-motion-easing-{name}`:
+
+| Name | `cubic-bezier` | Use for |
+| --- | --- | --- |
+| `standard` | 0.2, 0, 0, 1 | Something that stays on screen and moves or changes size |
+| `standard-decelerate` | 0, 0, 0, 1 | Entering |
+| `standard-accelerate` | 0.3, 0, 1, 1 | Leaving |
+| `emphasized` | 0.2, 0, 0, 1 | As `standard`, in a direction that uses the emphasized family |
+| `emphasized-decelerate` | 0.05, 0.7, 0.1, 1 | Entering, with a longer settle |
+| `emphasized-accelerate` | 0.3, 0, 0.8, 0.15 | Leaving, quickly |
+| `linear` | 0, 0, 1, 1 | Progress, continuous rotation, opacity-only fades |
+
+- The values are those of Google's `material-web` token file (`_md-sys-motion.scss`). There, `emphasized` and `standard` share one curve, because M3's emphasized curve is a two-part path that a single `cubic-bezier` cannot express; the two families differ in their decelerate and accelerate variants. The file also carries `legacy` curves from Material 2; use them only when the product already does.
+- A direction uses one easing family and a few duration steps, usually three: one each for a small, a medium, and a large change. Record them in the Token Plan's motion token table.
+- Component slots alias them, with entering and leaving kept apart: `--md-comp-sheet-enter-duration: var(--md-sys-motion-duration-medium2);` and `--md-comp-sheet-exit-duration: var(--md-sys-motion-duration-short4);`.
+- Springs (overshoot) are used only where the platform or the project's existing animation library provides them, and are recorded in the motion table with that platform's own parameters. This file gives no spring values.
+- An existing motion system that is not M3 is mapped like any other (Existing Token Systems below): `medium2` → `--duration-normal`, and UI code keeps using the existing names.
+- Animate only the changes recorded in the direction's motion table, and honor the platform's reduce-motion setting.
 
 ## Existing Token Systems
 
@@ -133,26 +161,28 @@ Discover the target's tokens first (the `ds-governance` discovery phase).
 
 When `build` needs tokens and the target has none:
 
-1. List the smallest starter set the current work needs, with values from `DESIGN_DIRECTION.md`: the system color roles in use (including extension roles), the typescale roles in use, the shape steps in use, the spacing ladder steps in use, the state-layer opacities, and the reference palette tones they alias.
+1. List the smallest starter set the current work needs, with values from `DESIGN_DIRECTION.md`: the system color roles in use (including extension roles), the typescale roles in use, the shape steps in use, the spacing ladder steps in use, the state-layer opacities, the motion duration and easing tokens in use, and the reference palette tones they alias.
 2. Propose a file location that follows the target's conventions, and present the list through the `ds-governance` Token Gate. Write nothing until the PM or the owner approves.
 3. After approval, write the ref and sys tiers, and comp tokens only for the components being built. Record the approval in `DECISION_LOG.md`.
 4. When the proposal is declined, record it and follow the `ds-governance` declined path. Do not fall back to literal values silently.
 
 ## Using Tokens In UI
 
-UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-level styling. It never references `--md-ref-*` and never writes literal colors, spacing, radii, or type values. Structural values (`0`, `100%`, layout fractions), font weights, sizes relative to a token (`em`, such as a unit at `0.6em` beside a lead figure), and `calc()` over tokens do not need tokens.
+UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-level styling. It never references `--md-ref-*` and never writes literal colors, spacing, radii, type values, durations, or easing curves. Structural values (`0`, `0s`, `100%`, layout fractions), font weights, sizes relative to a token (`em`, such as a unit at `0.6em` beside a lead figure), and `calc()` over tokens do not need tokens.
 
 ```css
 /* Good */
 .buy-button {
   background: var(--md-comp-primary-button-container-color);
   border-radius: var(--md-sys-shape-corner-full);
+  transition: background-color var(--md-sys-motion-duration-short2) var(--md-sys-motion-easing-standard);
 }
 
-/* Findings: a literal color, and a reference token used in UI */
+/* Findings: a literal color, a reference token used in UI, and a transition with no named property, a literal duration, and a literal curve */
 .buy-button {
   background: #2f4f8a;
   color: var(--md-ref-palette-primary-100);
+  transition: all 0.3s ease;
 }
 ```
 
@@ -164,7 +194,7 @@ When the design is maintained in Figma and `figma-m3-variables` is available, ha
 
 `review` reports each of these as a finding:
 
-- Literal color, spacing, radius, or type values in UI code.
+- Literal color, spacing, radius, or type values in UI code, and literal durations or easing curves in transitions and animations.
 - `--md-ref-*` referenced outside the token definition files.
 - Baseline values (`#6750A4`, Roboto) with no recorded source.
 - A domain meaning expressed by reusing `error` or `primary`.

@@ -16,7 +16,7 @@ Before implementing, answer four questions in plain words:
 
 State the scope you assumed when the request implies more than it says (viewing other people's posts implies someone writes them): one sentence, not a decision made for the PM.
 
-When all answers are within limits, implement it under the `build` rules, add a Feature Registry row (`active`, the date added), and append a `DECISION_LOG.md` entry. A new top-level item that stays within the limit updates the Navigation Model's item list as part of the change the PM asked for: say that the list changes and whether the limit is now reached, without a separate question. In a project that manages features through change proposals, ask first whether this one goes through a proposal (With A Spec Folder below).
+When all answers are within limits, implement it under the `build` rules (a new screen or overlay arrives and leaves by the recorded motion plan, like the ones already there), add a Feature Registry row (`active`, the date added), and append a `DECISION_LOG.md` entry. A new top-level item that stays within the limit updates the Navigation Model's item list as part of the change the PM asked for: say that the list changes and whether the limit is now reached, without a separate question. In a project that manages features through change proposals, ask first whether this one goes through a proposal (With A Spec Folder below).
 
 When any limit is crossed, stop before changing navigation. Present the trade-off as two or three options, each with its consequence for depth and navigation, and wait for the PM's choice.
 

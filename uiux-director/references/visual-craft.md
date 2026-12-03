@@ -1,6 +1,6 @@
 # Visual Craft
 
-The rest of this skill keeps a product usable and stops it from looking generated. This file is about the other half: making it look designed, and designed for this product. It holds how to turn a PM's feeling words into decisions, how to write a design concept and signature, the craft moves that carry them out, and a numbered checklist that `build`, `fix`, and `review` share.
+The rest of this skill keeps a product usable and stops it from looking generated. This file is about the other half: making it look designed, and designed for this product. It holds how to turn a PM's feeling words into decisions, how to write a design concept and signature, the craft moves that carry them out, and a numbered checklist that `build`, `fix`, and `review` share. How the product moves has its own file and its own checklist: [motion-design.md](motion-design.md).
 
 Nothing here overrides [design-direction.md](design-direction.md) › Where Answers Come From. Every move still needs an audience, task, or evidence reason. What changes is that a look with character is the goal, not a risk to avoid.
 
@@ -19,7 +19,7 @@ A PM describes the look they want with feeling words: 沉穩, 專業, 溫暖, �
 
 1. **Ask at most one question**, unless the PM already said it: 「『<word>』是希望使用者看到畫面時感覺到什麼、或更容易做到什麼？有沒有哪個產品給你這種感覺？」 A reference the PM names is handled by [product-research.md](product-research.md) › Start From The PM's References.
 2. **Write what the word means for this audience** in one phrase, in the PM's words where possible: 「看了不緊張、數字不會看錯」.
-3. **Translate it into three to five moves** across type, color, spacing, shape, and motion. Start from the table, then keep only the moves this audience and core task support.
+3. **Translate it into three to five moves** across type, color, spacing, shape, and motion. Start from the table, then keep only the moves this audience and core task support. The same word sets the motion character: tempo, easing, travel, and what never moves ([motion-design.md](motion-design.md) › Motion Character).
 4. **Record** the word, the meaning, the moves, and each move's reason in `DESIGN_DIRECTION.md` › Concept And Signature › Intended Feel.
 
 | Word | What it often has to do | Starting moves | The cliché it is not |
@@ -136,9 +136,9 @@ Record the type character in the direction: the size relation between the lead t
 - A skeleton matches the layout it stands in for.
 - The tone follows Intended Feel. A calm product does not say "Oops!".
 
-### Motion Character
+### Motion
 
-Motion explains a change: where something came from and what changed. It also has a character, set in the direction's Motion table. Calm products use longer durations with standard easing and no overshoot; lively ones use short durations with emphasized easing and one acknowledged moment, such as a completed task. Honor the platform's reduce-motion setting. Motion is not in the checklist below, because a still screenshot cannot show it; check it on the running product when the host allows.
+Motion is designed, not left to defaults: every press is answered, whatever opens or closes shows where it came from, and the product moves in its own recorded character. What motion is for, the motion character, patterns, craft rules, and reduce-motion are in [motion-design.md](motion-design.md). Motion has its own checklist there (MO1–MO10), because a still screenshot cannot show it; the checklist below is for what a rendered screen shows.
 
 ## The Craft Checklist
 
@@ -172,10 +172,11 @@ An agent that never looks at the screen ships work that is tidy in the source an
 4. **Report in one sentence** what was checked and what was adjusted: 「已用 390px 看過畫面：V4、V5 調整了間距與數字對齊，其餘通過。」
 5. **Outside the request.** A failed check whose fix would touch something the request did not cover, such as a shared component, is left unapplied and goes into the director advice in `build`, which keeps its two-sentence limit, or into the summary in `fix`.
 6. **Cannot render.** Say so and why: 「這次沒辦法把畫面跑出來（專案無法在這裡啟動），視覺自我檢查略過。」 Deliver the requested change regardless.
+7. **Motion.** When the change made or altered motion, check it separately, at the deepest level the host allows, and say which level was reached ([motion-design.md](motion-design.md) › Check The Motion).
 
 The self-check never blocks the requested change.
 
-In `discover`, before showing the comparison page to the PM, render it wide and narrow, and once more with `#no-color` at the end of the address, which shows the candidates in greyscale. Each candidate must be recognizable without its header and without color. When two cannot be told apart, change a composition, not a hue. The greyscale view tests structure, not color: action and meaning colors that share a tone turn the same grey there, and that is expected. For a product used on a desktop browser, lay out and scale the wide demos as [design-direction.md](design-direction.md) › Build the demo says.
+In `discover`, before showing the comparison page to the PM, render it wide and narrow, and once more with `#no-color` at the end of the address, which shows the candidates in greyscale. Each candidate must be recognizable without its header and without color. When two cannot be told apart, change a composition, not a hue. Press each demo's primary action as well: look at the open state, and check the motion as [motion-design.md](motion-design.md) › Check The Motion describes. The greyscale view tests structure, not color: action and meaning colors that share a tone turn the same grey there, and that is expected. For a product used on a desktop browser, lay out and scale the wide demos as [design-direction.md](design-direction.md) › Build the demo says.
 
 ## Craft Checks In Review
 

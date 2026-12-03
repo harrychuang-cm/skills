@@ -8,7 +8,7 @@ Named or not, the skill applies when a request makes or changes something users 
 
 | Request | Applies | How |
 | --- | --- | --- |
-| Add or change a screen, page, dialog, flow, or state screen (empty, loading, error) | yes | `build` |
+| Add or change a screen, page, dialog, flow, component, or state screen (empty, loading, error), or how any of them moves (a transition, an animation, feedback on a press) | yes | `build` |
 | Add, remove, park, or move a feature | yes | `feature-change` |
 | Change the navigation model or another recorded direction decision (density, color, type) | yes | `build`, as a direction change (SKILL.md › Authority) |
 | On-screen copy, spacing, size, color, or another small visible edit | yes | `build`: apply the direction and look at the rendered result; no change proposal, and no offer except the out-of-date notice (Offers, row 1) |
@@ -55,7 +55,7 @@ Ask before changing any UI file, in the conversation language, with the recommen
 
 ### Without A Direction
 
-A deferred request is still done with care and without ceremony. Follow the target's existing tokens and components, use real content, apply `anti-ai-style` in prevent mode or the baseline rules ([visual-craft.md](visual-craft.md) › Baseline Rules), add the `build` guardrail advice when it applies, and look at the rendered result (visual-craft.md › Look At The Result; V12 and V13 do not apply). For a feature, say where its entry goes and how many steps it takes to reach, against the default thresholds ([experience-review.md](experience-review.md) › Depth Thresholds). Write no `product-design/` document and do not start `discover`.
+A deferred request is still done with care and without ceremony. Follow the target's existing tokens and components, use real content, apply `anti-ai-style` in prevent mode or the baseline rules ([visual-craft.md](visual-craft.md) › Baseline Rules), add the `build` guardrail advice when it applies, and look at the rendered result (visual-craft.md › Look At The Result; V12 and V13 do not apply). Give changes the motion the product already uses and invent no motion character ([motion-design.md](motion-design.md) › Building It; MO4 and MO10 do not apply). For a feature, say where its entry goes and how many steps it takes to reach, against the default thresholds ([experience-review.md](experience-review.md) › Depth Thresholds). Write no `product-design/` document and do not start `discover`.
 
 ## Enabling The Skill For A Project
 

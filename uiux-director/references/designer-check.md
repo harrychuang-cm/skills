@@ -9,7 +9,7 @@ It exists because the other modes are a closed loop between the PM and the AI: t
 | Area | Documents | Decided by | The other side |
 | --- | --- | --- | --- |
 | Audience, purpose, features, and flows | `PRODUCT_BRIEF.md`, the Feature Registry | The PM | The designer asks and suggests |
-| Look and feel: the design concept and signature elements, the eight decisions, density, the token plan with its type and shape character | `DESIGN_DIRECTION.md` | The designer, when the team has one. Until the check, the PM's choice stands and `build` uses it | The PM chooses among candidates and may ask for a change with a reason |
+| Look and feel: the design concept and signature elements, the eight decisions, density, the token plan with its type and shape character and its motion plan (how the product moves) | `DESIGN_DIRECTION.md` | The designer, when the team has one. Until the check, the PM's choice stands and `build` uses it | The PM chooses among candidates and may ask for a change with a reason |
 | Navigation and core-task paths | `EXPERIENCE_MAP.md` | The PM and the designer; either may confirm | Every change is logged with a reason |
 
 With `Designer: none` the PM decides all three and this mode is not offered.

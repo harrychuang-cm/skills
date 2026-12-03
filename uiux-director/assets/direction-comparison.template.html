@@ -12,9 +12,12 @@ How to fill:
 - Write every visible text in the document language recorded in DECISION_LOG.md; set <html lang> to match. This template's text is Traditional Chinese.
 - Show two or three candidates. Delete the third <section class="candidate"> when there are two.
 - Each candidate's header shows its name, a stance tag (穩健 for the steadier option, 大膽 for the bolder one; at least one of each), a one-sentence design concept, and one or two signature elements (references/visual-craft.md › Concept And Signature).
-- Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them.
+- Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them, including the motion duration and easing tokens it uses.
 - Every demo shows the same content and the same primary action. Each demo has its own markup between its "demo:start" and "demo:end" comments and chooses its own composition: what leads, how the content is grouped, how the key figure is shown. At least one candidate differs from the others in composition, and candidates never differ in hue alone.
-- Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, and shape: no hex values, no --md-ref-*, and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr), font weights, and calc() over tokens are fine.
+- Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, shape, and motion: no hex values, no --md-ref-*, no literal durations or easing curves (a 0s step for visibility is structure), and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr), font weights, and calc() over tokens are fine.
+- Each demo plays one change that belongs to the core task when the viewer presses its primary action, in that candidate's own motion (references/motion-design.md): entering and leaving have separate --md-comp-* slots, and leaving is never longer than entering. The three examples open the same "add" panel as an inline panel, a bottom sheet, and a full-screen step. Replace them with the change that matters in this product, and list each candidate's motion character under 動效.
+- Nothing moves until the viewer presses something: no entrance animation, no autoplay, no loop. Every transition names the properties it animates, never the "all" keyword, and uses transform, opacity, or, for an expanding panel, grid-template-rows. With reduce-motion on, the change happens at once. A layer above the screen is separated by a surface tone, not by a translucent scrim.
+- The script at the end of the page only switches a demo between closed and open. Keep every duration and curve in the CSS tokens, and add no other script.
 - Keep the two "去掉顏色看" / "恢復顏色" links. Opening the page with #no-color at the end of the address shows the candidates in greyscale; they must still be told apart. Look at that view before showing the page to the PM.
 - Replace the example demos with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
 - Every candidate lists at least two real reference products from the research, each with its source URL, what to borrow, and what not to borrow. Link to sources; embed third-party images only when the PM supplied them.
@@ -164,6 +167,8 @@ How to fill:
     --md-sys-shape-corner-medium: 12px;
     --md-sys-shape-corner-large: 16px;
     --md-sys-shape-corner-full: 999px;
+    --md-sys-state-hover-state-layer-opacity: 8%;
+    --md-sys-state-pressed-state-layer-opacity: 10%;
   }
 
   /* ---------- Candidate A (list-led, compact, sharp): example values, replace ---------- */
@@ -187,6 +192,11 @@ How to fill:
     --md-sys-typescale-label-medium-line-height: 16px;
     --md-sys-typescale-label-large-size: 14px;
     --md-sys-typescale-label-large-line-height: 20px;
+    --md-sys-motion-duration-short2: 100ms;
+    --md-sys-motion-duration-short3: 150ms;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
 
     --md-comp-screen-shape: var(--md-sys-shape-corner-extra-small);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
@@ -204,6 +214,13 @@ How to fill:
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-extra-small);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-field-shape: var(--md-sys-shape-corner-extra-small);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short2);
+    --md-comp-press-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short3);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
   }
 
   /* ---------- Candidate B (grouped, regular, round): example values, replace ---------- */
@@ -212,6 +229,7 @@ How to fill:
     --md-sys-color-on-primary: #ffffff;
     --md-sys-color-surface: #fcfcfa;
     --md-sys-color-surface-container: #eff1ee;
+    --md-sys-color-surface-container-highest: #e1e5e0;
     --md-sys-color-on-surface: #1b1d1b;
     --md-sys-color-on-surface-variant: #4c514e;
     --md-sys-color-outline-variant: #d5d9d5;
@@ -227,6 +245,12 @@ How to fill:
     --md-sys-typescale-body-large-line-height: 24px;
     --md-sys-typescale-label-medium-size: 12px;
     --md-sys-typescale-label-medium-line-height: 16px;
+    --md-sys-motion-duration-short2: 100ms;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-duration-medium2: 300ms;
+    --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+    --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
 
     --md-comp-screen-shape: var(--md-sys-shape-corner-large);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
@@ -252,6 +276,15 @@ How to fill:
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-full);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-field-shape: var(--md-sys-shape-corner-full);
+    --md-comp-add-panel-shape: var(--md-sys-shape-corner-large);
+    --md-comp-add-panel-container-color: var(--md-sys-color-surface-container-highest);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short2);
+    --md-comp-press-easing: var(--md-sys-motion-easing-emphasized);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-medium2);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-emphasized-decelerate);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-emphasized-accelerate);
   }
 
   /* ---------- Candidate C (summary-led, spacious, serif lead): example values, replace ---------- */
@@ -275,6 +308,12 @@ How to fill:
     --md-sys-typescale-body-large-plus-line-height: 30px;
     --md-sys-typescale-label-large-plus-size: 15px;
     --md-sys-typescale-label-large-plus-line-height: 22px;
+    --md-sys-motion-duration-short4: 200ms;
+    --md-sys-motion-duration-medium2: 300ms;
+    --md-sys-motion-duration-long1: 450ms;
+    --md-sys-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+    --md-sys-motion-easing-standard-decelerate: cubic-bezier(0, 0, 0, 1);
+    --md-sys-motion-easing-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
 
     --md-comp-screen-shape: var(--md-sys-shape-corner-medium);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
@@ -298,6 +337,16 @@ How to fill:
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-sm);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-small);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
+    --md-comp-field-shape: var(--md-sys-shape-corner-small);
+    --md-comp-add-panel-container-color: var(--md-sys-color-surface);
+    --md-comp-add-panel-travel: var(--md-sys-spacing-gap-stack-md);
+    --md-comp-add-panel-cover-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-press-duration: var(--md-sys-motion-duration-short4);
+    --md-comp-press-easing: var(--md-sys-motion-easing-standard);
+    --md-comp-add-panel-enter-duration: var(--md-sys-motion-duration-long1);
+    --md-comp-add-panel-enter-easing: var(--md-sys-motion-easing-standard-decelerate);
+    --md-comp-add-panel-exit-duration: var(--md-sys-motion-duration-medium2);
+    --md-comp-add-panel-exit-easing: var(--md-sys-motion-easing-standard-accelerate);
   }
 
   /* ---------- Demo: uses only var(--md-sys-*) and var(--md-comp-*) ---------- */
@@ -321,6 +370,8 @@ How to fill:
     flex-direction: column;
     gap: var(--md-comp-section-gap);
     font-variant-numeric: tabular-nums;
+    position: relative;
+    overflow: hidden;
   }
 
   .demo-bar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); }
@@ -458,6 +509,128 @@ How to fill:
   .demo-big-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
   .demo-big-change { text-align: right; white-space: nowrap; font-weight: 600; }
   .demo-big-row .demo-supporting:last-child { text-align: right; }
+
+  /* ---------- Motion: every duration and curve is one of the candidate's motion tokens ---------- */
+  /* Feedback: a press is answered by a tone change (the state layer, mixed into an opaque color). */
+  .demo-filled-button,
+  .demo-text-button { cursor: pointer; }
+  .demo-filled-button { transition: background-color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  .demo-text-button { transition: color var(--md-comp-press-duration) var(--md-comp-press-easing); }
+  @media (hover: hover) {
+    .demo-filled-button:hover {
+      background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-hover-state-layer-opacity));
+    }
+  }
+  .demo-filled-button:active {
+    background-color: color-mix(in srgb, var(--md-sys-color-primary), var(--md-sys-color-on-primary) var(--md-sys-state-pressed-state-layer-opacity));
+  }
+  .demo-text-button:active { color: var(--md-sys-color-on-surface); }
+
+  /* The add panel's content, shared by every composition. */
+  .demo-action { display: flex; flex-direction: column; }
+  .demo-add-body { display: flex; flex-direction: column; gap: var(--md-comp-list-item-gap); }
+  .demo-add-title { margin: 0; font-weight: 600; }
+  .demo-field-row { display: flex; align-items: center; gap: var(--md-comp-list-item-gap); }
+  .demo-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    border: 1px solid var(--md-sys-color-on-surface-variant);
+    border-radius: var(--md-comp-field-shape);
+    padding: var(--md-comp-list-item-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-sys-color-surface);
+    color: inherit;
+    font: inherit;
+  }
+  .demo-input::placeholder { color: var(--md-sys-color-on-surface-variant); opacity: 1; }
+  .demo-suggest { margin: 0; padding: 0; list-style: none; }
+  .demo-suggest-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--md-comp-list-item-gap);
+    padding: var(--md-comp-list-item-padding-vertical) 0;
+  }
+
+  /* Continuity, three ways. Leaving has its own, shorter duration; the panel stays visible until it has left. */
+  /* Inline: the panel opens in place under its button and the screen grows with it. */
+  .demo-add--inline {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo-add-clip { min-height: 0; overflow: hidden; }
+  .demo-add--inline .demo-add-body { padding-top: var(--md-comp-list-item-gap); }
+  .demo[data-open] .demo-add--inline {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition: grid-template-rows var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
+  }
+
+  /* Sheet: the panel rises from the bottom edge of the screen and returns to it. */
+  .demo-add--sheet {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-comp-add-panel-container-color);
+    border-radius: var(--md-comp-add-panel-shape) var(--md-comp-add-panel-shape) 0 0;
+    visibility: hidden;
+    transform: translateY(100%);
+    transition:
+      transform var(--md-comp-add-panel-exit-duration) var(--md-comp-add-panel-exit-easing),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo[data-open] .demo-add--sheet {
+    visibility: visible;
+    transform: none;
+    transition: transform var(--md-comp-add-panel-enter-duration) var(--md-comp-add-panel-enter-easing);
+  }
+
+  /* Step: the whole screen changes to one task. The old screen fades out first (the cover), then the new
+     content fades in with a short rise, so the two never show through each other. Leaving runs the other way. */
+  .demo-add--step {
+    position: absolute;
+    inset: 0;
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
+    background: var(--md-comp-add-panel-container-color);
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--md-comp-add-panel-cover-duration) var(--md-comp-add-panel-enter-easing) calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)),
+      visibility 0s var(--md-comp-add-panel-exit-duration);
+  }
+  .demo-add--step .demo-add-body {
+    opacity: 0;
+    transform: translateY(var(--md-comp-add-panel-travel));
+    transition:
+      opacity calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-exit-easing),
+      transform calc(var(--md-comp-add-panel-exit-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-exit-easing);
+  }
+  .demo[data-open] .demo-add--step {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--md-comp-add-panel-cover-duration) var(--md-comp-add-panel-exit-easing);
+  }
+  .demo[data-open] .demo-add--step .demo-add-body {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity calc(var(--md-comp-add-panel-enter-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-enter-easing) var(--md-comp-add-panel-cover-duration),
+      transform calc(var(--md-comp-add-panel-enter-duration) - var(--md-comp-add-panel-cover-duration)) var(--md-comp-add-panel-enter-easing) var(--md-comp-add-panel-cover-duration);
+  }
+
+  /* Reduce-motion: no travel and no growing; the panel is there or it is not. Press feedback stays. */
+  @media (prefers-reduced-motion: reduce) {
+    .demo-add,
+    .demo[data-open] .demo-add,
+    .demo-add--step .demo-add-body,
+    .demo[data-open] .demo-add--step .demo-add-body { transition: none; }
+    .demo-add--sheet,
+    .demo-add--step .demo-add-body { transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -467,6 +640,7 @@ How to fill:
     <h1>選一個設計方向</h1>
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
     <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
+    <p>按一下每個示範畫面裡的「新增股票」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
     <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
     <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
     <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
@@ -527,7 +701,23 @@ How to fill:
               </tr>
             </tbody>
           </table>
-          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
+          <div class="demo-action">
+            <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-a">新增股票</button>
+            <div class="demo-add demo-add--inline" id="add-panel-a">
+              <div class="demo-add-clip">
+                <div class="demo-add-body">
+                  <div class="demo-field-row">
+                    <input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱">
+                    <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+                  </div>
+                  <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">2603</span> 長榮</span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                    <li class="demo-suggest-row"><span><span class="demo-supporting">2882</span> 國泰金</span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- demo:end -->
         </div>
@@ -560,6 +750,17 @@ How to fill:
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
           <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
           <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>快：按下 100ms、展開 200ms、收合 150ms</dd>
+          <dt>曲線</dt><dd>standard，不回彈</dd>
+          <dt>移動</dt><dd>在按鈕下方原地展開，不滑動</dd>
+          <dt>不會動</dt><dd>報價更新時數字不滾動、不閃爍</dd>
+          <dt>減少動態時</dt><dd>直接出現</dd>
         </dl>
       </div>
 
@@ -637,7 +838,20 @@ How to fill:
               </ul>
             </section>
           </div>
-          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
+          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-b">新增股票</button>
+          <div class="demo-add demo-add--sheet" id="add-panel-b">
+            <div class="demo-add-body">
+              <div class="demo-bar">
+                <p class="demo-add-title">新增股票</p>
+                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+              </div>
+              <input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱">
+              <ul class="demo-suggest" aria-label="最近搜尋（範例資料）">
+                <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                <li class="demo-suggest-row"><span>國泰金 <span class="demo-supporting">2882</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+              </ul>
+            </div>
+          </div>
         </div>
         <!-- demo:end -->
         </div>
@@ -670,6 +884,17 @@ How to fill:
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
           <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
+        </dl>
+      </div>
+
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>中：按下 100ms、面板滑入 300ms、滑出 200ms</dd>
+          <dt>曲線</dt><dd>emphasized：進來時慢慢停下，離開時加速</dd>
+          <dt>移動</dt><dd>面板從畫面底部滑上來，原路回去</dd>
+          <dt>不會動</dt><dd>分組與小計不做進場動畫</dd>
+          <dt>減少動態時</dt><dd>直接出現</dd>
         </dl>
       </div>
 
@@ -738,7 +963,21 @@ How to fill:
               <span class="demo-supporting">0.00</span>
             </li>
           </ul>
-          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
+          <button class="demo-filled-button demo-filled-button--inline" type="button" data-demo-toggle aria-expanded="false" aria-controls="add-panel-c">新增股票</button>
+          <div class="demo-add demo-add--step" id="add-panel-c">
+            <div class="demo-add-body">
+              <div class="demo-bar">
+                <h3 class="demo-title">新增股票</h3>
+                <button class="demo-text-button" type="button" data-demo-toggle>取消</button>
+              </div>
+              <input class="demo-input" type="text" placeholder="輸入代號或名稱" aria-label="代號或名稱">
+              <p class="demo-supporting">最近搜尋（範例資料）</p>
+              <ul class="demo-suggest">
+                <li class="demo-suggest-row"><span>長榮 <span class="demo-supporting">2603</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+                <li class="demo-suggest-row"><span>國泰金 <span class="demo-supporting">2882</span></span><button class="demo-text-button" type="button" data-demo-toggle>加入</button></li>
+              </ul>
+            </div>
+          </div>
         </div>
         <!-- demo:end -->
         </div>
@@ -774,6 +1013,17 @@ How to fill:
         </dl>
       </div>
 
+      <div class="facts">
+        <h3>動效</h3>
+        <dl>
+          <dt>節奏</dt><dd>慢：按下 200ms、換到新增步驟 450ms、回來 300ms</dd>
+          <dt>曲線</dt><dd>standard：進來時慢慢停下，不回彈</dd>
+          <dt>移動</dt><dd>原本的畫面先淡出，新增步驟再淡入，只往上移 16px</dd>
+          <dt>不會動</dt><dd>大數字不滾動，畫面上沒有自己會動的東西</dd>
+          <dt>減少動態時</dt><dd>直接切換</dd>
+        </dl>
+      </div>
+
       <div class="refs">
         <h3>參考產品</h3>
         <ul>
@@ -800,5 +1050,17 @@ How to fill:
     <p>選擇會寫進 product-design/DESIGN_DIRECTION.md 與 DECISION_LOG.md，之後做畫面都會照這個方向。</p>
   </section>
 </div>
+<script>
+  // Switches a demo between closed and open, and nothing else. All motion is in the CSS above and its tokens.
+  document.addEventListener('click', function (event) {
+    var control = event.target.closest('[data-demo-toggle]');
+    if (!control) return;
+    var demo = control.closest('.demo');
+    var opener = demo.querySelector('[aria-controls]');
+    var open = demo.toggleAttribute('data-open');
+    opener.setAttribute('aria-expanded', String(open));
+    if (!open) opener.focus();
+  });
+</script>
 </body>
 </html>

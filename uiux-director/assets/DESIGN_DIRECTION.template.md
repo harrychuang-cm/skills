@@ -36,7 +36,7 @@ What makes a screen recognizably this product once the logo is gone. A feeling w
 
 | Word | Meaning for this audience | Moves | Reason |
 | --- | --- | --- | --- |
-| <the PM's own word, e.g. 沉穩> | <what it has to make the user feel or do, e.g. 看了不緊張、數字不會看錯> | <three to five concrete moves across type, color, spacing, shape, motion> | <audience, task, or evidence reason for each move> |
+| <the PM's own word, e.g. 沉穩> | <what it has to make the user feel or do, e.g. 看了不緊張、數字不會看錯> | <three to five concrete moves across type, color, spacing, shape, and motion (tempo, easing, travel)> | <audience, task, or evidence reason for each move> |
 
 ### Signature Elements
 
@@ -171,9 +171,29 @@ One separation method per level.
 
 ### Motion
 
-| Change that animates | Duration and easing token | Confirmation |
-| --- | --- | --- |
-| <e.g. sheet opens> | | |
+How the product moves. Every motion does one of five jobs (feedback, continuity, attention, waiting, signature moment); what has none of them does not move.
+
+| Item | Answer | Audience or task reason | Confirmation |
+| --- | --- | --- | --- |
+| Character: tempo | <durations for a small / medium / large change, e.g. `short4` / `medium2` / `long1` (200 / 300 / 450ms)> | | |
+| Character: easing | <standard \| emphasized; whether anything overshoots> | | |
+| Character: travel | <in place \| short (8–16px with a fade) \| full (from the edge or the trigger)> | | |
+| Character: choreography | <one thing at a time \| a short sequence; whether a group may stagger> | | |
+| Signature motion | <at most one, with where it plays and where it never plays; or `none`> | | |
+| Never animates | <what stays still by decision, e.g. prices, table rows on sort> | | |
+
+| Motion token | Value | Used for | Confirmation |
+| --- | --- | --- | --- |
+| <e.g. `--md-sys-motion-duration-medium2`> | <300ms> | <sheets and menus entering> | |
+| <e.g. `--md-sys-motion-easing-standard-decelerate`> | <cubic-bezier(0, 0, 0, 1)> | <anything entering> | |
+
+One row per kind of change the product has. A row the PM has not seen playing stays `unconfirmed`. A change left without motion by decision is a row too: What moves reads `nothing`, followed by the reason.
+
+| Change | Job | What moves | Duration and easing token | With reduce-motion | Confirmation |
+| --- | --- | --- | --- | --- | --- |
+| <e.g. the add sheet opens> | <continuity> | <the sheet rises from the bottom edge> | <`medium2`, `standard-decelerate`> | <appears at once> | |
+| <e.g. the add sheet closes> | <continuity> | <the sheet returns to the bottom edge> | <`short4`, `standard-accelerate`> | <disappears at once> | |
+| <e.g. a button is pressed> | <feedback> | <a state layer over the button> | <`short2`, `standard`> | <unchanged> | |
 
 ### Existing Token Mapping
 

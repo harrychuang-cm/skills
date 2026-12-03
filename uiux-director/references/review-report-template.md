@@ -70,7 +70,7 @@ Next to the Markdown report, each `review` also writes an HTML page for people, 
 
 ## Visual And Token Findings
 
-From `anti-ai-style` (tell IDs kept), `ds-governance`, the token checks in md3-token-method.md › Review Checks, and the craft checklist in visual-craft.md run on the rendered core-task screens (check IDs kept, for example `V1 One lead`). Each row also carries a severity; a craft finding is P1 when it hides the lead element or the core action of a core-task screen and P2 otherwise, never P0.
+From `anti-ai-style` (tell IDs kept), `ds-governance`, the token checks in md3-token-method.md › Review Checks, the craft checklist in visual-craft.md run on the rendered core-task screens (check IDs kept, for example `V1 One lead`), and the motion checklist in motion-design.md run on the core-task paths of the running product (for example `MO2 Feedback`). Each row also carries a severity; a craft finding is P1 when it hides the lead element or the core action of a core-task screen and P2 otherwise, never P0. A motion finding is P1 when a core action gives no feedback, when motion blocks input or forces a wait on a core task, when reduce-motion is ignored, or when something flashes more than three times a second, and P2 otherwise, never P0; its Problem cell says in words what the motion does, because the screenshot cannot show it.
 
 | ID | Problem | Impact on users | Recommendation | Change scope | Where | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -98,7 +98,7 @@ For the designer: <n findings need the designer's decision (list the IDs). `desi
 
 ## Limits
 
-<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V13) were not run, and why.>
+<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V13) were not run, and why. For motion, say how far it was checked: seen frame by frame, seen only at its end state, or, when the product could not be run, not seen playing, with the checks that were made from source.>
 ```
 
 The reference question in Next Step is asked at hand-back, after the report is written. It is not one of the review's three confirmation questions and does not delay the report.
@@ -125,6 +125,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
 | `anti-ai-style` | Tell ID and its rule |
 | Craft check | `V5 Alignment`: the price column is left-aligned and decimals do not line up ([visual-craft.md](visual-craft.md) › The Craft Checklist). Name the element that fails |
+| Motion check | `MO8 Reduced motion`: the add sheet still slides its full height with reduce-motion on ([motion-design.md](motion-design.md) › The Motion Checklist). Name the element or the change that fails |
 | PM reference or research | The convention, with the reference or source link from `PRODUCT_BRIEF.md` |
 | Persona walkthrough | Persona walkthrough: 小美, task 1 (add a stock), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
 
