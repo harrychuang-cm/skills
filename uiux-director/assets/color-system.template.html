@@ -76,6 +76,7 @@ How to fill:
 
   /* Key colors */
   .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
+  .keys > .panel + .panel { margin-top: 0; }
   .key { display: grid; grid-template-columns: 72px 1fr; gap: 16px; align-items: start; }
   .key-swatch { width: 72px; height: 72px; border-radius: 12px; }
   .key-swatch--pair { display: flex; overflow: hidden; }

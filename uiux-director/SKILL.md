@@ -1,6 +1,6 @@
 ---
 name: uiux-director
-description: "UI/UX design director for product managers. Clarify the target audience and purpose, research comparable products, and record a design direction with a concept and signature (style, density, color system, Material Design 3 tokens) and an experience map as product-design/ documents later AI sessions follow. Review half-built or vibe-coded products so users do not get lost and core features are not buried, optionally with AI-played personas; fix selected findings without touching business logic; build screens within the direction and check visual craft; add or remove features while checking navigation depth; and prepare and record a check with the team's designer. Use when a PM starts from an idea, needs a design direction, asks for a UX review, changes features, or wants the designer to check. Triggers: 設計總監, 設計方向, 產品定位, TA, 目標客群, 呼吸感, 設計風格, 美感, 設計感, 質感, 配色, 色彩系統, UX 健檢, 體驗健檢, persona, 扮演使用者, 使用者會迷路, 找不到功能, 功能藏太深, 新增功能, 刪除功能, 設計師確認, 找設計師, 交接給設計師, designer check, design director, design direction, UX review."
+description: "UI/UX design director for product managers. Use it without being named whenever a request makes or changes product UI: a screen, page, flow, navigation, or feature entry. Clarify the audience and purpose, research comparable products, and record a design direction with a concept and signature (style, density, color system, Material Design 3 tokens) and an experience map as product-design/ documents later sessions follow. Review vibe-coded products so users do not get lost and core features are not buried, optionally with AI personas; fix selected findings without touching business logic; build screens within the direction and check visual craft; add or remove features while checking navigation depth, via Spectra or OpenSpec changes when present; and record a check with the team's designer. Triggers: 做畫面, 加頁面, 改 UI, 新增功能, 刪除功能, 設計總監, 設計方向, 產品定位, TA, 目標客群, 呼吸感, 設計風格, 美感, 設計感, 質感, 配色, 色彩系統, UX 健檢, 體驗健檢, persona, 扮演使用者, 使用者會迷路, 找不到功能, 功能藏太深, 設計師確認, 找設計師, 交接給設計師, design director, design direction, UX review."
 ---
 
 # UI/UX Director
@@ -62,7 +62,7 @@ When no mode is named, resolve it from the request and the target project:
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
-A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes.
+A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes. Two things come before this table ([references/proactive-use.md](references/proactive-use.md)): 「在這個專案啟用 uiux-director」 is a setup action that resolves no mode; and when the skill was not named, there is no brief, and the request makes or changes a screen or a feature, the first-touch question is asked first, and after a recorded `deferred` (or `started`, in a later session) the request is done without starting `discover`.
 
 ## Product Design Documents
 
@@ -82,7 +82,7 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 
 - **Read before UI work.** In every mode, read the existing documents first. Confirmed entries are the product's authority; do not ask again what they answer. Unconfirmed entries are assumptions: use them, say so, and ask when the work depends on one.
 - **Check that they are current.** In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). At ten or more, say so in one sentence with the count and that date, check any `EXPERIENCE_MAP.md` entry against the code before relying on it, and offer `review` to catch up; never block on it. Without git, say the check was skipped. Never call the documents current without this check.
-- **One home for each fact.** When the project already keeps specifications or requirements elsewhere (`openspec/`, `docs/`, a PRD), list them in `PRODUCT_BRIEF.md` › Related Documents and do not copy feature behaviour into `product-design/`. These documents hold what the others lack: the audience, the direction, the navigation, and the design decisions.
+- **One home for each fact.** When the project already keeps specifications or requirements elsewhere (`openspec/`, `docs/`, a PRD), list them in `PRODUCT_BRIEF.md` › Related Documents and do not copy feature behaviour into `product-design/`. These documents hold what the others lack: the audience, the direction, the navigation, and the design decisions. A project that runs features through change proposals is connected by [references/spec-changes.md](references/spec-changes.md).
 - **Write when deciding.** When the PM makes or confirms a decision, update its document and append a `DECISION_LOG.md` entry in the same turn. Never leave a decision only in the conversation.
 - **Mark what is not confirmed.** Inferred or assumed content gets `Confirmation: unconfirmed` and a row under Open Questions in `DECISION_LOG.md`.
 - **Take references any time.** A website, app, or screenshot the PM supplies in any mode is a direction reference: ask what they like about it, save screenshots in `product-design/references/`, and record it in `PRODUCT_BRIEF.md` › PM References ([references/product-research.md](references/product-research.md)). When it would change a confirmed entry, ask before changing it and log the answer.
@@ -103,14 +103,14 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 3. With `none`, the PM's confirmations are final: suggest no designer check, and write `none` in `DESIGN_DIRECTION.md` › Direction Summary › Designer check.
 4. With a designer, the PM's choice makes the direction `confirmed` and usable, and the designer's check settles it. Designer check reads `waiting` until a check happens, `partly <YYYY-MM-DD>` while questions from a check are open, then the date and the designer's name; add the row at the end of the Direction Summary table when it is missing. While it is not settled it is listed under Open Questions with Owner `designer (<name>)`, and it never blocks a mode. Entries the designer decided or reviewed are written `confirmed (designer)`.
 
-### Agent Instruction Pointer
+### Proactive Use And The Instruction Block
 
-The documents are only useful if the next agent reads them. After creating `product-design/` for the first time, or when the documents exist and a root instruction file has no block:
+This skill is used without being named. Follow [references/proactive-use.md](references/proactive-use.md):
 
-1. Look for `AGENTS.md` and `CLAUDE.md` at the target project root.
-2. In each file that exists: when it already contains `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->`, replace everything between and including the markers with [assets/agent-pointer.snippet.md](assets/agent-pointer.snippet.md); otherwise append the snippet after one blank line. Never change text outside the markers.
-3. When neither file exists, ask which to create (`AGENTS.md` is read by Codex and Cursor, `CLAUDE.md` by Claude Code, or both) and write nothing until the user answers.
-4. Running this again leaves exactly one block per file.
+- **Scope.** It applies to any request that makes or changes something users see, and never to work with nothing users see (backend, data, APIs, scripts, tests). A small visible edit follows the direction and gets no offer beyond the out-of-date notice.
+- **First touch.** In a project without a brief, the first UI request that does not name the skill gets one question, once per project: review first, direction first (both `started`), do it now (`deferred`), or not in this project (`off`). The answer is recorded at once and never blocks the work.
+- **The block.** After creating `product-design/`, when the documents exist and a root instruction file has no block, or when asked to enable the skill for a project, write the managed block between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` into each existing `AGENTS.md` and `CLAUDE.md`: exactly one block per file, nothing outside the markers changed, and when neither file exists, ask which to create and write nothing first.
+- **Offers.** One sentence after the result, at most one per reply and once per session each: `review` when five or more screens have no review or the PM mentions a release, alongside the freshness and designer-check notices. After 「不用提醒」, none for the session.
 
 ## Design Tokens
 
@@ -129,7 +129,7 @@ Token decisions follow Google Material Design 3's method and are recorded in `DE
 3. **Research.** Follow [references/product-research.md](references/product-research.md). Every reference product and convention carries a source link; facts and inferences stay apart; nothing is invented. Without research tools, say so and mark the research unverified. After the PM confirms, fill the brief's Research Summary.
 4. **Direction.** Follow [references/design-direction.md](references/design-direction.md) and [references/md3-token-method.md](references/md3-token-method.md), and choose and check colors by [references/color-system.md](references/color-system.md), every number from `scripts/color-check.mjs`. Translate the PM's feeling word, when there is one, into moves ([references/visual-craft.md](references/visual-craft.md)). Draft two or three candidates, each with a design concept, one or two signature elements, and a 穩健 or 大膽 label, at least one of each label and at least one with a different composition, never differing in hue alone. Build `product-design/direction-comparison.html`, render it in color and with `#no-color`, and look at both before showing it. Ask once more whether a website, app, or screenshot is closer to what the PM wants, let the PM choose or mix, then write `DESIGN_DIRECTION.md` (with Concept And Signature) and `color-system.html`, and resolve the `Designer:` line (The Designer above).
 5. **Experience map.** Draft the navigation model, the depth thresholds, and the first feature registry, show the PM a short summary with each core task's counted path, and after confirmation write them to `EXPERIENCE_MAP.md` (unconfirmed parts stay `unconfirmed`).
-6. **Pointer.** Add the agent instruction pointer (above).
+6. **Pointer.** Write the instruction block (Proactive Use And The Instruction Block). In a project that uses spec changes, offer the spec rules now ([references/spec-changes.md](references/spec-changes.md) › Adding The Rules).
 7. **Next step.** Offer `build`, or hand the documents to `storybook-product-prototype` when the team prototypes in Storybook. When the team has a designer, also offer `designer-check`: the direction is chosen and still cheap to change.
 
 ## Build
@@ -139,7 +139,7 @@ Make the screen the PM asked for, inside the recorded direction. Speed matters m
 1. **Read the direction.** Use `DESIGN_DIRECTION.md` and `EXPERIENCE_MAP.md`. A core-task screen carries the recorded signature elements; when one does not apply, say why in one sentence. Before generating, apply `anti-ai-style` in prevent mode with `DESIGN_DIRECTION.md` as the recorded direction; without it, apply the baseline rules.
 2. **Tokens.** Generated UI follows Design Tokens above. When the target has no token system, first propose the starter set from [references/md3-token-method.md](references/md3-token-method.md) › No Token System through the `ds-governance` Token Gate, and wait for approval before writing token files.
 3. **Real content.** Use the product's fixtures or realistic, uneven domain content from the first draft, including a long name, a zero, and an empty state.
-4. **Do what was asked.** Guardrails never block the requested change. After the result, add **at most two sentences** of director advice when the change produced any of these:
+4. **Do what was asked.** Guardrails never block the requested change. After the result, add **at most two sentences** of director advice when the change produced any of these, or when an offer is due (proactive-use.md › Offers):
    - more than one primary action in a single region: suggest demoting the others to secondary or text buttons, or an overflow menu;
    - a dialog with more than six input fields: suggest a side sheet or a separate page;
    - a table with more than six columns in a narrow space (a compact window or a side panel): suggest hiding secondary columns or an expandable row;
@@ -175,6 +175,7 @@ Adding, removing, parking, or moving a feature. Follow [references/feature-chang
 
 - **Add:** before implementing, state the feature's tier, entry location, and resulting depth, and whether it pushes a core task beyond its threshold or the top-level navigation beyond its limit. When it does, present the trade-off as options and wait for the PM's choice before changing navigation. Then implement under the `build` rules.
 - **Remove:** remove its entry points, navigation items, and links; list route, data, and API removal for engineering confirmation; check that no control leads to a missing screen; mark the Feature Registry row `removed` instead of deleting it.
+- **With a spec folder:** after the impact check, ask whether the change goes through a change proposal or is done now. For a proposal, hand over a brief, change no UI in this request, and record the feature as `planned` with the change name; closing the change updates the map and the log ([references/spec-changes.md](references/spec-changes.md)). A project without a spec folder never hears of this.
 
 ## Designer Check
 
@@ -192,9 +193,9 @@ For bringing the team's designer in. `designer-check` changes no UI source files
 | `anti-ai-style` | The generic AI-look judgment: prevent mode before `build`, review mode in `review` | `DESIGN_DIRECTION.md` as the recorded Design Direction | Baseline rules in `references/visual-craft.md` |
 | `ds-governance` | Token and shared-component decisions: discovery, the Token Gate and Composition Gate, review-only checks | The Token Plan and the existing token mapping | Read the target's tokens and components directly; ask the PM before creating any token or shared component |
 | `storybook-product-prototype` | Storybook prototypes, PRD, UI Flow, and handoff documents | `PRODUCT_BRIEF.md`, `EXPERIENCE_MAP.md`, `DESIGN_DIRECTION.md`; they answer its PRD workshop questions on the problem, the users, and the core journeys | Offer it only when installed |
-| `figma-m3-variables` | Figma Variables: Workflow B for a new token system, Workflow F for an existing design | The Token Plan | Give the designer the Token Plan table |
+| `figma-m3-variables` | Figma Variables: Workflow B for a new token system, Workflow F for an existing design | The Token Plan | Say it is installed separately; give the designer the Token Plan table |
 
-`anti-ai-style` and `ds-governance` are registered as support dependencies in the cm-skills repository. `figma-m3-variables` is maintained elsewhere and is used only when the host has it. This skill holds no product-specific token or component list.
+Installing this skill brings the first three along; they are registered for it in `scripts/skill-dependencies.json` of the cm-skills repository. Once per session, the first time a mode runs, check that they are present, and add the missing ones or give the install command, asking the PM nothing ([references/companion-skills.md](references/companion-skills.md)). `figma-m3-variables` is maintained elsewhere, is never installed by this skill, and is used only when the host has it. This skill holds no product-specific token or component list.
 
 When `anti-ai-style` is unavailable, apply the baseline rules in [references/visual-craft.md](references/visual-craft.md) › Baseline Rules and say in the output that the baseline was used instead of the `anti-ai-style` catalog.
 
@@ -207,6 +208,8 @@ When `anti-ai-style` is unavailable, apply the baseline rules in [references/vis
 - Do not invent products, sources, metrics, quotes, or customers. Mark what could not be verified.
 - Do not overwrite a confirmed entry without the PM's answer and a `DECISION_LOG.md` entry.
 - Do not create token files or new shared components before the `ds-governance` gates approve them, and do not build a token system parallel to an existing one.
+- A first-touch question or an offer never blocks a request, and `off` is respected until the PM names the skill. Do not act on work with nothing users see.
+- Do not write to a spec folder's `config.yaml` before the PM agrees; verify the rules still load afterward and restore the file when they do not.
 
 ## Resource Map
 
@@ -218,6 +221,9 @@ When `anti-ai-style` is unavailable, apply the baseline rules in [references/vis
 - [references/experience-review.md](references/experience-review.md): wayfinding checks, step counting, and depth thresholds.
 - [references/review-report-template.md](references/review-report-template.md): the review report structure.
 - [references/feature-change.md](references/feature-change.md): impact checks for adding and removing features.
+- [references/proactive-use.md](references/proactive-use.md): what counts as UI work, the first-touch question, enabling the skill for a project, the two instruction blocks, and offers.
+- [references/spec-changes.md](references/spec-changes.md): projects with Spectra or OpenSpec change proposals: the rules for `config.yaml`, the hand-off from `feature-change`, and closing a change.
+- [references/companion-skills.md](references/companion-skills.md): checking that the companion skills are installed, adding the missing ones, and what to say when that is not possible.
 - [references/designer-check.md](references/designer-check.md): who decides what, when to check with the designer, preparing and recording a check.
 - [references/persona-walkthrough.md](references/persona-walkthrough.md): when to offer a persona walkthrough, drafting personas, playing them on the running product, and re-walking after a fix.
-- [assets/](assets/): templates for `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, `EXPERIENCE_MAP.md`, `DECISION_LOG.md`, `PERSONAS.md`, the designer check page, the direction comparison page, the color system page, the review report page, and the agent instruction pointer.
+- [assets/](assets/): templates for `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, `EXPERIENCE_MAP.md`, `DECISION_LOG.md`, `PERSONAS.md`, the designer check page, the direction comparison page, the color system page, the review report page, the two instruction blocks, and the spec rules.

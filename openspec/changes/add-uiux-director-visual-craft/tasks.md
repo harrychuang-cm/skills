@@ -20,4 +20,4 @@
 
 ## 5. 驗證
 
-- [ ] 5.1 以全新 agent 只跑 `discover` 的方向步驟：給一份已確認的 brief（受眾、目的、三個核心任務、一個感覺詞），要求它依 skill 產出 `direction-comparison.html` 與選定後的 `DESIGN_DIRECTION.md`。驗證：比較頁的每個候選都有設計概念、識別點與穩健或大膽標示，至少一個構圖不同，demo 只用 sys／comp token；主 session 看過彩色與 `#no-color` 截圖，灰階下分得出候選；`DESIGN_DIRECTION.md` 的 `Concept And Signature` 有感覺詞的原詞、意思、做法與識別點；把觀察到的落差記在本 change 的驗證紀錄並修正 skill 文件。 [after: 4.1]
+- [x] 5.1 以全新 agent 只跑 `discover` 的方向步驟：給一份已確認的 brief（受眾、目的、三個核心任務、一個感覺詞），要求它依 skill 產出 `direction-comparison.html` 與選定後的 `DESIGN_DIRECTION.md`。驗證：比較頁的每個候選都有設計概念、識別點與穩健或大膽標示，至少一個構圖不同，demo 只用 sys／comp token；主 session 看過彩色與 `#no-color` 截圖，灰階下分得出候選；`DESIGN_DIRECTION.md` 的 `Concept And Signature` 有感覺詞的原詞、意思、做法與識別點；把觀察到的落差記在本 change 的驗證紀錄並修正 skill 文件。 [after: 4.1]

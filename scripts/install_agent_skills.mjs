@@ -15,8 +15,12 @@ const skillFilter = readFlag("--skill", "all");
 const force = args.includes("--force");
 const dryRun = args.includes("--dry-run");
 const recordUsage = args.includes("--record-usage");
+const noDeps = args.includes("--no-deps");
+const missingOnly = args.includes("--missing-only");
 const help = args.includes("--help") || args.includes("-h");
 const USAGE_MARKER_NAME = "CM-SKILLS:USAGE";
+const SOURCE_POINTER_NAME = ".cm-skills-source.json";
+const DEPENDENCY_ROLES = ["required", "support", "companion"];
 
 if (help) {
   printUsage();
@@ -42,6 +46,12 @@ const projectRoot = projectRootArg ? path.resolve(projectRootArg) : "";
 if (recordUsage && (scope !== "project" || !args.includes("--skill") ||
     !skillFilter.trim() || skillFilter.split(",").some((name) => name.trim() === "all"))) {
   fail("--record-usage requires --scope project and an explicit --skill list excluding all.");
+}
+if (recordUsage && (noDeps || missingOnly)) {
+  fail("--record-usage cannot be combined with --no-deps or --missing-only: a recorded delivery always carries its required and support dependencies.");
+}
+if (missingOnly && force) {
+  fail("--missing-only cannot be combined with --force: it never replaces an existing copy.");
 }
 let skills = discoverSkills(repoRoot, skillFilter);
 const targets = resolveTargets({ agent, projectRoot, scope });
@@ -70,18 +80,32 @@ if (recordUsage) {
   } catch (error) {
     fail(error.message);
   }
-} else {
+  console.log("");
+  console.log(dryRun ? "Dry-run targets:" : "Installed targets:");
   for (const target of targets) {
-    for (const skill of skills) installSkill(skill, target);
+    for (const skill of skills) {
+      console.log(`- ${target.agent}: ${skill.name} -> ${path.join(target.root, skill.name)}`);
+    }
   }
-}
-
-console.log("");
-console.log(dryRun ? "Dry-run targets:" : "Installed targets:");
-for (const target of targets) {
-  for (const skill of skills) {
-    console.log(`- ${target.agent}: ${skill.name} -> ${path.join(target.root, skill.name)}`);
+} else {
+  let plan;
+  try {
+    plan = planInstall(skills, targets);
+  } catch (error) {
+    fail(error.message);
   }
+  for (const entry of plan) {
+    if (entry.action === "install" || entry.action === "replace") installSkill(entry.skill, entry.target);
+  }
+  if (scope === "user" && !dryRun) {
+    const pointer = Buffer.from(JSON.stringify({
+      schemaVersion: 1,
+      repository: repoRoot,
+      installer: "scripts/install_agent_skills.mjs",
+    }, null, 2) + "\n");
+    for (const target of targets) writeChanged(path.join(target.root, SOURCE_POINTER_NAME), pointer);
+  }
+  printPlan(plan);
 }
 
 console.log("");
@@ -259,16 +283,40 @@ function readJson(file) {
   }
 }
 
-function resolveRecordedSkills(selected) {
+function resolveRecordedSkills() {
   const requested = skillFilter.split(",").map((name) => name.trim());
   if (requested.some((name) => !/^[a-z0-9][a-z0-9-]*$/.test(name))) {
     throw new Error("--record-usage needs non-empty, lowercase skill names (comma separated).");
   }
+  return resolveSkillClosure(requested, { withCompanions: false });
+}
+
+// required and support entries are followed all the way down. companion entries are
+// followed from the selected skills only, so naming one skill never pulls in the
+// whole pipeline, and a recorded delivery (withCompanions: false) never carries them.
+function resolveSkillClosure(selectedNames, { withCompanions }) {
   const catalog = new Map(discoverSkills(repoRoot, "all").map((skill) => [skill.name, skill]));
-  for (const name of requested) if (!catalog.has(name)) throw new Error(`Selected skill is missing: ${name}`);
+  for (const name of selectedNames) if (!catalog.has(name)) throw new Error(`Selected skill is missing: ${name}`);
   const registry = readJson(path.join(repoRoot, "scripts", "skill-dependencies.json"));
   if (registry.schemaVersion !== 1 || !registry.skills || typeof registry.skills !== "object" || Array.isArray(registry.skills)) {
     throw new Error("skill-dependencies.json must have schemaVersion: 1 and a skills object.");
+  }
+  const checked = new Map();
+  function dependenciesOf(name) {
+    if (checked.has(name)) return checked.get(name);
+    const dependencies = registry.skills[name] ?? [];
+    if (!Array.isArray(dependencies)) throw new Error(`Dependencies for ${name} must be an array.`);
+    const seen = new Set();
+    for (const dependency of dependencies) {
+      if (!dependency || typeof dependency.name !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(dependency.name) ||
+          !DEPENDENCY_ROLES.includes(dependency.role) ||
+          typeof dependency.reason !== "string" || !dependency.reason.trim() || seen.has(dependency.name)) {
+        throw new Error(`Malformed or duplicate dependency for ${name}.`);
+      }
+      seen.add(dependency.name);
+    }
+    checked.set(name, dependencies);
+    return dependencies;
   }
   const resolved = new Map();
   const visiting = [];
@@ -277,29 +325,95 @@ function resolveRecordedSkills(selected) {
     if (resolved.has(name)) return;
     const skill = catalog.get(name);
     if (!skill) throw new Error(`Required dependency is missing: ${name}`);
-    const dependencies = registry.skills[name] ?? [];
-    if (!Array.isArray(dependencies)) throw new Error(`Dependencies for ${name} must be an array.`);
     visiting.push(name);
-    const seen = new Set();
-    for (const dependency of dependencies) {
-      if (!dependency || typeof dependency.name !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(dependency.name) ||
-          !["required", "support"].includes(dependency.role) ||
-          typeof dependency.reason !== "string" || !dependency.reason.trim() || seen.has(dependency.name)) {
-        throw new Error(`Malformed or duplicate dependency for ${name}.`);
-      }
-      seen.add(dependency.name);
-      visit(dependency.name);
+    for (const dependency of dependenciesOf(name)) {
+      if (dependency.role !== "companion") visit(dependency.name);
     }
     visiting.pop();
-    resolved.set(name, { ...skill, declaredUsed: requested.includes(name), requiredBy: [] });
+    resolved.set(name, { ...skill, declaredUsed: selectedNames.includes(name), requiredBy: [] });
   }
-  for (const skill of selected) visit(skill.name);
+  for (const name of selectedNames) visit(name);
+  if (withCompanions) {
+    for (const name of selectedNames) {
+      for (const dependency of dependenciesOf(name)) {
+        if (dependency.role === "companion") visit(dependency.name);
+      }
+    }
+  }
   for (const skill of resolved.values()) {
-    for (const dependency of registry.skills[skill.name] ?? []) {
+    for (const dependency of dependenciesOf(skill.name)) {
+      if (dependency.role === "companion" && !(withCompanions && skill.declaredUsed)) continue;
       resolved.get(dependency.name).requiredBy.push({ skill: skill.name, role: dependency.role, reason: dependency.reason });
     }
   }
   return [...resolved.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+// Decide every copy before the first one, so a refusal leaves nothing half installed.
+function planInstall(selected, selectedTargets) {
+  const named = skillFilter === "all" ? [] : skillFilter.split(",").map((name) => name.trim()).filter(Boolean);
+  let members = selected.map((skill) => ({ ...skill, declaredUsed: true, requiredBy: [] }));
+  if (named.length && !noDeps) {
+    try {
+      members = resolveSkillClosure(selected.map((skill) => skill.name), { withCompanions: true });
+    } catch (error) {
+      throw new Error(`${error.message}\nNothing was installed. Use --no-deps to install only the selected skills.`);
+    }
+  }
+  const plan = [];
+  const conflicts = [];
+  for (const target of selectedTargets) {
+    for (const skill of members) {
+      const destination = path.resolve(target.root, skill.name);
+      if (destination === skill.root || destination.startsWith(`${skill.root}${path.sep}`)) {
+        throw new Error(`Refusing to install into the source skill directory: ${destination}`);
+      }
+      let action = "install";
+      if (fs.existsSync(destination)) {
+        if (missingOnly || !skill.declaredUsed) action = "keep";
+        else if (force) action = "replace";
+        else {
+          action = "conflict";
+          conflicts.push(destination);
+        }
+      }
+      plan.push({ skill, target, destination, action });
+    }
+  }
+  if (conflicts.length && !dryRun) {
+    throw new Error(conflicts.map((destination) => `${destination} already exists. Re-run with --force to replace it.`).join("\n"));
+  }
+  return plan;
+}
+
+function printPlan(plan) {
+  const line = (entry) => {
+    const neededBy = entry.skill.requiredBy
+      .map((item) => (item.role === "companion" ? `companion of ${item.skill}` : `${item.role} for ${item.skill}`))
+      .join(", ");
+    return `- ${entry.target.agent}: ${entry.skill.name} -> ${entry.destination}${!entry.skill.declaredUsed && neededBy ? ` (${neededBy})` : ""}`;
+  };
+  const copied = plan.filter((entry) => entry.action === "install" || entry.action === "replace");
+  const kept = plan.filter((entry) => entry.action === "keep");
+  const conflicts = plan.filter((entry) => entry.action === "conflict");
+  console.log("");
+  console.log(dryRun ? "Dry-run targets:" : "Installed targets:");
+  for (const entry of copied) console.log(line(entry));
+  if (!copied.length) console.log("- Nothing to install: every skill is already present.");
+  if (copied.some((entry) => !entry.skill.declaredUsed)) {
+    console.log("Skills followed by a reason were added from scripts/skill-dependencies.json. Use --no-deps to install only the named skills.");
+  }
+  if (kept.length) {
+    console.log("");
+    console.log("Already installed, left unchanged:");
+    for (const entry of kept) console.log(line(entry));
+    console.log("To replace one of these, name it with --skill and add --force.");
+  }
+  if (conflicts.length) {
+    console.log("");
+    console.log("Already exists; the real run stops before copying anything unless --force is added:");
+    for (const entry of conflicts) console.log(line(entry));
+  }
 }
 
 function statIfPresent(file) {
@@ -554,7 +668,13 @@ Options:
   --scope        user or project. Default: user
   --project-root required for project scope
   --skill        comma-separated skill names or all. Default: all
-  --force        replace existing installed copies
+                 Named skills bring along the skills registered for them in
+                 scripts/skill-dependencies.json (required, support, companion).
+                 One that is already installed is left unchanged.
+  --no-deps      install only the named skills
+  --missing-only install only what is not there yet; every existing copy is left
+                 unchanged, the named skills included
+  --force        replace existing copies of the named skills
   --dry-run      print destinations without copying
   --record-usage project-only: explicit selected skills are declared used; include
                  required/support dependencies and write repo usage/agent links

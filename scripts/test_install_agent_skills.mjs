@@ -169,16 +169,210 @@ test("recorded delivery omits interpreter caches and ignores their churn", (t) =
   assert.deepEqual(snapshot(ctx.target), before);
 });
 
-test("no flag retains selection-only install and existing-copy refusal", (t) => {
+function plainInstall(ctx, extra = [], options = {}) {
+  return spawnSync(process.execPath, [ctx.installer,
+    "--scope", "project", "--project-root", ctx.target, "--agent", "codex", ...extra,
+  ], { encoding: "utf8", ...options });
+}
+
+function installed(ctx, name) {
+  return fs.existsSync(path.join(ctx.target, ".agents", "skills", name, "SKILL.md"));
+}
+
+test("a plain install brings registered dependencies, writes no usage record and refuses an existing selected copy", (t) => {
   const ctx = fixture(t);
-  const args = [ctx.installer, "--scope", "project", "--project-root", ctx.target, "--agent", "codex", "--skill", native];
-  success(spawnSync(process.execPath, args, { encoding: "utf8" }));
-  assert.ok(fs.existsSync(path.join(ctx.target, ".agents", "skills", native, "SKILL.md")));
-  assert.equal(fs.existsSync(path.join(ctx.target, ".agents", "skills", frontend)), false);
+  const first = plainInstall(ctx, ["--skill", native]);
+  success(first);
+  assert.ok(installed(ctx, native));
+  assert.ok(installed(ctx, frontend));
+  assert.ok(installed(ctx, governance));
+  assert.equal(installed(ctx, "production-data-integration"), false);
+  assert.equal(installed(ctx, prototype), false);
+  assert.match(first.stdout, /frontend-product-implementation -> .*\(support for native-product-implementation\)/);
+  assert.match(first.stdout, /ds-governance -> .*required for native-product-implementation/);
+  assert.match(first.stdout, /--no-deps/);
   assert.equal(fs.existsSync(path.join(ctx.target, "docs", "SKILL_USAGE.json")), false);
+  assert.equal(fs.existsSync(path.join(ctx.target, ".agents", "skills", ".cm-skills-source.json")), false);
   const before = snapshot(ctx.target);
-  assert.notEqual(spawnSync(process.execPath, args, { encoding: "utf8" }).status, 0);
+  const second = plainInstall(ctx, ["--skill", native]);
+  assert.notEqual(second.status, 0);
+  assert.match(second.stderr, /already exists/);
   assert.deepEqual(snapshot(ctx.target), before);
+});
+
+test("--no-deps installs only the named skill and does not read the registry", (t) => {
+  const ctx = fixture(t);
+  fs.rmSync(path.join(ctx.source, "scripts", "skill-dependencies.json"));
+  success(plainInstall(ctx, ["--skill", native, "--no-deps"]));
+  assert.ok(installed(ctx, native));
+  assert.equal(installed(ctx, frontend), false);
+  assert.equal(installed(ctx, governance), false);
+});
+
+test("--skill all installs every skill without reading the registry", (t) => {
+  const ctx = fixture(t);
+  fs.rmSync(path.join(ctx.source, "scripts", "skill-dependencies.json"));
+  success(plainInstall(ctx));
+  for (const name of [native, frontend, governance, prototype, "production-data-integration"]) assert.ok(installed(ctx, name));
+});
+
+test("an existing selected copy is refused before any dependency is copied; dry-run reports it and writes nothing", (t) => {
+  const ctx = fixture(t);
+  write(path.join(ctx.target, ".agents", "skills", native, "SKILL.md"), "local copy\n");
+  const before = snapshot(ctx.target);
+  const refused = plainInstall(ctx, ["--skill", native]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /native-product-implementation already exists/);
+  assert.deepEqual(snapshot(ctx.target), before);
+  const preview = plainInstall(ctx, ["--skill", native, "--dry-run"]);
+  success(preview);
+  assert.match(preview.stdout, /Already exists; the real run stops/);
+  assert.match(preview.stdout, /ds-governance/);
+  assert.deepEqual(snapshot(ctx.target), before);
+});
+
+test("--force replaces only the named skill; an existing dependency keeps its content and a missing one is added", (t) => {
+  const ctx = fixture(t);
+  const keptFile = path.join(ctx.target, ".agents", "skills", governance, "SKILL.md");
+  write(keptFile, "locally edited governance\n");
+  write(path.join(ctx.target, ".agents", "skills", native, "SKILL.md"), "old native\n");
+  const result = plainInstall(ctx, ["--skill", native, "--force"]);
+  success(result);
+  assert.equal(fs.readFileSync(keptFile, "utf8"), "locally edited governance\n");
+  assert.equal(fs.readFileSync(path.join(ctx.target, ".agents", "skills", native, "SKILL.md"), "utf8"),
+    fs.readFileSync(path.join(ctx.source, native, "SKILL.md"), "utf8"));
+  assert.ok(installed(ctx, frontend));
+  assert.match(result.stdout, /Already installed, left unchanged:\n- codex: ds-governance/);
+  assert.match(result.stdout, /name it with --skill and add --force/);
+});
+
+test("registry errors stop a plain install before any copy and name --no-deps", async (t) => {
+  const cases = {
+    missing: [(registry) => { registry.skills[native][0].name = "missing-skill"; }, /Required dependency is missing: missing-skill/],
+    cycle: [(registry) => { registry.skills[governance] = [{ name: native, role: "support", reason: "cycle" }]; }, /Skill dependency cycle/],
+    role: [(registry) => { registry.skills[native][0].role = "next-stage"; }, /Malformed or duplicate dependency/],
+  };
+  for (const [label, [mutate, message]] of Object.entries(cases)) {
+    await t.test(label, (t) => {
+      const ctx = fixture(t);
+      replaceRegistry(ctx, mutate);
+      const result = plainInstall(ctx, ["--skill", native]);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, message);
+      assert.match(result.stderr, /--no-deps/);
+      assert.equal(snapshot(ctx.target), null);
+    });
+  }
+});
+
+function chainCompanions(ctx) {
+  replaceRegistry(ctx, (registry) => {
+    registry.skills[prototype] = [{ name: frontend, role: "companion", reason: "Receives the handoff documents." }];
+    registry.skills[frontend].push({ name: "production-data-integration", role: "companion", reason: "Receives the adapter seams." });
+  });
+}
+
+test("a companion comes along with the named skill only; its own companion does not, its required dependency does", (t) => {
+  const ctx = fixture(t);
+  chainCompanions(ctx);
+  const result = plainInstall(ctx, ["--skill", prototype]);
+  success(result);
+  assert.ok(installed(ctx, prototype));
+  assert.ok(installed(ctx, frontend));
+  assert.ok(installed(ctx, governance));
+  assert.equal(installed(ctx, "production-data-integration"), false);
+  assert.equal(installed(ctx, native), false);
+  assert.match(result.stdout, /frontend-product-implementation -> .*\(companion of storybook-product-prototype\)/);
+});
+
+test("a recorded delivery leaves companions out of the files and the usage record", (t) => {
+  const alone = fixture(t);
+  chainCompanions(alone);
+  success(spawnSync(process.execPath, [alone.installer, "--scope", "project", "--project-root", alone.target,
+    "--agent", "codex", "--skill", prototype, "--record-usage"], { encoding: "utf8" }));
+  assert.deepEqual(usage(alone).skills.map((entry) => entry.name), [prototype]);
+  assert.equal(installed(alone, frontend), false);
+  const ctx = fixture(t);
+  chainCompanions(ctx);
+  success(spawnSync(process.execPath, [ctx.installer, "--scope", "project", "--project-root", ctx.target,
+    "--agent", "codex", "--skill", `${prototype},${frontend}`, "--record-usage"], { encoding: "utf8" }));
+  assert.deepEqual(usage(ctx).skills.map((entry) => entry.name), [governance, frontend, prototype]);
+  assert.equal(installed(ctx, "production-data-integration"), false);
+  const record = fs.readFileSync(path.join(ctx.target, "docs", "SKILL_USAGE.json"), "utf8");
+  assert.equal(record.includes("companion"), false);
+  assert.equal(record.includes("production-data-integration"), false);
+  assert.deepEqual(usage(ctx).skills.find((entry) => entry.name === frontend).requiredBy, []);
+});
+
+test("--no-deps and --missing-only cannot join a recorded delivery, and --missing-only cannot join --force", async (t) => {
+  for (const extra of [["--no-deps"], ["--missing-only"]]) {
+    await t.test(`record-usage ${extra[0]}`, (t) => {
+      const ctx = fixture(t);
+      const result = install(ctx, extra);
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /cannot be combined/);
+      assert.equal(snapshot(ctx.target), null);
+    });
+  }
+  await t.test("missing-only with force", (t) => {
+    const ctx = fixture(t);
+    const result = plainInstall(ctx, ["--skill", native, "--missing-only", "--force"]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /cannot be combined with --force/);
+    assert.equal(snapshot(ctx.target), null);
+  });
+});
+
+test("--missing-only adds what is absent and neither replaces nor refuses an existing copy", (t) => {
+  const ctx = fixture(t);
+  const existing = path.join(ctx.target, ".agents", "skills", native, "SKILL.md");
+  write(existing, "installed earlier\n");
+  const first = plainInstall(ctx, ["--skill", native, "--missing-only"]);
+  success(first);
+  assert.equal(fs.readFileSync(existing, "utf8"), "installed earlier\n");
+  assert.ok(installed(ctx, frontend));
+  assert.ok(installed(ctx, governance));
+  assert.match(first.stdout, /Already installed, left unchanged:\n- codex: native-product-implementation/);
+  const before = snapshot(ctx.target);
+  const second = plainInstall(ctx, ["--skill", native, "--missing-only"]);
+  success(second);
+  assert.match(second.stdout, /Nothing to install/);
+  assert.deepEqual(snapshot(ctx.target), before);
+});
+
+test("a user-scope install records the source checkout beside the skills; project scope and dry-run do not", (t) => {
+  const ctx = fixture(t);
+  const home = path.join(ctx.root, "home");
+  const run = (extra) => spawnSync(process.execPath, [ctx.installer, "--scope", "user", "--agent", "claude", "--skill", native, ...extra],
+    { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+  success(run(["--dry-run"]));
+  assert.equal(snapshot(home), null);
+  success(run([]));
+  const skillsRoot = path.join(home, ".claude", "skills");
+  const pointerFile = path.join(skillsRoot, ".cm-skills-source.json");
+  const pointer = JSON.parse(fs.readFileSync(pointerFile, "utf8"));
+  assert.deepEqual(pointer, { schemaVersion: 1, repository: fs.realpathSync(ctx.source), installer: "scripts/install_agent_skills.mjs" });
+  assert.ok(fs.existsSync(path.join(pointer.repository, pointer.installer)));
+  for (const name of [native, frontend, governance]) {
+    assert.deepEqual(snapshot(path.join(skillsRoot, name)), snapshot(path.join(ctx.source, name)));
+  }
+  const stamp = fs.statSync(pointerFile).mtimeMs;
+  success(run(["--missing-only"]));
+  assert.equal(fs.statSync(pointerFile).mtimeMs, stamp);
+  success(plainInstall(ctx, ["--skill", native]));
+  assert.equal(fs.existsSync(path.join(ctx.target, ".agents", "skills", ".cm-skills-source.json")), false);
+});
+
+test("every skill named in the repository registry has a folder, and its roles are known", () => {
+  const repository = path.resolve(scriptsRoot, "..");
+  const registry = JSON.parse(fs.readFileSync(path.join(scriptsRoot, "skill-dependencies.json"), "utf8"));
+  for (const [owner, dependencies] of Object.entries(registry.skills)) {
+    assert.ok(fs.existsSync(path.join(repository, owner, "SKILL.md")), `${owner} has no skill folder`);
+    for (const dependency of dependencies) {
+      assert.ok(fs.existsSync(path.join(repository, dependency.name, "SKILL.md")), `${dependency.name} (for ${owner}) has no skill folder`);
+      assert.ok(["required", "support", "companion"].includes(dependency.role), `${owner} -> ${dependency.name} has role ${dependency.role}`);
+    }
+  }
 });
 
 test("all destination conflicts are found before the first copy", (t) => {

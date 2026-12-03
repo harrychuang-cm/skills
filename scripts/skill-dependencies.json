@@ -61,6 +61,11 @@
         "name": "ds-governance",
         "role": "support",
         "reason": "Token and shared-component discovery and approval gates, including the Token Gate for a Material Design 3 starter token set; uiux-director reads the target's tokens directly and asks the PM when the skill is absent."
+      },
+      {
+        "name": "storybook-product-prototype",
+        "role": "companion",
+        "reason": "Receives the product-design/ documents when the team prototypes in Storybook. A normal install brings it along so the hand-off needs no extra step; its presence starts no prototype, and a recorded delivery leaves it out unless it is selected."
       }
     ]
   }

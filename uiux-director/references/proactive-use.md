@@ -1,0 +1,111 @@
+# Proactive Use
+
+A PM says 「幫我加一個頁面」, not 「用設計總監」. This reference says when the skill acts without being named, what it asks the first time, what it reminds about afterward, and how the block in the project's instruction files makes the next agent do the same. Nothing here blocks a request.
+
+## What Counts As UI Work
+
+Named or not, the skill applies when a request makes or changes something users see.
+
+| Request | Applies | How |
+| --- | --- | --- |
+| Add or change a screen, page, dialog, flow, or state screen (empty, loading, error) | yes | `build` |
+| Add, remove, park, or move a feature, or change the navigation | yes | `feature-change` |
+| On-screen copy, spacing, size, color, or another small visible edit | yes | `build`: apply the direction and look at the rendered result; no change proposal, and no offer except the out-of-date notice (Offers, row 1) |
+| Backend, data model, API, scripts, tests, build, documentation, a refactor or speed-up with no visible change | no | Do not act: no mode announcement, offer, or advice |
+| Mixed, such as 「新增匯出功能，後端也要加 endpoint」 | the visible part only | The entry and the screen are the skill's; the endpoint is not |
+
+When it is unclear whether anything users see changes, look at the files the request touches and decide; do not ask the PM about it.
+
+## First Touch
+
+The first UI request in a project that has never set a direction gets one question, once per project.
+
+It applies when all of these hold:
+
+- the skill was reached without being named (its description matched, or the setup block below reads `not started`);
+- the target has no `product-design/PRODUCT_BRIEF.md`;
+- no answer is recorded: there is no block, or it reads `Status: not started` (`started`, `deferred`, and `off` are answers);
+- the request makes or changes a screen, or adds, removes, or moves a feature.
+
+A PM who names the skill, or asks for a direction or a review, does not get the question: resolve the mode as usual (SKILL.md › Modes).
+
+Ask before changing any UI file, in the conversation language, with the recommended answer first: the direction when the target has no screens yet, the review when it has. Ask nothing else in that reply; what the requested screen needs is asked after the answer.
+
+> 這個專案還沒有設計方向，動手之前先確認一件事：
+>
+> 1. 先健檢現有畫面（建議）：我先看一遍現在的畫面，告訴你使用者會卡在哪，再做這一頁。
+> 2. 先定設計方向：先確認給誰用、要長什麼樣，之後每個畫面都照同一套做。
+> 3. 這次先直接做：照專案現有的樣式做完，方向之後再說。
+> 4. 這個專案不用：之後不再問。
+
+| Answer | What happens | Recorded as |
+| --- | --- | --- |
+| Set the direction first | `discover`; the requested screen is made in `build` once the direction is chosen | `Status: started <YYYY-MM-DD>` at once; the full block replaces it when the documents exist (Writing The Block) |
+| Review the existing screens first | `review` | The same |
+| Do this request now | The request is done (Without A Direction) | `Status: deferred <YYYY-MM-DD>` |
+| Not in this project | The skill stops acting and the request is done the ordinary way | `Status: off <YYYY-MM-DD>` |
+| No choice: the PM goes on with the request | Treated as "do this request now" | `Status: deferred <YYYY-MM-DD>` |
+
+- **Recording.** Write the status into the block in each existing `AGENTS.md` and `CLAUDE.md`, adding the setup block to a file that has none. When neither file exists, create no file and ask nothing more: say in one sentence that the answer will not be remembered in another session.
+- **`started`.** A review or a direction was chosen. In that session, carry on with `review` or `discover`. In a later session where `product-design/` still does not exist, for example because the first one ended during the interview, never ask again: do the request (Without A Direction) and offer once per session, in one sentence, to continue.
+- **`deferred`.** Never ask again. End at most one reply per session with one sentence: no design direction is recorded yet, and 「定設計方向」 starts one.
+- **`off`.** Do not act and do not mention the skill unless the PM names it.
+- **The host cannot ask** (a non-interactive run): do the request, say in one sentence that no design direction is recorded, and leave the status as it is.
+
+### Without A Direction
+
+A deferred request is still done with care and without ceremony. Follow the target's existing tokens and components, use real content, apply `anti-ai-style` in prevent mode or the baseline rules ([visual-craft.md](visual-craft.md) › Baseline Rules), add the `build` guardrail advice when it applies, and look at the rendered result (visual-craft.md › Look At The Result; V12 and V13 do not apply). For a feature, say where its entry goes and how many steps it takes to reach, against the default thresholds ([experience-review.md](experience-review.md) › Depth Thresholds). Write no `product-design/` document and do not start `discover`.
+
+## Enabling The Skill For A Project
+
+「在這個專案啟用 uiux-director」 (啟用, enable, set up) is a setup action, not a mode: name no mode and ask no interview question. It lets a lead switch the skill on for the whole team before anyone has run an interview.
+
+1. When `product-design/` documents exist, write the full block (Writing The Block) and stop.
+2. Otherwise write the setup block into each existing `AGENTS.md` and `CLAUDE.md`. When neither exists, ask which to create: `AGENTS.md` is read by Codex and Cursor, `CLAUDE.md` by Claude Code, or both.
+3. Create no `product-design/` folder.
+4. Say what happens next: once the file is committed, each teammate's agent asks the first-touch question at the first UI request, and the answer is recorded on the `Status:` line.
+
+To switch it off before a direction exists, set `Status: off <YYYY-MM-DD>`. In a project that already has documents, remove the block when the PM asks and append the reason to `DECISION_LOG.md`.
+
+## The Block In The Instruction Files
+
+The documents and the status are only useful if the next agent reads them. Each instruction file holds one block, always between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->`, in one of two forms:
+
+| Form | Source | Used when |
+| --- | --- | --- |
+| Setup block | [assets/agent-pointer.setup.snippet.md](../assets/agent-pointer.setup.snippet.md) | There is no `product-design/` yet: after enabling, or after any first-touch answer |
+| Full block | [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) | `product-design/` exists |
+
+Both are written so an agent that has not loaded this skill can follow them from the block alone.
+
+### Writing The Block
+
+Do this after creating `product-design/` for the first time, when the documents exist and a root instruction file has no full block, when enabling, and when recording a status:
+
+1. Look for `AGENTS.md` and `CLAUDE.md` at the target project root.
+2. In each file that exists: when it already contains the two markers, replace everything between and including them with the snippet; otherwise append the snippet after one blank line. Never change text outside the markers.
+3. When neither file exists and the full block or an enabling is due, ask which to create and write nothing until the user answers. A first-touch answer creates no file by itself (Recording above); `discover` and `review` ask which file to create when they write the full block.
+4. Writing the setup block again keeps the status already recorded, unless this action is the one changing it. The full block has no `Status:` line and replaces a setup block.
+5. Running this again leaves exactly one block per file.
+6. At the Pointer step of `discover`, when the project uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, ask about the spec rules now ([spec-changes.md](spec-changes.md) › Adding The Rules).
+
+## Offers
+
+With `product-design/` documents in place, the skill also speaks up at the moments below. An offer is one sentence after the requested result. It never comes before the work and never blocks it.
+
+| Order | Moment | Condition | Offer |
+| --- | --- | --- | --- |
+| 1 | Documents out of date | Ten or more commits outside `product-design/` since it last changed | `review` to catch up; this notice keeps the place and wording SKILL.md › Product Design Documents gives it |
+| 2 | Release, demo, or handoff | The PM mentions one (上線, 發版, 送審, demo, 交接) | `designer-check` when the team has a designer and Designer check is `waiting`; otherwise `review`, unless a report in `product-design/reviews/` is dated within the previous seven days |
+| 3 | Designer check waiting | Three or more screens in `EXPERIENCE_MAP.md` while Designer check is `waiting` | `designer-check` |
+| 4 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
+
+- **One per reply.** When several are due, make the first one in the table and leave the others for later replies.
+- **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`.
+- **Once per session** for each row.
+- **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
+- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 4.
+
+Five screens and seven days are defaults with no measurement behind them. Change them here, in one place, when use shows they are wrong.
+
+Two things are not offers and always happen: before adding a feature, state its tier, entry location, and steps ([feature-change.md](feature-change.md)); after making or changing a screen, look at the rendered result (visual-craft.md › Look At The Result).

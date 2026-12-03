@@ -34,7 +34,7 @@ A core task reachable only through an overflow menu, a settings page, or a hover
 
 ## Feature Registry
 
-Status is `active`, `parked` (kept for later, entry points hidden), or `removed`. A removed feature keeps its row.
+Status is `active`, `planned` (agreed and waiting in a change proposal, not built yet; Notes holds `change: <change name>`), `parked` (kept for later, entry points hidden), or `removed`. A removed feature keeps its row.
 
 | Feature | Tier | Status | Entry location | Depth | Added | Last change | Notes | Confirmation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |

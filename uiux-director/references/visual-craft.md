@@ -82,12 +82,12 @@ Decide the composition before the styling. The same content can be arranged seve
 
 ### Type Contrast And Chinese Typography
 
-- **Skip steps.** Adjacent roles that differ by 2px read as a mistake. Where a number leads, make it at least twice the body size; on reading screens, headings at least 1.25 times the body.
+- **Skip steps.** A heading and the text it introduces need a clear step: at least 1.25 times the body, or a change of weight. A 2px difference between those two reads as a mistake. Body text and its label or caption can sit one ladder step apart (14 and 12). The one figure that leads a screen or a region is at least twice the body size. That is one figure, not one in every row: in a table or a dense list, the leading column gets weight and position, not a larger size.
 - **Few sizes.** At most four text sizes and two weights on one screen. Use weight and color for emphasis before adding a size.
-- **Chinese body text** reads at a line height of 1.6–1.8 (Latin text sits at 1.4–1.5), in lines of at most about 40 full-width characters. Keep body text at 14px or larger and nothing under 12px.
+- **Chinese running text** (sentences and paragraphs) reads at a line height of 1.6–1.8 (Latin text sits at 1.4–1.5), in lines of at most about 40 full-width characters. Single-line rows and labels can go down to 1.5. Keep body text at 14px or larger and nothing under 12px.
 - **No italic for Chinese.** There is no true italic; emphasize with weight or color. Avoid weights above 600 under 14px, where strokes fill in.
 - **Mixed Chinese and Latin.** Put the Latin face first in the font stack so figures and Latin words use it. Use full-width punctuation with Chinese text, keep punctuation off the start of a line (`line-break: strict`), and stop a heading from ending in a single orphaned character (`text-wrap: balance`).
-- **Figures.** Use tabular numerals (`font-variant-numeric: tabular-nums`) in tables and for any number that changes. Set the unit smaller than the figure, around 60% of its size.
+- **Figures.** Use tabular numerals (`font-variant-numeric: tabular-nums`) in tables and for any number that changes. Beside a lead figure, set the unit smaller, around 60% of the figure's size and never under 12px. Beside a body-size figure, keep the unit the same size in the variant color. A unit does not count as one of the four text sizes.
 - **The typeface is a voice.** A 明體 or serif headline is a legitimate choice for a calm or editorial product when the brand evidence or the audience supports it. Name the installed local face the demo falls back to.
 
 Record the type character in the direction: the size relation between the lead text and the body text on the core-task screen, with its reason ([md3-token-method.md](md3-token-method.md) › Type).
@@ -148,7 +148,7 @@ Run each check on a rendered screen, not on source code. Each gives **pass**, **
 | --- | --- | --- |
 | V1 | One lead | Squinting, or at 25% zoom, one element is seen first on the core-task screen, and it is the answer or action that task needs (the Hierarchy decision). |
 | V2 | Type contrast | The lead text and the body text have the size relation recorded as the type character; the screen uses at most four text sizes and two weights. |
-| V3 | Chinese typography | Chinese body text has a line height of at least 1.5 and lines of at most about 40 full-width characters; no Chinese text is italic; changing figures and table figures are tabular; no text is under 12px. |
+| V3 | Chinese typography | Chinese text has a line height of at least 1.5, and at least 1.6 where it runs to two or more lines; lines hold at most about 40 full-width characters; no Chinese text is italic; changing figures and table figures are tabular; no text is under 12px. |
 | V4 | Spacing rhythm | Three distances can be told apart at a glance (inside a group, between groups, between sections); a heading sits closer to what it introduces than to what precedes it. |
 | V5 | Alignment | In each column, text and controls share at most three left edges; a column of numbers is right-aligned with equal decimals; a label and its value share a baseline. |
 | V6 | Proportion | Region sizes follow importance: the lead region is visibly larger than its neighbors, and equal tiles hold only items of equal importance. |
@@ -175,7 +175,7 @@ An agent that never looks at the screen ships work that is tidy in the source an
 
 The self-check never blocks the requested change.
 
-In `discover`, before showing the comparison page to the PM, render it wide and narrow, and once more with `#no-color` at the end of the address, which shows the candidates in greyscale. Each candidate must be recognizable without its header and without color. When two cannot be told apart, change a composition, not a hue.
+In `discover`, before showing the comparison page to the PM, render it wide and narrow, and once more with `#no-color` at the end of the address, which shows the candidates in greyscale. Each candidate must be recognizable without its header and without color. When two cannot be told apart, change a composition, not a hue. The greyscale view tests structure, not color: action and meaning colors that share a tone turn the same grey there, and that is expected. For a product used on a desktop browser, lay out and scale the wide demos as [design-direction.md](design-direction.md) › Build the demo says.
 
 ## Craft Checks In Review
 

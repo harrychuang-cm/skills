@@ -19,6 +19,7 @@ Written by uiux-director into the target project's product-design/ folder.
 | Design concept | <one sentence: what the look expresses and what the screen puts first, for whom; see Concept And Signature> |
 | Chosen from | <candidate name(s) on product-design/direction-comparison.html, or "mixed: density of A, color of B"> |
 | Confirmed | <YYYY-MM-DD, by whom> |
+| Themes | <light only \| light and dark \| dark only; who or what calls for it> |
 | Designer check | <waiting \| partly YYYY-MM-DD \| YYYY-MM-DD, by whom \| none: the team has no designer> |
 
 ## Concept And Signature

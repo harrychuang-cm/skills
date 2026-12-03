@@ -7,14 +7,16 @@ The PM can add, remove, park, or move features at any time. This keeps every cha
 Before implementing, answer four questions in plain words:
 
 1. **Tier.** Is it core, secondary, or occasional? Ask when it is not clear. A product has at most three core tasks: adding a fourth means asking which one moves to secondary.
-2. **Entry location.** Where does its entry control go: which screen, which region?
+2. **Entry location.** Where does its entry control go: which screen, which region? When the PM names none, propose one with its reason; this is a recommendation the PM can change, not a question to wait on.
 3. **Depth.** What is its counted path from the entry screen, and is that within its tier's threshold?
 4. **Impact.** Does the addition
    - push an existing core task beyond its threshold (an extra level, a tab moved into an overflow menu)?
    - take the top-level navigation beyond its item limit (five on mobile unless overridden)?
    - push the core task's entry out of the entry screen's first viewport or out of the lead position?
 
-When all answers are within limits, implement it under the `build` rules, add a Feature Registry row (`active`, the date added), and append a `DECISION_LOG.md` entry.
+State the scope you assumed when the request implies more than it says (viewing other people's posts implies someone writes them): one sentence, not a decision made for the PM.
+
+When all answers are within limits, implement it under the `build` rules, add a Feature Registry row (`active`, the date added), and append a `DECISION_LOG.md` entry. A new top-level item that stays within the limit updates the Navigation Model's item list as part of the change the PM asked for: say that the list changes and whether the limit is now reached, without a separate question. In a project that manages features through change proposals, ask first whether this one goes through a proposal (With A Spec Folder below).
 
 When any limit is crossed, stop before changing navigation. Present the trade-off as two or three options, each with its consequence for depth and navigation, and wait for the PM's choice.
 
@@ -43,3 +45,12 @@ Parking hides a feature without deleting it: remove or hide its entry points, ke
 ## Moving A Feature
 
 Treat a move as a removal from the old location and an addition at the new one: answer the four questions for the new location, check the old location for dead ends, recount, and record one log entry for the move.
+
+## With A Spec Folder
+
+Only for a project that manages features through change proposals, which means its spec folder has a `config.yaml` ([spec-changes.md](spec-changes.md) › Does The Project Use Spec Changes). Any other project skips this section.
+
+1. **Impact first.** Answer the four questions, and let the PM choose when a limit is crossed, exactly as above. The proposal needs those answers.
+2. **Ask how to carry it out**: through a change proposal (recommended), or now. Skip the question when the PM already answered in this session or the project's instruction file requires a proposal for features. A copy, spacing, or styling edit is never routed to a proposal.
+3. **Through a proposal.** Write the hand-off brief and pass it to the project's proposal step; change no UI source file in this request; add the feature to the Feature Registry as `planned` with the note `change: <change name>`; append a `DECISION_LOG.md` entry naming the change (spec-changes.md › Hand-Off From Feature Change).
+4. **When the change is finished**, do its three closing tasks: update `EXPERIENCE_MAP.md` (`planned` becomes `active` or `removed`), recount the steps and look at the rendered screens, and log the change by name (spec-changes.md › Closing A Change).
