@@ -346,7 +346,7 @@ node scripts/install_agent_skills.mjs --agent all --scope user --skill uiux-dire
 node scripts/install_agent_skills.mjs --agent all --scope user --skill uiux-director
 ```
 
-This also installs `anti-ai-style`, `ds-governance` and `storybook-product-prototype`; copies that are already installed are left unchanged. A `uiux-director` that was installed alone earlier checks for them once per session: when it finds this checkout it runs the installer with `--missing-only` and says so in one sentence, otherwise it gives the command and continues with its baseline rules (`uiux-director/references/companion-skills.md`). `figma-m3-variables` is not maintained here and is never installed by this repository.
+This also installs `anti-ai-style`, `ds-governance` and `storybook-product-prototype`; copies that are already installed are left unchanged. A copy of `uiux-director` installed from this version on (for example with `--no-deps`) checks for them once per session: when it finds this checkout it runs the installer with `--missing-only` and says so in one sentence, otherwise it gives the command and continues with its baseline rules (`uiux-director/references/companion-skills.md`). A copy installed before this version has no such check: run the command above once with `--missing-only` to add what is missing, or with `--force` to update `uiux-director` as well. `figma-m3-variables` is not maintained here and is never installed by this repository.
 
 Guide for PMs: [`uiux-director/README.md`](uiux-director/README.md) (zh-TW).
 
@@ -440,6 +440,7 @@ Naming skills with `--skill` also installs what they need: the `required` and `s
 - When a named skill already exists and `--force` is absent, the installer stops before copying anything.
 - `--no-deps` installs only the named skills.
 - `--missing-only` installs what is not there yet and leaves every existing copy unchanged, the named skills included. It completes an older installation: `--skill uiux-director --missing-only`.
+- Links are handled as they stand. A link at a destination counts as an existing copy even when its target is gone, and `--force` replaces the link, not what it points to. When two agents' skills folders are one folder (one linked to the other), each skill is handled there once. When a skills folder is a link into this checkout, replacing a skill there is refused, because it would remove the folder being copied from.
 - A user-scope install writes `.cm-skills-source.json` in the skills folder with the path of this checkout, so an installed skill can find the installer again. Nothing is added inside the skill folders, and project-scope installs do not write it.
 - `--skill all` installs everything and does not read the registry.
 
@@ -742,4 +743,4 @@ The generated report is a static HTML + CSS artifact, usually under `reports/des
 - Keep skills generic unless a project-specific assumption is explicitly required.
 - Prefer token-backed and component-first guidance for UI workflows.
 - Update this README when adding or renaming skills.
-- `ds-governance` is maintained in this repository and installed by `scripts/install_agent_skills.mjs`. When an agent does not recognize the name, point it at `<cm-skills checkout>/ds-governance/SKILL.md`. Previously installed `design-system-governance` copies are not updated or removed automatically; select the new name to use this repository's version.
+- `ds-governance` is maintained in this repository and installed by `scripts/install_agent_skills.mjs`. When an agent does not recognize the name, point it at `<cm-skills checkout>/ds-governance/SKILL.md`. Previously installed `design-system-governance` copies are not updated or removed automatically; select the new name to use this repository's version. Before removing an old `design-system-governance` folder, update the installed skills that still name it (`frontend-product-implementation`, `native-product-implementation`, `storybook-tools-install`) with `--force`; otherwise they ask for a skill that is no longer there.

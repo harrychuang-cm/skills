@@ -62,7 +62,7 @@ M3 system color roles, for reference:
 | body | 16 / 24 | 14 / 20 | 12 / 16 | Running text and data |
 | label | 14 / 20 | 12 / 16 | 11 / 16 | Buttons, tabs, chips, captions |
 
-- Adjust for the audience with a recorded reason. An off-scale step is named after the step below it with `-plus`, for example `body-large-plus` at 18 / 28 for older readers. Check line height with real Chinese copy before confirming it.
+- Adjust for the audience with a recorded reason. An off-scale step is named after the step below it with `-plus`, for example `body-large-plus` at 18 / 30 for older readers (a line height of 1.6 or more, because their text often wraps). Check line height with real Chinese copy before confirming it.
 - **The baseline sizes are a starting ladder, not the product's voice.** Kept unchanged, they make every product read like a Material sample. Record the **type character** in the Token Plan: the size relation between the lead text and the body text on the core-task screen (for example "the month's figure is three times the body size"), with its audience or task reason. Then set the sizes of the roles in use to produce it; the role names and the tiers do not change. Craft rules for contrast and Chinese text: [visual-craft.md](visual-craft.md) › Type Contrast And Chinese Typography.
 
 ## Shape
@@ -140,7 +140,7 @@ When `build` needs tokens and the target has none:
 
 ## Using Tokens In UI
 
-UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-level styling. It never references `--md-ref-*` and never writes literal colors, spacing, radii, or type values. Structural values (`0`, `100%`, layout fractions) do not need tokens.
+UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-level styling. It never references `--md-ref-*` and never writes literal colors, spacing, radii, or type values. Structural values (`0`, `100%`, layout fractions), font weights, sizes relative to a token (`em`, such as a unit at `0.6em` beside a lead figure), and `calc()` over tokens do not need tokens.
 
 ```css
 /* Good */

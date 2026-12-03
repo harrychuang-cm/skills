@@ -94,16 +94,20 @@ if (recordUsage) {
   } catch (error) {
     fail(error.message);
   }
-  for (const entry of plan) {
-    if (entry.action === "install" || entry.action === "replace") installSkill(entry.skill, entry.target);
-  }
-  if (scope === "user" && !dryRun) {
-    const pointer = Buffer.from(JSON.stringify({
-      schemaVersion: 1,
-      repository: repoRoot,
-      installer: "scripts/install_agent_skills.mjs",
-    }, null, 2) + "\n");
-    for (const target of targets) writeChanged(path.join(target.root, SOURCE_POINTER_NAME), pointer);
+  try {
+    for (const entry of plan) {
+      if (entry.action === "install" || entry.action === "replace") installSkill(entry.skill, entry.target, entry.action);
+    }
+    if (scope === "user" && !dryRun) {
+      const pointer = Buffer.from(JSON.stringify({
+        schemaVersion: 1,
+        repository: repoRoot,
+        installer: "scripts/install_agent_skills.mjs",
+      }, null, 2) + "\n");
+      for (const target of targets) writeChanged(path.join(target.root, SOURCE_POINTER_NAME), pointer);
+    }
+  } catch (error) {
+    fail(`${error.message}\nThe install stopped part-way. Fix this, then run the same command again.`);
   }
   printPlan(plan);
 }
@@ -225,24 +229,51 @@ function destinationRootFor(selectedAgent, selectedScope, selectedProjectRoot) {
   fail(`Cannot resolve destination for ${selectedAgent}.`);
 }
 
-function installSkill(skill, target) {
+function installSkill(skill, target, plannedAction = "") {
   const destination = path.resolve(target.root, skill.name);
-  if (destination === skill.root || destination.startsWith(`${skill.root}${path.sep}`)) {
+  if (isSourceDestination(skill, target)) {
     fail(`Refusing to install into the source skill directory: ${destination}`);
   }
 
   if (dryRun) return;
 
-  if (fs.existsSync(destination) && !force) {
+  // lstat, not existsSync: a link whose target is gone is still something at the destination.
+  const existing = statIfPresent(destination);
+  if (existing && plannedAction !== "replace" && !force) {
     fail(`${destination} already exists. Re-run with --force to replace it.`);
   }
 
-  if (fs.existsSync(destination)) {
+  if (existing) {
     fs.rmSync(destination, { force: true, recursive: true });
   }
 
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   copyDirectory(skill.root, destination);
+}
+
+// A skills folder can be a link into this checkout. Compare physical paths as well,
+// so that replacing a copy never removes the folder it is copied from.
+function isSourceDestination(skill, target) {
+  const source = fs.realpathSync(skill.root);
+  const candidates = [
+    path.resolve(target.root, skill.name),
+    path.join(physicalPath(path.resolve(target.root)), skill.name),
+  ];
+  return candidates.some((candidate) => [skill.root, source].some((root) =>
+    candidate === root || candidate.startsWith(`${root}${path.sep}`)));
+}
+
+// The real path of a file that may not exist yet: its nearest existing ancestor, resolved.
+function physicalPath(file) {
+  const rest = [];
+  let current = file;
+  while (!fs.existsSync(current)) {
+    const parent = path.dirname(current);
+    if (parent === current) return file;
+    rest.unshift(path.basename(current));
+    current = parent;
+  }
+  return path.join(fs.realpathSync(current), ...rest);
 }
 
 function copyDirectory(source, destination) {
@@ -362,20 +393,33 @@ function planInstall(selected, selectedTargets) {
   }
   const plan = [];
   const conflicts = [];
+  const claimed = new Map();
   for (const target of selectedTargets) {
+    const physicalRoot = physicalPath(path.resolve(target.root));
     for (const skill of members) {
       const destination = path.resolve(target.root, skill.name);
       if (destination === skill.root || destination.startsWith(`${skill.root}${path.sep}`)) {
         throw new Error(`Refusing to install into the source skill directory: ${destination}`);
       }
+      // Two agents can share one folder (one skills folder linked to the other): handle it once.
+      const physicalDestination = path.join(physicalRoot, skill.name);
+      if (claimed.has(physicalDestination)) {
+        plan.push({ skill, target, destination, action: "shared", sharedWith: claimed.get(physicalDestination) });
+        continue;
+      }
+      claimed.set(physicalDestination, target.agent);
       let action = "install";
-      if (fs.existsSync(destination)) {
+      // lstat, not existsSync: a link whose target is gone still occupies the destination.
+      if (statIfPresent(destination)) {
         if (missingOnly || !skill.declaredUsed) action = "keep";
         else if (force) action = "replace";
         else {
           action = "conflict";
           conflicts.push(destination);
         }
+      }
+      if ((action === "install" || action === "replace") && isSourceDestination(skill, target)) {
+        throw new Error(`Refusing to install into the source skill directory: ${destination} is this checkout's ${skill.name}/ folder. Nothing was changed.`);
       }
       plan.push({ skill, target, destination, action });
     }
@@ -391,15 +435,22 @@ function printPlan(plan) {
     const neededBy = entry.skill.requiredBy
       .map((item) => (item.role === "companion" ? `companion of ${item.skill}` : `${item.role} for ${item.skill}`))
       .join(", ");
-    return `- ${entry.target.agent}: ${entry.skill.name} -> ${entry.destination}${!entry.skill.declaredUsed && neededBy ? ` (${neededBy})` : ""}`;
+    const reason = !entry.skill.declaredUsed && neededBy ? ` (${neededBy})` : "";
+    const replaces = entry.action === "replace" ? " (replaces the existing copy)" : "";
+    return `- ${entry.target.agent}: ${entry.skill.name} -> ${entry.destination}${reason}${replaces}`;
   };
   const copied = plan.filter((entry) => entry.action === "install" || entry.action === "replace");
   const kept = plan.filter((entry) => entry.action === "keep");
   const conflicts = plan.filter((entry) => entry.action === "conflict");
+  const shared = plan.filter((entry) => entry.action === "shared");
   console.log("");
   console.log(dryRun ? "Dry-run targets:" : "Installed targets:");
   for (const entry of copied) console.log(line(entry));
-  if (!copied.length) console.log("- Nothing to install: every skill is already present.");
+  if (!copied.length) {
+    console.log(conflicts.length
+      ? "- Nothing would be copied: see the existing copies below."
+      : "- Nothing to install: every skill is already present.");
+  }
   if (copied.some((entry) => !entry.skill.declaredUsed)) {
     console.log("Skills followed by a reason were added from scripts/skill-dependencies.json. Use --no-deps to install only the named skills.");
   }
@@ -408,6 +459,11 @@ function printPlan(plan) {
     console.log("Already installed, left unchanged:");
     for (const entry of kept) console.log(line(entry));
     console.log("To replace one of these, name it with --skill and add --force.");
+  }
+  if (shared.length) {
+    console.log("");
+    console.log("Same folder as another agent, handled once:");
+    for (const entry of shared) console.log(`${line(entry)} (same folder as ${entry.sharedWith})`);
   }
   if (conflicts.length) {
     console.log("");

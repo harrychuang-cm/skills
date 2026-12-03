@@ -8,7 +8,7 @@ Define a portable skill for Claude Code, Codex, and Cursor that acts as a UI/UX 
 
 ### Requirement: Installable skill identity
 
-The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `name: uiux-director`, matching the folder name. Its description SHALL be written in English and SHALL include Traditional Chinese trigger phrases that product managers use, including 設計方向, UX 健檢, TA, 使用者會迷路, and 功能藏太深. The repository installer SHALL enumerate the skill without error.
+The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `name: uiux-director`, matching the folder name. Its description SHALL be written in English, SHALL state that the skill applies without being named whenever a request makes or changes product UI, SHALL include Traditional Chinese trigger phrases that product managers use, including 設計方向, UX 健檢, TA, 使用者會迷路, 功能藏太深, 做畫面, 加頁面, and 改 UI, and SHALL NOT exceed 1024 characters. The repository installer SHALL enumerate the skill without error.
 
 #### Scenario: Installer enumerates the skill
 
@@ -20,48 +20,63 @@ The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `n
 - **WHEN** `node scripts/install_agent_skills.mjs --agent claude --scope user --skill anti-ai-style --dry-run` runs from the repository root
 - **THEN** the command prints the planned destination for `anti-ai-style` instead of failing on the `uiux-director` folder
 
+#### Scenario: Description covers everyday UI requests within the length limit
+
+- **WHEN** the `description` value in the frontmatter of `uiux-director/SKILL.md` is read
+- **THEN** it contains 做畫面, 加頁面, and 改 UI, it says the skill is used without being named for requests that make or change product UI, and its length is at most 1024 characters
+
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
   - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
   - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
 tests:
-  - uiux-director/scripts/test_color_check.test.mjs
+  - scripts/test_install_agent_skills.mjs
 -->
 
 ---
 ### Requirement: Mode resolution
 
-The skill SHALL operate in exactly one of six modes per request: `discover`, `build`, `review`, `fix`, `feature-change`, and `designer-check`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply.
+The skill SHALL operate in exactly one of six modes per request: `discover`, `build`, `review`, `fix`, `feature-change`, and `designer-check`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply. A request that only enables the skill for a project SHALL be handled as a setup action that resolves no mode. When the skill was not named, the target has no `product-design/PRODUCT_BRIEF.md`, and the request makes or changes a screen or adds, removes, or moves a feature, the first-touch offer SHALL come before mode resolution; after a recorded first-touch answer of `deferred`, or of `started` in a later session, such a request SHALL be done under the `build` or `feature-change` rules that need no recorded direction, and SHALL NOT start `discover`.
 
 #### Scenario: Mode resolved from request and project state
 
@@ -81,42 +96,62 @@ The skill SHALL operate in exactly one of six modes per request: `discover`, `bu
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
+#### Scenario: Enabling the skill resolves no mode
+
+- **WHEN** a user says 「在這個專案啟用 uiux-director」 in a project without `product-design/`
+- **THEN** the skill writes the setup block, names no mode, and asks no interview question
+
+#### Scenario: Deferred project builds without discover
+
+- **WHEN** a product manager asks for a settings page without naming the skill in a project that has no brief and whose managed block reads `Status: deferred 2026-12-03`
+- **THEN** the page is made following the target's existing tokens and components and the baseline rules, no `product-design/` document is written, and `discover` does not start
+
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
   - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
   - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
 tests:
-  - uiux-director/scripts/test_color_check.test.mjs
+  - scripts/test_install_agent_skills.mjs
 -->
 
 ---
@@ -175,7 +210,7 @@ tests:
 ---
 ### Requirement: Agent instruction pointer
 
-After it first creates `product-design/`, or when the documents exist and an instruction file at the target project root has no block, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. The block SHALL also instruct agents, including when the skill is not invoked, to update `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry in the same change whenever they add, remove, or move a feature or change what a confirmed entry describes, and to ask and record a reason before changing an entry marked `confirmed (designer)`. Re-running SHALL replace the managed block rather than duplicate it, and SHALL NOT modify content outside the markers. When neither file exists, the skill SHALL ask the user which file to create before writing one.
+After it first creates `product-design/`, or when the documents exist and an instruction file at the target project root has no block, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. The block SHALL also instruct agents, including when the skill is not invoked, to update `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry in the same change whenever they add, remove, or move a feature or change what a confirmed entry describes, and to ask and record a reason before changing an entry marked `confirmed (designer)`. The block SHALL instruct agents to use the skill in the matching mode, without being asked, for any request that makes or changes something users see (`build` for a screen, `feature-change` for adding, removing, or moving a feature), to leave requests with nothing users see unaffected, to state a feature's tier, entry location, and steps before adding it, to look at a rendered screen after making or changing it, and, when the skill is not installed, to follow the block's own rules and say that the skill's checks were not run. Re-running SHALL replace the managed block rather than duplicate it, SHALL replace a setup block written earlier by project activation, and SHALL NOT modify content outside the markers. When neither file exists, the skill SHALL ask the user which file to create before writing one.
 
 #### Scenario: Pointer added idempotently
 
@@ -187,42 +222,62 @@ After it first creates `product-design/`, or when the documents exist and an ins
 - **WHEN** the target project root has neither `AGENTS.md` nor `CLAUDE.md`
 - **THEN** the skill asks the user which file to create and writes no instruction file before the answer
 
+#### Scenario: Block directs agents to act without being asked
+
+- **WHEN** the managed block is written to `CLAUDE.md` in a project that has `product-design/` documents
+- **THEN** the block states that a request adding or changing a screen uses `build` and a request adding, removing, or moving a feature uses `feature-change` without the user asking, and that requests with nothing users see are not affected
+
+#### Scenario: Setup block is replaced once documents exist
+
+- **WHEN** `discover` creates `product-design/` in a project whose `CLAUDE.md` holds a setup block with `Status: not started`
+- **THEN** `CLAUDE.md` contains exactly one uiux-director block, it is the block that points to the `product-design/` documents, and it has no `Status:` line
+
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
   - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
   - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
 tests:
-  - uiux-director/scripts/test_color_check.test.mjs
+  - scripts/test_install_agent_skills.mjs
 -->
 
 ---
@@ -346,12 +401,25 @@ tests:
 ---
 ### Requirement: Design direction comparison with references and demo
 
-Before a design direction is confirmed, the skill SHALL present two or three candidate directions in a self-contained HTML comparison page written to `product-design/direction-comparison.html`, built from the skill's `assets/direction-comparison.template.html`. Each candidate SHALL show: a one-line summary tied to the target audience, its density profile values, its key colors and main Material Design 3 system choices (color roles, typescale roles, shape scale, density scale), at least two real reference products each with a source URL, what to borrow and what not to borrow from each reference, and a demo of the same product screen rendered in that direction. The demo SHALL use the product manager's own screen when one exists, and otherwise a core-task screen drafted from the brief with realistic domain content. Reference cards SHALL link to sources and SHALL NOT embed copied third-party images unless the product manager supplied them. Each candidate's demo SHALL be styled only through that candidate's `--md-sys-*` values and the `--md-comp-*` slots that alias them, with no hex values and no `--md-ref-*` references in the demo markup or its styles, so the same demo markup renders every candidate. The page SHALL render without network access, SHALL lay the candidates side by side on wide screens and stacked on narrow screens, and SHALL itself avoid the generic AI-style patterns the skill forbids. The product manager's choice, including any mix of candidates, SHALL be recorded in `DESIGN_DIRECTION.md` and `DECISION_LOG.md`.
+Before a design direction is confirmed, the skill SHALL present two or three candidate directions in a self-contained HTML comparison page written to `product-design/direction-comparison.html`, built from the skill's `assets/direction-comparison.template.html`. Each candidate SHALL show: a name, a one-sentence design concept tied to the target audience and the core task, one or two signature elements, a label saying whether it is the steadier or the bolder option, its density profile values, its key colors and main Material Design 3 system choices (color roles, typescale roles, shape scale, density scale), at least two real reference products each with a source URL, what to borrow and what not to borrow from each reference, and a demo of the same product screen in that direction. Every demo SHALL show the same content and the same primary action, using the product manager's own screen when one exists and otherwise a core-task screen drafted from the brief with realistic domain content. A candidate's demo SHALL be allowed its own composition: which element leads, how the content is grouped, and how the key number or object is shown. At least one candidate SHALL differ from the others in composition, candidates SHALL NOT differ in hue alone, and the candidates SHALL remain distinguishable when the page is viewed without color. At least one candidate SHALL be labeled as the bolder option and at least one as the steadier option. Reference cards SHALL link to sources and SHALL NOT embed copied third-party images unless the product manager supplied them. Each candidate's demo SHALL be styled only through that candidate's `--md-sys-*` values and the `--md-comp-*` slots that alias them, with no hex values and no `--md-ref-*` references in the demo markup or its styles. The page SHALL render without network access, SHALL lay the candidates side by side on wide screens and stacked on narrow screens, and SHALL itself avoid the generic AI-style patterns the skill forbids. For a product whose primary device is a desktop browser, the candidates MAY be stacked at full demo width when the page opens with all demos side by side at reduced scale. The product manager's choice, including any mix of candidates, SHALL be recorded in `DESIGN_DIRECTION.md` and `DECISION_LOG.md`.
 
 #### Scenario: Product manager compares directions visually
 
 - **WHEN** `discover` reaches the design direction step for a stock-watchlist product with an existing watchlist screen
-- **THEN** `product-design/direction-comparison.html` shows two or three candidates, each rendering the same watchlist screen and listing at least two reference products with source links
+- **THEN** `product-design/direction-comparison.html` shows two or three candidates, each showing the same watchlist content and the same primary action, each with a design concept, its signature elements, a steadier or bolder label, and at least two reference products with source links
+
+#### Scenario: Candidates differ in more than color
+
+- **WHEN** three drafted candidates share one composition and differ only in key color
+- **THEN** the skill redrafts before showing the page so that at least one candidate has a different composition and the candidates can be told apart without color
+
+##### Example: three candidates for a holdings overview
+
+| Candidate | Label | Composition of the same content | Told apart without color by |
+| --- | --- | --- | --- |
+| A | steadier | Total value on top, then a list of holdings, one row each | Dense single-line rows |
+| B | steadier | Total value on top, then holdings grouped by account with a subtotal per group | Group headings and subtotals |
+| C | bolder | One large figure for this month's dividend leads; holdings follow as three large rows with the remainder behind "all holdings" | One dominant figure and three large rows |
 
 #### Scenario: Mixed choice is recorded
 
@@ -360,40 +428,50 @@ Before a design direction is confirmed, the skill SHALL present two or three can
 
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
   - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
 tests:
-  - uiux-director/scripts/test_color_check.test.mjs
+  - scripts/test_install_agent_skills.mjs
 -->
 
 ---
@@ -762,7 +840,7 @@ tests:
 ---
 ### Requirement: Delegation to companion skills with fallback
 
-The skill SHALL delegate generic AI-style judgment to `anti-ai-style`, token and shared-component decisions to `ds-governance`, and Storybook prototype and handoff documents to `storybook-product-prototype`, passing the `product-design/` documents as input. `scripts/skill-dependencies.json` SHALL list `anti-ai-style` and `ds-governance` as `support` dependencies of `uiux-director`. When a companion skill is unavailable, the skill SHALL use its own compact baseline rules and state that the baseline was used. For Figma Variables work the skill SHALL hand the Material Design 3 token plan to `figma-m3-variables` when that skill is available; because `figma-m3-variables` is not maintained in this repository, it SHALL NOT be listed in `scripts/skill-dependencies.json`. The skill SHALL NOT contain a hardcoded token or component list for any specific product.
+The skill SHALL delegate generic AI-style judgment to `anti-ai-style`, token and shared-component decisions to `ds-governance`, and Storybook prototype and handoff documents to `storybook-product-prototype`, passing the `product-design/` documents as input. `scripts/skill-dependencies.json` SHALL list `anti-ai-style` and `ds-governance` as `support` dependencies of `uiux-director` and `storybook-product-prototype` as its `companion`, so that installing `uiux-director` installs all three. When a companion skill is unavailable, the skill SHALL use its own compact baseline rules and state that the baseline was used. For Figma Variables work the skill SHALL hand the Material Design 3 token plan to `figma-m3-variables` when that skill is available; because `figma-m3-variables` is not maintained in this repository, it SHALL NOT be listed in `scripts/skill-dependencies.json` and SHALL NOT be installed by the skill, and when it is absent the skill SHALL say in one sentence that it is installed separately and give the designer the token plan. The skill SHALL NOT contain a hardcoded token or component list for any specific product.
 
 #### Scenario: Companion skill absent
 
@@ -774,42 +852,62 @@ The skill SHALL delegate generic AI-style judgment to `anti-ai-style`, token and
 - **WHEN** `node --test scripts/test_install_agent_skills.mjs` runs after the registry update
 - **THEN** all tests pass
 
+#### Scenario: Installing the skill brings its companions
+
+- **WHEN** `node scripts/install_agent_skills.mjs --agent claude --scope user --skill uiux-director` runs where none of the four skills is installed
+- **THEN** `uiux-director`, `anti-ai-style`, `ds-governance`, and `storybook-product-prototype` are installed in the same skills folder
+
+#### Scenario: Figma skill absent
+
+- **WHEN** Figma Variables work is requested where `figma-m3-variables` is not installed
+- **THEN** the skill says in one sentence that `figma-m3-variables` is installed separately, gives the designer the token plan, and runs no installer for it
+
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: install-skill-dependencies-by-default
+updated: 2026-12-03
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
   - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
   - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
   - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - docs/skills-usage.md
+  - uiux-director/assets/direction-comparison.template.html
   - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - scripts/install_agent_skills.mjs
+  - uiux-director/references/product-research.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/visual-craft.md
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/SKILL.md
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - README.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - uiux-director/README.md
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/changes.ts
   - anti-ai-style-explainer/README.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
 tests:
-  - uiux-director/scripts/test_color_check.test.mjs
+  - scripts/test_install_agent_skills.mjs
 -->
 
 ---
@@ -1371,4 +1469,1016 @@ code:
   - anti-ai-style-explainer/README.md
 tests:
   - uiux-director/scripts/test_color_check.test.mjs
+-->
+
+---
+### Requirement: Design concept and signature
+
+For every candidate direction and for the chosen direction, the skill SHALL state a design concept: one sentence that says what the product's look expresses and why that fits the target audience and the core task. It SHALL name one or two signature elements: recurring, recognizable treatments of the product's own content, such as how the key number is shown, how the main list reads, or the typographic voice, that appear on the core-task screen. A signature element SHALL come from the product's content, the brand evidence, or an audience reason, and SHALL NOT be decoration. The skill SHALL check each signature element with a removal test (removing it loses information or function, not only ornament) and each candidate with a swap test (with the product name and logo replaced by a competitor's, the screen is still recognizable as this direction). The chosen concept and signature elements SHALL be recorded in `DESIGN_DIRECTION.md` under `Concept And Signature`, each signature element with where it appears, where it never appears, its source or audience reason, and a Confirmation value, so that later sessions and `anti-ai-style` treat them as the recorded direction. In `build`, a core-task screen SHALL carry the recorded signature elements, or the skill SHALL say why one does not apply to that screen.
+
+#### Scenario: Chosen direction records its concept and signature
+
+- **WHEN** the product manager chooses a candidate on the comparison page
+- **THEN** `DESIGN_DIRECTION.md` holds the concept sentence and one or two signature elements, each with where it appears, where it never appears, a source or audience reason, and a Confirmation value
+
+##### Example: a holdings app for retired investors
+
+| Field | Recorded value |
+| --- | --- |
+| Design concept | A monthly statement you can read without glasses: one figure answers "how much did I receive this month", everything else waits below |
+| Signature element 1 | The month's dividend as the single largest figure on the overview, set in tabular numerals with the unit in small text |
+| Appears | Holdings overview and each holding's detail screen |
+| Never appears | Settings, forms, and lists of more than one figure per row |
+| Reason | Core task 1 is checking received dividends; the audience reads slowly and misreads small figures |
+
+#### Scenario: Decoration is not a signature
+
+- **WHEN** a drafted signature element is a background shape, a tilted label, or another ornament that carries no product content
+- **THEN** the skill replaces it with a treatment of the product's content or drops it, and does not record it as a signature element
+
+#### Scenario: Build carries the signature
+
+- **WHEN** `build` makes a new core-task screen for a product whose `DESIGN_DIRECTION.md` records a signature element
+- **THEN** the screen uses that signature element, or the reply says in one sentence why it does not apply to this screen
+
+
+<!-- @trace
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Feeling words translated into design moves
+
+When the product manager describes the desired look with a feeling word (for example calm, professional, warm, premium, or lively), the skill SHALL NOT reject the word and SHALL NOT accept it as a reason by itself. It SHALL ask at most one follow-up question about what the word has to make the user feel or do, or which reference shows it, then translate the word into concrete design moves across type, color, spacing, shape, and motion using `references/visual-craft.md`, and record the word, what it means for this audience, and the moves in `DESIGN_DIRECTION.md` under `Concept And Signature`. Each recorded move SHALL carry an audience, task, or evidence reason.
+
+#### Scenario: A feeling word becomes recorded moves
+
+- **WHEN** the product manager says the product for retired investors has to feel calm and reliable
+- **THEN** the skill asks one follow-up question, and records the word with its meaning for this audience and at least three concrete moves, each with a reason
+
+##### Example: calm and reliable for retired investors
+
+- **GIVEN** the brief's primary users are retired investors who check holdings weekly
+- **WHEN** the product manager says 「想要沉穩、可靠的感覺」 and answers the follow-up with 「看了不會緊張，數字不會看錯」
+- **THEN** `DESIGN_DIRECTION.md` records the word 沉穩、可靠, the meaning 「看了不緊張、數字不會看錯」, and moves such as a low-chroma palette with one action color, body text at a larger size with generous line height, tabular numerals for every figure, and no motion on price changes, each with its audience reason
+
+#### Scenario: The word alone does not justify a value
+
+- **WHEN** a recorded value's only reason is a feeling word such as "feels premium"
+- **THEN** the skill adds the audience, task, or evidence reason behind the move, or changes the value
+
+
+<!-- @trace
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Visual craft guidance and checklist
+
+The skill SHALL provide `references/visual-craft.md` with positive guidance for composition and proportion, type contrast and Chinese typography, spacing rhythm, alignment, shape and surface character, icons and imagery, data display, the voice of empty, error, and success states, and motion character. The file SHALL hold a numbered checklist of visual craft checks, each with a stable ID and a pass condition that can be judged from a rendered screen. Type sizes and shape steps taken from the Material Design 3 baseline SHALL be treated as a starting ladder: the direction SHALL record its type character (the size relation between the leading text and body text on the core-task screen) and its shape character, each with a reason. The file SHALL also hold the baseline rules the skill applies when `anti-ai-style` is unavailable.
+
+#### Scenario: Checklist results name a check and a verdict
+
+- **WHEN** an agent runs the visual craft checklist on a rendered core-task screen
+- **THEN** each check yields pass, fail, or not applicable with its ID, and each failure names the element that fails
+
+#### Scenario: Type and shape character are decided
+
+- **WHEN** a design direction is written to `DESIGN_DIRECTION.md`
+- **THEN** it records the type character and the shape character with a reason for each, and does not leave the Material Design 3 baseline sizes or corner steps as unexplained defaults
+
+
+<!-- @trace
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Visual self-check after rendering
+
+In `build` and `fix`, when the host can render the changed screen, the skill SHALL render it at the target viewport, look at the result, and run the visual craft checklist against the recorded direction, including whether the recorded signature elements appear on core-task screens. It SHALL correct failed checks that lie within the scope of the request in at most one refinement pass, SHALL NOT change what the product manager asked for, and SHALL report in one sentence what was checked and what was adjusted. A failed check whose fix lies outside the request SHALL be mentioned as advice and left unapplied. When the screen cannot be rendered, the skill SHALL say that the visual self-check was skipped and why. The self-check SHALL NOT block the requested change. Before showing the comparison page to the product manager, the skill SHALL look at the rendered page in the same way and confirm that the candidates can be told apart without color.
+
+#### Scenario: Rendered screen is checked and refined once
+
+- **WHEN** `build` produces a watchlist screen and the host can render it
+- **THEN** the skill renders the screen, runs the checklist, corrects the failed checks within the request in one pass, and reports in one sentence what it checked and adjusted
+
+#### Scenario: Screen cannot be rendered
+
+- **WHEN** `build` produces a screen in a project the host cannot run
+- **THEN** the reply says the visual self-check was skipped and gives the reason, and the requested change is still delivered
+
+#### Scenario: Failed check outside the request
+
+- **WHEN** a failed check comes from a shared component the request did not ask to change
+- **THEN** the skill leaves the component unchanged and mentions the check in its advice
+
+
+<!-- @trace
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Visual craft checks in review
+
+In `review` mode the skill SHALL run the visual craft checklist on the rendered core-task screens and report each failure as a finding whose basis names the check ID. A craft finding SHALL be ranked P1 when it hides the leading element or the core action of a core-task screen, and P2 otherwise. When the team has a designer and a craft finding has more than one defensible fix that shapes the product's look, it SHALL be marked as needing the designer's decision. When the screens cannot be rendered, the report SHALL say that the craft checks were not run and why.
+
+#### Scenario: Flat hierarchy is reported with its check ID
+
+- **WHEN** `review` renders a core-task screen on which every figure has the same size and weight
+- **THEN** the report contains a finding whose basis names the hierarchy check's ID, ranked P1, with the screen's screenshot
+
+#### Scenario: Craft checks without rendered screens
+
+- **WHEN** `review` runs on a project whose screens cannot be rendered
+- **THEN** the report's limits say the visual craft checks were not run and give the reason
+
+<!-- @trace
+source: add-uiux-director-visual-craft
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/product-research.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/design-direction.md
+  - uiux-director/references/visual-craft.md
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - docs/skills-usage.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/README.md
+  - anti-ai-style-explainer/src/theme.ts
+  - README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/package.json
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Proactive use on UI work
+
+The skill SHALL apply, without being named, to any request that makes or changes something users see: a screen, page, dialog, flow, navigation, a feature's entry, a state screen, or on-screen copy and styling. It SHALL NOT act on a request with nothing users see, including backend, data model, API, script, test, build, and documentation work, and for a mixed request it SHALL act on the visible part only. For a small visible edit such as copy or spacing it SHALL apply the recorded direction, SHALL NOT make an offer other than the out-of-date notice of the document freshness check, SHALL NOT ask the first-touch question, and SHALL NOT route the edit to a change proposal.
+
+#### Scenario: Everyday wording reaches the skill
+
+- **WHEN** a product manager says 「幫我加一個設定頁」 without naming the skill in a project with a confirmed direction
+- **THEN** the request is handled in `build` following the recorded direction
+
+#### Scenario: Work with nothing users see is left alone
+
+- **WHEN** a user asks to change the fields an API returns in a project whose instruction file holds the uiux-director block
+- **THEN** the request is done and the reply carries no mode announcement, offer, or director advice from the skill
+
+##### Example: which requests the skill acts on
+
+| Request | Skill acts | Notes |
+| --- | --- | --- |
+| 幫我加一個設定頁 | yes | `build` |
+| 把登入按鈕的文字改成「開始使用」 | yes | direction applied; no offer, no change proposal |
+| 幫我改 API 的回傳欄位 | no | nothing users see |
+| 新增匯出功能，後端也要加 endpoint | visible part only | `feature-change` for the entry and screen; the endpoint is not the skill's |
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: First-touch offer
+
+When the skill is reached without being named, the target has no `product-design/PRODUCT_BRIEF.md`, no first-touch answer is recorded, and the request makes or changes a screen or adds, removes, or moves a feature, the skill SHALL ask one question before changing any UI file, offering four answers: set the design direction first, review the existing screens first, do this request now, and do not use the skill in this project. The recommended answer SHALL be listed first: the direction when the target has no UI, the review when it has. The question SHALL be the only question in that reply. Choosing the direction SHALL start `discover` and choosing the review SHALL start `review`, and either SHALL be recorded at once as `started <YYYY-MM-DD>`; after a first-touch review is handed back, the skill SHALL make the screen that prompted the question without requiring a direction, unless the user asks to set the direction first; the other two answers SHALL be recorded as `deferred <YYYY-MM-DD>` or `off <YYYY-MM-DD>`; a reply that continues the request without choosing SHALL be treated as doing the request now. The record SHALL be the `Status:` line of the managed block in each existing `AGENTS.md` and `CLAUDE.md`; when neither file exists the skill SHALL create no file for it and SHALL say in one sentence that the answer is not remembered. After `started`, for a request made in a later session while `product-design/` still does not exist, it SHALL NOT ask again, SHALL do the request without starting `discover`, and SHALL offer at most once per session to continue. After `deferred` it SHALL NOT ask again and SHALL add at most one closing sentence per session saying that no design direction is recorded. After `off` it SHALL NOT act or mention itself unless the user names it. When the user names the skill, or asks for a direction or a review, the offer SHALL NOT appear. When the host cannot ask a question, the skill SHALL do the request, say in one sentence that no design direction is recorded, and leave the status unchanged.
+
+#### Scenario: A choice to set the direction survives an unfinished session
+
+- **WHEN** the product manager chooses to set the direction, the session ends during the interview, and a later session receives a request for a new page
+- **THEN** the block reads `Status: started` with the day of the choice, the question is not asked again, the page is made, and the reply offers once to continue the direction
+
+#### Scenario: A reply that skips the choice counts as doing it now
+
+- **WHEN** the product manager answers the question with details of the requested page and no choice
+- **THEN** the request is carried out and the block reads `Status: deferred` with that day's date
+
+#### Scenario: Offer comes once before any UI change
+
+- **WHEN** a product manager says 「幫我加一個設定頁」 in a project with existing screens, no `product-design/`, and a managed block reading `Status: not started`
+- **THEN** the first reply is one question with four answers, the review listed first, and no UI file has changed
+
+#### Scenario: Deferred answer is recorded and not asked again
+
+- **WHEN** the product manager answers that the request is to be done now, and later in another session asks for a second page
+- **THEN** the block reads `Status: deferred` with that day's date, the second request is done without the question, and the reply ends with at most one sentence saying no design direction is recorded
+
+#### Scenario: Off answer silences the skill
+
+- **WHEN** the block reads `Status: off 2026-12-03` and the product manager asks for a new page without naming the skill
+- **THEN** the page is made and the reply does not mention the skill
+
+#### Scenario: No instruction file to record in
+
+- **WHEN** the target root has neither `AGENTS.md` nor `CLAUDE.md` and the product manager answers that the skill is not used in this project
+- **THEN** no instruction file is created and the reply says in one sentence that the answer is not remembered
+
+##### Example: what each recorded status does on a UI request
+
+| `Status:` | Question asked | Work done | Closing sentence |
+| --- | --- | --- | --- |
+| `not started` | yes, once | after the answer | none |
+| `started 2026-12-03` | no | yes | at most one per session: offers to continue the review or the direction |
+| `deferred 2026-12-03` | no | yes | at most one per session: no design direction is recorded |
+| `off 2026-12-03` | no | yes | none |
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Project activation
+
+When a user asks to enable the skill for a project, the skill SHALL write a setup block, delimited by the same markers as the agent instruction pointer and carrying `Status: not started`, to each existing `AGENTS.md` and `CLAUDE.md` at the target root, SHALL ask which file to create when neither exists, SHALL NOT start an interview or create `product-design/`, and SHALL tell the user that committing the file makes each teammate's agent make the first-touch offer. The setup block SHALL state, for each status value, what an agent does on a request that makes or changes something users see, so that an agent that has not loaded the skill can follow it. When `product-design/` documents already exist, activation SHALL write the agent instruction pointer block instead. Rewriting a setup block SHALL keep its recorded status.
+
+#### Scenario: Activation writes only the block
+
+- **WHEN** a user says 「在這個專案啟用 uiux-director」 in a project that has `CLAUDE.md` and no `product-design/`
+- **THEN** `CLAUDE.md` gains one managed block with `Status: not started`, no `product-design/` folder exists, and the reply asks no interview question
+
+#### Scenario: Recorded status survives a rewrite
+
+- **WHEN** activation runs again in a project whose setup block reads `Status: off 2026-12-03`
+- **THEN** the block is rewritten from the current template and still reads `Status: off 2026-12-03`
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Proactive offers
+
+In a project with `product-design/` documents the skill SHALL offer `review` in one sentence when no report exists under `product-design/reviews/` and `EXPERIENCE_MAP.md` lists five or more screens. When the user mentions a release, demo, or handoff, it SHALL offer `designer-check` when the team has a designer and the designer check is `waiting`, and otherwise SHALL offer `review` unless a review report is dated within the previous seven days. These offers SHALL count toward the two-sentence limit on director advice, SHALL be placed after the requested result, and SHALL NOT block the request. A reply SHALL carry at most one offer, counting the out-of-date notice of the document freshness check and the waiting designer check suggestion of `build`; when several are due the skill SHALL pick the first of: documents out of date, release or demo, designer check waiting, screens without a review. Each kind of offer, the out-of-date notice included, SHALL be made at most once per session, and after the user declines reminders the skill SHALL make none for the rest of the session.
+
+#### Scenario: Review offered once enough screens exist
+
+- **WHEN** `build` adds a fifth screen to a product that has no review report
+- **THEN** the screen is built as requested and the reply ends with one sentence offering `review`
+
+#### Scenario: One offer per reply
+
+- **WHEN** the documents are 12 commits behind and the product has six screens and no review report
+- **THEN** the reply carries the out-of-date notice with its review offer and no second offer
+
+#### Scenario: Declined reminders stop for the session
+
+- **WHEN** the product manager answers an offer with 「不用提醒」 and then asks for another screen in the same session
+- **THEN** the second reply carries no offer
+
+##### Example: which offer a reply carries
+
+| Screens recorded | Newest review report | User mentions | Designer check | Offer |
+| --- | --- | --- | --- | --- |
+| 5 | none | nothing | no designer | `review` |
+| 4 | none | nothing | no designer | none |
+| 6 | 3 days ago | demo | `waiting` | `designer-check` |
+| 6 | 3 days ago | demo | no designer | none |
+| 6 | 10 days ago | 上線 | no designer | `review` |
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Optional spec change bridge
+
+The skill SHALL treat the target as using spec changes only when a `config.yaml` exists in the spec folder, where the spec folder is the `spec_dir` value of `.spectra.yaml` at the target root when that value is set, and `openspec/` otherwise. Without that file the skill SHALL behave exactly as it does in a project without spec changes and SHALL NOT mention spec changes. The skill SHALL NOT require Spectra, OpenSpec, or any `/spectra-*` skill to be installed. Each fact SHALL keep one home: `product-design/` holds the audience, the direction, the navigation, and design decisions; the spec folder holds feature behaviour and each change's reasons and tasks; the two refer to each other by change name and by file and heading, and neither copies the other.
+
+#### Scenario: Spec folder located from the project configuration
+
+- **WHEN** the target root has `.spectra.yaml` with `spec_dir: docs/spectra` and the file `docs/spectra/config.yaml`
+- **THEN** the skill uses `docs/spectra` as the spec folder
+
+#### Scenario: A project without spec changes is unaffected
+
+- **WHEN** `feature-change` runs in a project that has neither `.spectra.yaml` nor an `openspec/` folder
+- **THEN** the reply does not mention Spectra, OpenSpec, or change proposals, and the change is implemented as before
+
+##### Example: resolving the spec folder
+
+| `.spectra.yaml` | Files present | Spec folder |
+| --- | --- | --- |
+| `spec_dir: docs/spectra` | `docs/spectra/config.yaml` | `docs/spectra` |
+| absent | `openspec/config.yaml` | `openspec` |
+| absent | neither | none: bridge inactive |
+| `spec_dir: docs/spectra` | `openspec/config.yaml` only | none: bridge inactive |
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Experience rules in the spec folder config
+
+When the target uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, the skill SHALL ask once, at the pointer step of `discover` or in the first `feature-change` after its impact check, whichever comes first, whether to add its rules to the spec folder's `config.yaml`; the question SHALL NOT come before the impact check of a requested feature change, and the skill SHALL write nothing to that file before the user agrees. On agreement it SHALL add, under `rules`, entries for `proposal`, `design`, and `tasks` taken from `assets/spec-rules.snippet.yaml`, each group placed after the existing entries of its list between the comment lines `# uiux-director:START` and `# uiux-director:END`, each entry a double-quoted string; it SHALL leave every other line unchanged, and running again SHALL replace the marked entries instead of duplicating them. The proposal rule SHALL require a change that adds, removes, or moves a screen, a navigation item, or a feature's entry to state each affected feature's tier, entry location, and counted steps before and after, and whether a depth or navigation limit is crossed, and SHALL require the line `Experience impact: none` for any other change. The tasks rule SHALL require a change with an experience impact to end with tasks that update `EXPERIENCE_MAP.md`, render and recheck the changed screens, and append a `DECISION_LOG.md` entry naming the change. After writing, the skill SHALL verify that the configured rules still load with both the team's own entries and the added ones, SHALL restore the previous content and report the failure when they do not, and SHALL say that the file was not verified when it has no means to check. It SHALL record `Spec rules: added <YYYY-MM-DD> (<path>)` or `Spec rules: declined <YYYY-MM-DD>` in `DECISION_LOG.md`, and SHALL NOT ask again after either.
+
+#### Scenario: Rules added after agreement and the team's rules kept
+
+- **WHEN** the user agrees and `openspec/config.yaml` already has one entry under `rules.proposal`
+- **THEN** that entry is unchanged and still first, the added entries follow it between the two marker comments, and `spectra instructions proposal --change <name> --json` lists both in `rules`
+
+#### Scenario: Running again does not duplicate
+
+- **WHEN** the rules are added a second time
+- **THEN** each of the `proposal`, `design`, and `tasks` lists holds exactly one pair of marker comments
+
+#### Scenario: Declining is remembered
+
+- **WHEN** the user declines the rules
+- **THEN** `config.yaml` is unchanged, `DECISION_LOG.md` reads `Spec rules: declined` with that day's date, and the question does not return in later sessions
+
+#### Scenario: A write that breaks the file is rolled back
+
+- **WHEN** the rules listed by `spectra instructions` after the write omit an entry the file held before it
+- **THEN** `config.yaml` is restored to its previous content, the reply reports the failure, and `DECISION_LOG.md` does not read `Spec rules: added`
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Feature change hand-off to a spec change
+
+In `feature-change`, when the target uses spec changes, after the impact check and any trade-off choice the skill SHALL ask whether to carry the change through a change proposal or to implement it now, unless the user already answered in the session or the project's instruction file requires a change proposal for features. For a change proposal the skill SHALL produce a hand-off brief that states what changes, why, the completion criteria, the tier, the entry location, the counted steps of each affected core task before and after, the number of top-level navigation items before and after, the option the product manager chose, the `product-design/` entries to link by file and heading, and the three closing tasks; SHALL pass the brief to the project's proposal step, or give it to the user when the host has none; SHALL NOT change UI source files in that request; SHALL add the feature to the Feature Registry with status `planned` and a note naming the change; and SHALL append a `DECISION_LOG.md` entry naming the change. The skill SHALL NOT route restyling, copy, spacing, or UI-only fixes to a change proposal.
+
+#### Scenario: Feature addition offered as a change proposal
+
+- **WHEN** the product manager asks to add a community feature in a project that has `product-design/` documents and `openspec/config.yaml`
+- **THEN** the reply states the tier, entry location, steps, and limits first, and then asks whether to open a change proposal or implement now
+
+#### Scenario: Planned feature recorded under the change name
+
+- **WHEN** the product manager chooses a change proposal and the change is named `add-community-feed`
+- **THEN** the Feature Registry has a row for the feature with status `planned` and the note `change: add-community-feed`, `DECISION_LOG.md` has a dated entry naming that change, and no UI source file has changed
+
+#### Scenario: Small edits stay out of the change workflow
+
+- **WHEN** the product manager asks to change the wording of one button in the same project
+- **THEN** the wording is changed directly and no change proposal is offered
+
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Closing check for a spec change
+
+When a change with an experience impact is closed, either by carrying out its closing tasks or because the user asks for a design check before verification or archive, the skill SHALL recount the steps of each affected core task in the built product, render the changed screens and run the craft checklist once when rendering is possible, update the Feature Registry, Screens And States, and current steps in `EXPERIENCE_MAP.md`, turning a `planned` row into `active` or `removed`, and append a `DECISION_LOG.md` entry that names the change. When a recounted step count differs from the one the proposal stated, it SHALL report the difference and record the measured number. It SHALL state which checks were not run.
+
+#### Scenario: Planned feature becomes active
+
+- **WHEN** the closing tasks of `add-community-feed` are carried out after the feature is built
+- **THEN** the feature's registry row reads `active` with the date and the change name under Last change, its screen is listed under Screens And States, and `DECISION_LOG.md` has an entry naming `add-community-feed`
+
+#### Scenario: Measured steps differ from the proposal
+
+- **WHEN** the proposal stated that the core task stays at 2 steps and the recount finds 3
+- **THEN** the reply reports 2 planned against 3 measured, `EXPERIENCE_MAP.md` records 3 with the result `fail`, and the `DECISION_LOG.md` entry states the difference
+
+<!-- @trace
+source: add-uiux-director-proactive-spectra-bridge
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - scripts/install_agent_skills.mjs
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/visual-craft.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - docs/skills-usage.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/discovery-interview.md
+  - uiux-director/references/product-research.md
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - README.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/fonts.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
+-->
+
+---
+### Requirement: Companion presence check and repair
+
+Once per session, the first time a mode runs, the skill SHALL check whether `anti-ai-style`, `ds-governance`, and `storybook-product-prototype` are present. A companion is present when it is among the skills the session can use, or when its folder holding a `SKILL.md` sits beside the skill's own folder. The check SHALL NOT run for the first-touch question, for the enabling action, or for a request with nothing users see. When all three are present the skill SHALL say nothing about the check.
+
+When one or more are missing, the skill's own copy is installed at user scope, and a cm-skills checkout is found, the skill SHALL run that checkout's `scripts/install_agent_skills.mjs` with `--skill uiux-director --missing-only` for the same agent and user scope, SHALL NOT add `--force`, SHALL say in one sentence which skills were added and from which checkout, and SHALL read directly the `SKILL.md` of each added skill that a request in that session uses. The checkout SHALL be taken from `.cm-skills-source.json` in the skills folder, or from the current workspace when it holds `scripts/install_agent_skills.mjs`, `scripts/skill-dependencies.json`, and `uiux-director/SKILL.md`, and SHALL count only when its installer file exists.
+
+In every other case (no checkout is found, the skill's copy is installed inside a project or in a place the skill cannot identify, the host cannot run commands, the command fails or is declined, or a companion is still missing after the command) the skill SHALL say once, in one sentence, which skills are missing, give the install command, and continue with its fallbacks.
+
+The check SHALL NOT delay the request with a question, SHALL NOT search the disk, SHALL NOT download anything, and SHALL NOT remove or replace an installed skill. `design-system-governance` SHALL NOT count as `ds-governance`; when `ds-governance` was just added and `design-system-governance` is also installed, the skill SHALL say so once and leave removing the older one to the user.
+
+#### Scenario: Missing companions are added
+
+- **WHEN** a mode runs for the first time in a session, the skill is installed at user scope without `ds-governance`, and `.cm-skills-source.json` beside it names a checkout whose installer exists
+- **THEN** the skill runs the installer with `--skill uiux-director --missing-only`, says in one sentence that `ds-governance` was added and from which checkout, and goes on with the request
+
+##### Example: Where the copy lives and what the skill does
+
+| Skill's own folder | Checkout found | Missing | What the skill does |
+| --- | --- | --- | --- |
+| `~/.claude/skills/uiux-director` | yes, from `.cm-skills-source.json` | `ds-governance` | Runs the installer with `--agent claude --scope user --skill uiux-director --missing-only`; one sentence |
+| `~/.cursor/skills/uiux-director` | no | `anti-ai-style`, `ds-governance` | One sentence naming both and the install command; baseline rules |
+| `<project>/.claude/skills/uiux-director` | yes, the workspace | `storybook-product-prototype` | One sentence and the install command with `--scope project`; runs nothing |
+| `~/.claude/skills/uiux-director` | yes | none | Says nothing |
+
+#### Scenario: No checkout is found
+
+- **WHEN** a companion is missing and neither `.cm-skills-source.json` nor the current workspace gives a checkout whose installer exists
+- **THEN** the skill says once which skills are missing, gives the install command, continues with its baseline rules, and asks the PM nothing
+
+#### Scenario: Copy installed inside a project
+
+- **WHEN** a companion is missing and the skill's own folder is inside a project's skills folder
+- **THEN** the skill runs no installer, says once which skills are missing, and gives the install command for project scope
+
+#### Scenario: All companions present
+
+- **WHEN** a mode runs and all three companions are present
+- **THEN** the reply contains nothing about the check
+
+#### Scenario: Older governance skill installed
+
+- **WHEN** `ds-governance` has just been added and `design-system-governance` is also installed
+- **THEN** the skill says once that both are installed and that removing the older one is the user's decision, and removes nothing
+
+<!-- @trace
+source: install-skill-dependencies-by-default
+updated: 2026-12-03
+code:
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - docs/skills-usage.md
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - scripts/install_agent_skills.mjs
+  - uiux-director/references/product-research.md
+  - uiux-director/assets/spec-rules.snippet.yaml
+  - uiux-director/references/visual-craft.md
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/references/discovery-interview.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/SKILL.md
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/spec-changes.md
+  - README.md
+  - uiux-director/assets/agent-pointer.setup.snippet.md
+  - uiux-director/README.md
+  - uiux-director/assets/agent-pointer.snippet.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/README.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+tests:
+  - scripts/test_install_agent_skills.mjs
 -->

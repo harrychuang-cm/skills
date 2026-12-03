@@ -316,7 +316,16 @@ node scripts/install_agent_skills.mjs --agent all --scope user --skill ds-govern
 node scripts/install_agent_skills.mjs --agent all --scope user --skill ds-governance
 ```
 
-若目標已有同名 skill，先比對再以 `--force` 更新。專案安裝使用 `--scope project --project-root <產品 repo>`。一般安裝不會自動安裝 companion；選擇 `frontend-product-implementation` 或 `native-product-implementation` 時，將 `ds-governance` 一起放入 `--skill` 清單。以下 opt-in 交付模式會解析已宣告的必要依賴。
+若目標已有同名 skill，先比對再以 `--force` 更新。專案安裝使用 `--scope project --project-root <產品 repo>`。
+
+用 `--skill` 點名 skill 時，安裝腳本會一併安裝 [`scripts/skill-dependencies.json`](../scripts/skill-dependencies.json) 登記的相依 skill，例如點名 `frontend-product-implementation` 或 `native-product-implementation` 會帶上 `ds-governance`，點名 `uiux-director` 會帶上 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`。
+
+- 已經安裝的相依 skill 保留原樣，不會被覆蓋；`--force` 只取代被點名的 skill。要更新被保留的那一個，就點名它並加 `--force`。
+- `--no-deps`：只裝點名的 skill。
+- `--missing-only`：只補上還沒有的，已經有的（包含被點名的）完全不動。
+- 安裝到使用者資料夾時，腳本會在 skills 資料夾留下 `.cm-skills-source.json`，記下這份 cm-skills 的位置。
+
+以下 opt-in 交付模式另外會把這次用到的 skill 記錄在專案裡；登記為 `companion` 的 skill 不算在交付內容內。
 
 將本次真正用過的 skills 與必要支援檔案放進同一個 repo：
 
@@ -331,7 +340,11 @@ node scripts/install_agent_skills.mjs --agent all --scope project --project-root
 
 參數、必要依賴、目的地、既有 usage JSON、受管標記與不可攜 symlink 會在複製前檢查；失敗或 dry-run 不寫檔。依輸出的 allowlist 將 skills、usage JSON、CLAUDE 與 AGENTS 文件納入版本控制，其他人 clone 後才能共用。被 ignore 的交付路徑會明列，安裝器不改 `.gitignore`，也不自動 stage／commit；本機交付完成不代表已發布。
 
-在三個 agent 都可直接說：「先讀 `<cm-skills path>/ds-governance/SKILL.md`，再依它檢查這次 UI 修改。」請求中指定 checkout 時，以該來源為準；已有舊名 `design-system-governance` 的安裝不會自動被覆寫或刪除。
+在三個 agent 都可直接說：「先讀 `<cm-skills path>/ds-governance/SKILL.md`，再依它檢查這次 UI 修改。」請求中指定 checkout 時，以該來源為準；已有舊名 `design-system-governance` 的安裝不會自動被覆寫或刪除。兩個並存時功能重疊，建議移除舊的；移除之前，先把還指向舊名稱的已安裝 skill 以 `--force` 更新成本 repo 的版本（`frontend-product-implementation`、`native-product-implementation`、`storybook-tools-install` 在改名之前安裝的版本都寫著要載入舊名稱）：
+
+```bash
+node scripts/install_agent_skills.mjs --agent all --scope user --skill frontend-product-implementation,native-product-implementation,storybook-tools-install --force
+```
 
 用途：讓這次 UI 工作遵守目標專案的設計系統。可以單獨做唯讀檢查，也可以搭配實作 skill；它不取代原本的產品實作、資料串接或視覺驗收責任。
 

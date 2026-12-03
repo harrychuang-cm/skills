@@ -66,7 +66,7 @@ Start from the per-level table in [md3-token-method.md](md3-token-method.md) ›
 | --- | --- | --- |
 | Spacing scale | The base unit and the ladder steps in use | spacing ladder labels |
 | Gap between related elements | Space inside a group: label and value, rows of one list | `gap-stack-*` / `gap-inline-*` |
-| Gap between sections | Space between groups | ladder label, e.g. `2xl` |
+| Gap between sections | Space between the sections of a screen: the largest of the three distances in [visual-craft.md](visual-craft.md) › Spacing Rhythm | ladder label, e.g. `2xl` |
 | Body text size / line height | The size most text is read at | typescale role |
 | Maximum content width | Where line length or table width stops growing | — |
 | Primary items visible in first viewport | The count with real content at the target viewport | — |
@@ -95,7 +95,7 @@ Professional traders and retired investors need opposite densities for the same 
 | M3 density scale | −2 | 0 |
 | Gap between related elements | `gap-stack-2xs` to `gap-stack-xs` (4–8px) | `gap-stack-sm` to `gap-stack-md` (12–16px) |
 | Gap between sections | `md` (16px) | `2xl` to `3xl` (32–40px) |
-| Body text role | `body-medium` (14/20) | `body-large` raised to a custom step `body-large-plus` (18/28) for older readers |
+| Body text role | `body-medium` (14/20) | `body-large` raised to a custom step `body-large-plus` (18/30) for older readers |
 | Primary items visible in first viewport | 15 or more quote rows | 5–6 holdings |
 | Spacing scale | 4px base; `2xs`–`xl` | 4px base; `xs`–`3xl` |
 | Maximum content width | Full width; columns grow with the window | 720px for reading areas |

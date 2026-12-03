@@ -6,6 +6,7 @@ Some projects run every feature through a change proposal: Spectra or OpenSpec, 
 
 1. Find the spec folder: the `spec_dir` value in `.spectra.yaml` at the target root when that line is set (a commented-out line does not count), otherwise `openspec/`.
 2. The project uses spec changes only when `<spec folder>/config.yaml` exists.
+3. The rest of this reference also needs `product-design/` documents, because the rules question, the hand-off, and the closing check record their results there. In a project without them (its block reads `started`, `deferred`, or `off`; [proactive-use.md](proactive-use.md) › Without A Direction), skip this reference.
 
 | `.spectra.yaml` | Files present | Spec folder |
 | --- | --- | --- |
@@ -71,7 +72,7 @@ In `feature-change`, after the impact check and after the PM has chosen an optio
 
 > 這個專案的功能是走變更提案的。這次要我整理成提案（建議），還是現在直接做？
 
-Skip the question when the PM already answered it in this session, or when the project's instruction file says in words that features, or all changes, must go through a proposal; a block that only describes the Spectra or OpenSpec workflow does not say that. A small edit never gets it. The question can share a reply with the choice of options when a limit was crossed. When the PM gave no reason for the feature, ask for one sentence in the same reply; never invent the Why. When the `Spec rules:` line is still missing, ask about the rules in the same reply (Adding The Rules): a proposal written after the rules are in place states its impact without being told.
+Skip the question when the PM already answered it in this session, or when the project's instruction file says in words that features, or all changes, must go through a proposal; a block that only describes the Spectra or OpenSpec workflow does not say that. A small edit never gets it. When a limit was crossed, the question comes in the reply after the PM's choice of option, never in the same one. A change to the navigation model that `build` makes as a direction change (SKILL.md › Modes) gets the same question. When the PM chooses a proposal and gave no reason for the feature, ask for one sentence then; never invent the Why. When the `Spec rules:` line is still missing, ask about the rules in the same reply as this question (Adding The Rules): a proposal written after the rules are in place states its impact without being told.
 
 For "do it now", continue as `feature-change` always has. For a change proposal:
 
@@ -82,6 +83,7 @@ For "do it now", continue as `feature-change` always has. For a change proposal:
    | What changes | One sentence |
    | Why | In the PM's words |
    | Done when | What a user can see or do |
+   | Change name | The kebab-case name the proposal must use, such as `add-community-feed`; the plan is recorded under it |
    | Tier | `core`, `secondary`, or `occasional` |
    | Entry location | Which screen and region |
    | Steps | Each affected core task: counted path and steps before → after, against its threshold |
@@ -90,16 +92,16 @@ For "do it now", continue as `feature-change` always has. For a change proposal:
    | Direction entries to link | File and heading, such as `DESIGN_DIRECTION.md` › Signature Elements |
    | Closing tasks | The three under Closing A Change |
 
-2. **Pass it on.** Give the brief to the project's proposal step (`/spectra-propose` in a Spectra project). When the host has no such step, give the brief to the PM.
-3. **Change no UI source file in this request.** The screens are made when the change is applied, under the `build` rules.
-4. **Record the plan.** Add the feature to the Feature Registry with Status `planned` and the note `change: <change name>`. For a removal or a move, keep the row's status and write the planned change under Last change. Append a `DECISION_LOG.md` entry with the PM's reason and the change name.
+2. **Record the plan** before handing over, so it is not lost when another step takes the turn. Add the feature to the Feature Registry with Status `planned` and the note `change: <change name>`, using the name in the brief. For a removal or a move, keep the row's status and write the planned change under Last change. Append a `DECISION_LOG.md` entry with the PM's reason and the change name.
+3. **Pass it on.** Give the brief to the project's proposal step (`/spectra-propose` in a Spectra project), which uses that change name. When the host has no such step, give the brief to the PM and say the proposal needs that name; when the proposal ends up with another name, update the registry note and the log.
+4. **Change no UI source file in this request.** The screens are made when the change is applied, under the `build` rules.
 
 ## Closing A Change
 
-The implementation, verification, and archive steps do not see the `config.yaml` rules. What carries the closing work there is the task list: the `tasks` rule makes every change with an experience impact end with three tasks, so applying the change does them and verifying it checks them. Do the same three when the PM asks for a design check before verifying or archiving (「封存前幫我檢查設計」):
+The implementation, verification, and archive steps do not see the `config.yaml` rules. What carries the closing work there is the task list: the `tasks` rule makes every change with an experience impact end with three tasks, so applying the change does them and verifying it checks them. Do the same three when the PM asks for a design check before verifying or archiving (「封存前幫我檢查設計」); that request runs in `feature-change`, is not a `review`, and writes no review report:
 
-1. **Update `EXPERIENCE_MAP.md`.** The Feature Registry (`planned` becomes `active` or `removed`; Last change gets the date and the change name), Screens And States, and the Current steps and Result of each affected core task.
-2. **Look and recount.** Recount each affected core task from the entry screen in the built product ([experience-review.md](experience-review.md) › Step Counting). Render the changed screens and run the craft checklist once ([visual-craft.md](visual-craft.md) › Look At The Result). When a recount differs from the number the proposal stated, report both, record the measured one, and mark the Result by the threshold. Never adjust a number to match the proposal.
-3. **Log it.** Append a `DECISION_LOG.md` entry that names the change and notes any difference found in step 2.
+1. **Look and recount.** Recount each affected core task from the entry screen in the built product ([experience-review.md](experience-review.md) › Step Counting). Render the changed screens and run the craft checklist once ([visual-craft.md](visual-craft.md) › Look At The Result). When a recount differs from the number the proposal stated, report both. Never adjust a number to match the proposal.
+2. **Update `EXPERIENCE_MAP.md`** with what was measured: the Feature Registry (`planned` becomes `active` or `removed`; Last change gets the date and the change name), Screens And States, and the Current steps and Result of each affected core task, the Result marked by the threshold.
+3. **Log it.** Append a `DECISION_LOG.md` entry that names the change and notes any difference found in step 1.
 
 Say which checks were not run, and why.

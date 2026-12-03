@@ -29,6 +29,7 @@
 - 修改：uiux-director/SKILL.md、uiux-director/README.md、uiux-director/agents/openai.yaml
 - 修改：uiux-director/references/design-direction.md、uiux-director/references/md3-token-method.md、uiux-director/references/discovery-interview.md、uiux-director/references/review-report-template.md、uiux-director/references/designer-check.md
 - 修改：uiux-director/assets/DESIGN_DIRECTION.template.md、uiux-director/assets/direction-comparison.template.html
+- 修改（演練後的修正帶入，原本不在範圍內）：uiux-director/references/color-system.md、uiux-director/assets/color-system.template.html
 - 修改：uiux-director/assets/agent-pointer.snippet.md（文件說明加上設計概念與識別點）、uiux-director/references/product-research.md（PM 的參考可以對應到概念與識別點）
 - 修改：README.md 的 uiux-director 段落
 - 規格：openspec/specs/uiux-director-skill/spec.md（封存時套用）

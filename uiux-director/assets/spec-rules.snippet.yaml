@@ -13,5 +13,5 @@ rules:
     # uiux-director:END
   tasks:
     # uiux-director:START
-    - "When the proposal's experience impact is not 'none', end the task list with these three tasks. First, update product-design/EXPERIENCE_MAP.md (the Feature Registry, Screens And States, and the current steps of each affected core task). Second, render the changed screens, recount the steps of each affected core task, and run the craft checklist of the uiux-director skill; when the skill is not installed or the screens cannot be rendered, the task says which check was skipped. Third, append a product-design/DECISION_LOG.md entry that names this change."
+    - "When the proposal's experience impact is not 'none', end the task list with these three tasks. First, render the changed screens, recount the steps of each affected core task in the built product, and run the craft checklist of the uiux-director skill; when the skill is not among the skills the session can use or the screens cannot be rendered, the task says which check was skipped. Second, update product-design/EXPERIENCE_MAP.md with what was measured (the Feature Registry, where a planned row becomes active or removed, Screens And States, and the current steps of each affected core task). Third, append a product-design/DECISION_LOG.md entry that names this change."
     # uiux-director:END

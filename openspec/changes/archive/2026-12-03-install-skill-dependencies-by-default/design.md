@@ -17,7 +17,7 @@
 
 - 只打 `--skill uiux-director` 就會把它需要的與搭配的 skill 裝好，其他有登記相依的 skill 也一樣。
 - 不覆蓋使用者沒有點名的既有 skill。
-- 已經裝了舊版 `uiux-director` 的人，下次使用時能自動補上缺的 skill，或至少得到一行可以照做的指令。
+- 這一版之後安裝的 `uiux-director` 缺少搭配的 skill 時（例如用 `--no-deps` 單獨安裝），下次使用時能自動補上，或至少得到一行可以照做的指令。更早的版本沒有這段檢查，要手動執行一次 `--missing-only` 或 `--force`（這一句在封存前檢查時修正，原本寫成舊版也會自動補上）。
 - `--record-usage` 的交付內容與紀錄格式不變。
 
 **Non-Goals:**

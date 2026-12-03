@@ -104,3 +104,30 @@ After a successful user-scope install that is not a dry run, the installer SHALL
 #### Scenario: Project scope and dry run write no pointer
 - **WHEN** a skill is installed with project scope, or with user scope and `--dry-run`
 - **THEN** no `.cm-skills-source.json` SHALL be written
+
+### Requirement: Linked destinations
+
+The installer SHALL treat a symbolic link at a destination as an existing copy, including a link whose target no longer exists: it SHALL keep such a link when the skill is a dependency, a companion, or covered by `--missing-only`, SHALL report it as an existing copy when the skill is selected without `--force`, and SHALL replace the link itself, not its target, when the skill is selected with `--force`. When the skills folders of two selected agents resolve to the same folder, the installer SHALL handle each skill there once and SHALL NOT report the second agent's destination as a conflict. When copying or replacing a skill would write into that skill's own source folder, because the skills folder is a link into the source checkout, the installer SHALL exit with an error before changing any file, in a dry run as well. A failure of the file system during copying SHALL be reported as a message without a stack trace, saying that the install stopped part-way.
+
+#### Scenario: Link whose target is gone
+- **WHEN** a dependency's destination is a symbolic link to a folder that was moved away and its owner is selected with `--missing-only`
+- **THEN** the installer SHALL exit successfully, the link SHALL be unchanged, and the other missing skills SHALL be installed
+
+#### Scenario: Two agents share one folder
+- **WHEN** `--agent all --scope user` is used where the Cursor skills folder is a link to the Claude Code skills folder
+- **THEN** each skill SHALL be copied into that folder once, the Cursor destinations SHALL be listed as the same folder as Claude Code's, and the exit code SHALL be 0, with or without `--missing-only`
+
+#### Scenario: Skills folder linked to the checkout
+- **WHEN** the Claude Code skills folder is a link to the source checkout and a skill is selected with `--force`
+- **THEN** the installer SHALL exit with an error naming the source skill directory, and every file of the checkout SHALL be unchanged
+
+##### Example: what happens to an existing destination
+
+| Destination | Skill is | Flags | Result |
+| --- | --- | --- | --- |
+| link, target gone | dependency | none | kept, listed as already installed |
+| link, target gone | selected | none | error before any copy |
+| link, target gone | selected | `--force` | link replaced by a copy |
+| folder shared with an earlier agent | any | any | handled once, listed as the same folder |
+| the skill's own source folder, reached through a linked skills folder | selected | `--force` | error, nothing changed |
+| the skill's own source folder, reached through a linked skills folder | selected | `--missing-only` | kept |

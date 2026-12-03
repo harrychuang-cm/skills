@@ -22,6 +22,7 @@ How to fill:
 - Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
 - Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
 - The three examples below show one stock watchlist three ways: list-led, grouped, and summary-led. Replace all of them, values and markup.
+- After the PM chooses, fill the dated line marked "chosen" in the page header and remove the comment marks around it (references/design-direction.md › Let the PM choose, step 5).
 -->
 <style>
   :root {
@@ -129,10 +130,18 @@ How to fill:
   .how-to-choose h2 { font-size: 18px; margin: 0 0 8px; }
   .how-to-choose p { margin: 0 0 8px; }
 
+  .chosen { margin: 8px 0 0; font-weight: 600; }
+
   @media (max-width: 599px) {
     .page { padding: 20px 16px 32px; }
     .candidate { padding: 16px; }
     .demo-mat { padding: 8px; }
+  }
+
+  @media (max-width: 399px) {
+    .page { padding: 16px 12px 32px; }
+    .candidate { padding: 12px; }
+    .demo-mat { padding: 4px; }
   }
 
   /* ---------- Shared M3 scales (the same for every candidate) ---------- */
@@ -143,6 +152,7 @@ How to fill:
     --md-sys-spacing-gap-stack-md: 16px;
     --md-sys-spacing-gap-stack-xl: 24px;
     --md-sys-spacing-gap-stack-2xl: 32px;
+    --md-sys-spacing-inset-vertical-2xs: 4px;
     --md-sys-spacing-inset-vertical-xs: 8px;
     --md-sys-spacing-inset-vertical-sm: 12px;
     --md-sys-spacing-inset-vertical-md: 16px;
@@ -181,7 +191,7 @@ How to fill:
     --md-comp-screen-shape: var(--md-sys-shape-corner-extra-small);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
     --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
-    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-sm);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-md);
     --md-comp-screen-title-size: var(--md-sys-typescale-title-medium-size);
     --md-comp-screen-title-line-height: var(--md-sys-typescale-title-medium-line-height);
     --md-comp-body-text-size: var(--md-sys-typescale-body-medium-size);
@@ -190,7 +200,7 @@ How to fill:
     --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
     --md-comp-button-label-size: var(--md-sys-typescale-label-large-size);
     --md-comp-button-label-line-height: var(--md-sys-typescale-label-large-line-height);
-    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-2xs);
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-extra-small);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
@@ -209,16 +219,14 @@ How to fill:
     --md-sys-color-price-fall: #237a43;
     --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-brand-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-headline-small-size: 24px;
-    --md-sys-typescale-headline-small-line-height: 32px;
+    --md-sys-typescale-headline-large-size: 32px;
+    --md-sys-typescale-headline-large-line-height: 40px;
     --md-sys-typescale-title-large-size: 22px;
     --md-sys-typescale-title-large-line-height: 28px;
     --md-sys-typescale-body-large-size: 16px;
     --md-sys-typescale-body-large-line-height: 24px;
     --md-sys-typescale-label-medium-size: 12px;
     --md-sys-typescale-label-medium-line-height: 16px;
-    --md-sys-typescale-label-large-size: 14px;
-    --md-sys-typescale-label-large-line-height: 20px;
 
     --md-comp-screen-shape: var(--md-sys-shape-corner-large);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
@@ -230,16 +238,16 @@ How to fill:
     --md-comp-body-text-line-height: var(--md-sys-typescale-body-large-line-height);
     --md-comp-supporting-text-size: var(--md-sys-typescale-label-medium-size);
     --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
-    --md-comp-button-label-size: var(--md-sys-typescale-label-large-size);
-    --md-comp-button-label-line-height: var(--md-sys-typescale-label-large-line-height);
-    --md-comp-total-size: var(--md-sys-typescale-headline-small-size);
-    --md-comp-total-line-height: var(--md-sys-typescale-headline-small-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-body-large-line-height);
+    --md-comp-total-size: var(--md-sys-typescale-headline-large-size);
+    --md-comp-total-line-height: var(--md-sys-typescale-headline-large-line-height);
     --md-comp-group-shape: var(--md-sys-shape-corner-medium);
     --md-comp-group-gap: var(--md-sys-spacing-gap-stack-sm);
     --md-comp-group-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
     --md-comp-group-padding-horizontal: var(--md-sys-spacing-inset-horizontal-sm);
-    --md-comp-group-head-size: var(--md-sys-typescale-label-large-size);
-    --md-comp-group-head-line-height: var(--md-sys-typescale-label-large-line-height);
+    --md-comp-group-head-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-group-head-line-height: var(--md-sys-typescale-body-large-line-height);
     --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-full);
@@ -264,14 +272,14 @@ How to fill:
     --md-sys-typescale-title-large-size: 22px;
     --md-sys-typescale-title-large-line-height: 28px;
     --md-sys-typescale-body-large-plus-size: 18px;
-    --md-sys-typescale-body-large-plus-line-height: 28px;
+    --md-sys-typescale-body-large-plus-line-height: 30px;
     --md-sys-typescale-label-large-plus-size: 15px;
     --md-sys-typescale-label-large-plus-line-height: 22px;
 
     --md-comp-screen-shape: var(--md-sys-shape-corner-medium);
     --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
     --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
-    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-xl);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-2xl);
     --md-comp-screen-title-size: var(--md-sys-typescale-title-large-size);
     --md-comp-screen-title-line-height: var(--md-sys-typescale-title-large-line-height);
     --md-comp-body-text-size: var(--md-sys-typescale-body-large-plus-size);
@@ -286,7 +294,7 @@ How to fill:
     --md-comp-statement-gap: var(--md-sys-spacing-gap-stack-2xs);
     --md-comp-statement-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
     --md-comp-statement-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
-    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-sm);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-small);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
@@ -435,7 +443,8 @@ How to fill:
     line-height: var(--md-comp-lead-figure-line-height);
     font-weight: 600;
   }
-  .demo-lead-unit { font-size: 0.5em; margin-right: 0.2em; }
+  .demo-lead-unit { font-size: 0.6em; margin-right: 0.2em; }
+  .demo-unit { color: var(--md-sys-color-on-surface-variant); font-weight: 400; }
   .demo-sentence { margin: 0; text-wrap: balance; }
   .demo-big-list { margin: 0; padding: 0; list-style: none; }
   .demo-big-row {
@@ -457,10 +466,11 @@ How to fill:
     <p class="eyebrow">產品名稱 · 設計方向</p>
     <h1>選一個設計方向</h1>
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
-    <p>三個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
-    <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出三個方向，代表差別不只在配色。</p>
-    <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，三個方向應該還分得出來。<a href="#">恢復顏色</a></p>
+    <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
+    <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
+    <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
     <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
+    <!-- chosen: <p class="chosen">＜YYYY-MM-DD＞ 選定：＜方向名稱；混搭時寫出每一部分取自哪個方向＞</p> -->
   </header>
 
   <main class="candidates">
@@ -470,7 +480,7 @@ How to fill:
         <p class="label">方向 A<span class="stance stance--steady">穩健</span></p>
         <h2 id="candidate-a-name">盤中速覽</h2>
         <p class="concept">像看盤軟體的報價表：一屏排最多檔，盤中要比價的熟手眼睛只要直直往下掃。</p>
-        <p class="signature"><span>識別點</span>每檔一行、四欄對齊的報價列，數字全部等寬</p>
+        <p class="signature"><span>識別點</span>代號小字帶頭、成交價加粗的單行報價列，四欄數字等寬對齊成直線</p>
       </header>
 
       <div class="demo-frame">
@@ -484,7 +494,7 @@ How to fill:
           </div>
           <p class="demo-inline-summary">
             <span class="demo-supporting">今日損益（範例資料）</span>
-            <span class="demo-inline-total">+NT$3,186</span>
+            <span class="demo-inline-total">+<span class="demo-unit">NT$</span>3,186</span>
           </p>
           <table class="demo-table">
             <thead>
@@ -528,8 +538,8 @@ How to fill:
         <dl>
           <dt>構圖</dt><dd>清單為主：總損益只佔一行，清單就是畫面</dd>
           <dt>密度等級</dt><dd>緊湊（M3 density −2）</dd>
-          <dt>相關元素間距</dt><dd>8px（gap-stack-xs）</dd>
-          <dt>區塊間距</dt><dd>12px（sm）</dd>
+          <dt>相關元素間距</dt><dd>4–8px（gap-stack-2xs～xs）</dd>
+          <dt>區塊間距</dt><dd>16px（md）</dd>
           <dt>內文</dt><dd>body-medium 14/20</dd>
           <dt>首屏可見</dt><dd>15 檔以上（手機 375 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
@@ -548,7 +558,7 @@ How to fill:
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
-          <dt>字的性格</dt><dd>全部同一級 14px，靠字重與欄位對齊分層</dd>
+          <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
           <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
         </dl>
       </div>
@@ -589,7 +599,7 @@ How to fill:
           </div>
           <div class="demo-summary">
             <p class="demo-supporting">今日損益（範例資料）</p>
-            <p class="demo-total">+NT$3,186</p>
+            <p class="demo-total"><span class="demo-lead-unit">+NT$</span>3,186</p>
           </div>
           <div class="demo-groups">
             <section class="demo-group">
@@ -627,7 +637,7 @@ How to fill:
               </ul>
             </section>
           </div>
-          <button class="demo-filled-button" type="button">新增股票</button>
+          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
         </div>
         <!-- demo:end -->
         </div>
@@ -658,7 +668,7 @@ How to fill:
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
-          <dt>字的性格</dt><dd>總損益 24px，是內文 16px 的 1.5 倍</dd>
+          <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
         </dl>
       </div>
@@ -728,7 +738,7 @@ How to fill:
               <span class="demo-supporting">0.00</span>
             </li>
           </ul>
-          <button class="demo-filled-button" type="button">新增股票</button>
+          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
         </div>
         <!-- demo:end -->
         </div>
@@ -739,9 +749,9 @@ How to fill:
         <dl>
           <dt>構圖</dt><dd>一個大數字帶頭：先回答今天賺賠，再列每一檔</dd>
           <dt>密度等級</dt><dd>寬鬆（M3 density 0）</dd>
-          <dt>相關元素間距</dt><dd>12–16px（gap-stack-sm～md）</dd>
-          <dt>區塊間距</dt><dd>24px（xl）</dd>
-          <dt>內文</dt><dd>body-large-plus 18/28</dd>
+          <dt>相關元素間距</dt><dd>12px（gap-stack-sm）</dd>
+          <dt>區塊間距</dt><dd>32px（2xl）</dd>
+          <dt>內文</dt><dd>body-large-plus 18/30</dd>
           <dt>首屏可見</dt><dd>大數字加 4–5 檔（手機 375 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>

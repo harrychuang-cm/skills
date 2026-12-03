@@ -62,7 +62,7 @@ When no mode is named, resolve it from the request and the target project:
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 
-A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes. Two things come before this table ([references/proactive-use.md](references/proactive-use.md)): 「在這個專案啟用 uiux-director」 is a setup action that resolves no mode; and when the skill was not named, there is no brief, and the request makes or changes a screen or a feature, the first-touch question is asked first, and after a recorded `deferred` (or `started`, in a later session) the request is done without starting `discover`.
+A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes. Two things come before this table ([references/proactive-use.md](references/proactive-use.md)): 「在這個專案啟用 uiux-director」 is a setup action that resolves no mode; and when the skill was not named, there is no brief, and the request makes or changes a screen or a feature, the first-touch question is asked first, and after a recorded `deferred` (or `started`: after a first-touch review's hand-back, or in a later session) the request is done without starting `discover`.
 
 ## Product Design Documents
 
@@ -108,8 +108,8 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 This skill is used without being named. Follow [references/proactive-use.md](references/proactive-use.md):
 
 - **Scope.** It applies to any request that makes or changes something users see, and never to work with nothing users see (backend, data, APIs, scripts, tests). A small visible edit follows the direction and gets no offer beyond the out-of-date notice.
-- **First touch.** In a project without a brief, the first UI request that does not name the skill gets one question, once per project: review first, direction first (both `started`), do it now (`deferred`), or not in this project (`off`). The answer is recorded at once and never blocks the work.
-- **The block.** After creating `product-design/`, when the documents exist and a root instruction file has no block, or when asked to enable the skill for a project, write the managed block between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` into each existing `AGENTS.md` and `CLAUDE.md`: exactly one block per file, nothing outside the markers changed, and when neither file exists, ask which to create and write nothing first.
+- **First touch.** In a project without a brief, the first UI request that does not name the skill gets one question, once per project: review first, direction first (both `started`), do it now (`deferred`), or not in this project (`off`). The answer is recorded at once, and any answer lets the work go on. A small visible edit gets no question.
+- **The block.** After creating `product-design/`, when the documents exist and a root instruction file has no block (and no `DECISION_LOG.md` entry says the PM had it removed), or when asked to enable the skill for a project, write the managed block between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` into each existing `AGENTS.md` and `CLAUDE.md`: exactly one block per file, nothing outside the markers changed, and when neither file exists, ask which to create and write nothing first.
 - **Offers.** One sentence after the result, at most one per reply and once per session each: `review` when five or more screens have no review or the PM mentions a release, alongside the freshness and designer-check notices. After 「不用提醒」, none for the session.
 
 ## Design Tokens
@@ -144,7 +144,7 @@ Make the screen the PM asked for, inside the recorded direction. Speed matters m
    - a dialog with more than six input fields: suggest a side sheet or a separate page;
    - a table with more than six columns in a narrow space (a compact window or a side panel): suggest hiding secondary columns or an expandable row;
    - a core task pushed beyond its depth threshold: name the counted path and suggest an entry point;
-   - whatever the change, three or more screens recorded in `EXPERIENCE_MAP.md` while Designer check is still `waiting`: suggest `designer-check` now, while the direction can still change.
+   - whatever the change, except a small visible edit (proactive-use.md › Offers), three or more screens recorded in `EXPERIENCE_MAP.md` while Designer check is still `waiting`: suggest `designer-check` now, while the direction can still change.
 5. **Look at the result.** When the host can render the screen, render it at the target viewport, look at it, and run the craft checklist against the direction ([references/visual-craft.md](references/visual-craft.md) › Look At The Result). Correct failed checks that lie inside the request in one pass, never change what was asked, and report in one sentence what was checked and adjusted; a failed check outside the request goes into the advice above. When the screen cannot be rendered, say the visual self-check was skipped and why. This never blocks the change.
 6. **Keep the documents current.** A new screen or entry updates the Feature Registry and Screens And States in `EXPERIENCE_MAP.md`; a direction change goes through the PM and `DECISION_LOG.md` first (Authority), names every entry it touches, and, when the PM defers the screens, leaves an Open Question owned by the PM naming the screens that still follow the old value.
 
@@ -208,7 +208,7 @@ When `anti-ai-style` is unavailable, apply the baseline rules in [references/vis
 - Do not invent products, sources, metrics, quotes, or customers. Mark what could not be verified.
 - Do not overwrite a confirmed entry without the PM's answer and a `DECISION_LOG.md` entry.
 - Do not create token files or new shared components before the `ds-governance` gates approve them, and do not build a token system parallel to an existing one.
-- A first-touch question or an offer never blocks a request, and `off` is respected until the PM names the skill. Do not act on work with nothing users see.
+- The first-touch question waits for one reply, and any reply lets the request go on; an offer never waits. `off` is respected until the PM names the skill. Do not act on work with nothing users see.
 - Do not write to a spec folder's `config.yaml` before the PM agrees; verify the rules still load afterward and restore the file when they do not.
 
 ## Resource Map

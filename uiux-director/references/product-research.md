@@ -17,7 +17,7 @@ Before searching, work through what the PM brought in the interview (questions 9
 
 1. **Brand materials first.** Read or view each one and write in Brand Materials what it decides: the primary key color, the typeface, the tone of copy. These are evidence; they override research and taste.
 2. **Each liked reference.** Open the URL or view the screenshot. Starting from what the PM said they like, write in Liked References:
-   - **Borrow:** the concrete pattern behind what they like, tied to a decision. "Big text" becomes "body text at `body-large-plus`, 18/28 (Type)"; "a clean home screen" becomes "at most four items in the first viewport (Density, Hierarchy)".
+   - **Borrow:** the concrete pattern behind what they like, tied to a decision. "Big text" becomes "body text at `body-large-plus`, 18/30 (Type)"; "a clean home screen" becomes "at most four items in the first viewport (Density, Hierarchy)".
    - **Not borrow:** its logo, signature colors, illustration style, product name, and anything else that identifies that brand, plus anything the PM did not mention. What the PM did not say they like is not borrowed by default.
    - **Decisions informed:** which of the eight decisions it feeds, or the design concept and signature when what the PM likes is how the product's own content is shown ([design-direction.md](design-direction.md)).
 3. **When a liked reference conflicts with brand materials**, the brand materials win; record the conflict and what was kept.

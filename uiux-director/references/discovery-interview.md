@@ -5,7 +5,7 @@ Use this in `discover` to get from a product idea to a confirmed `PRODUCT_BRIEF.
 ## Rules
 
 - **One question per message.** Wait for the answer before asking the next one.
-- **Offer a suggested answer** with every question, drawn from what is already known: the idea as stated, existing screens, earlier answers. Label it as a suggestion so the PM can reply "好" or "OK" to accept it, or correct it.
+- **Offer a suggested answer** with every question, drawn from what is already known: the idea as stated, existing screens, earlier answers. Label it as a suggestion so the PM can reply "好" or "OK" to accept it, or correct it. Question 13 is the exception: the feeling word has to be the PM's own, so offer the examples in the question and no suggested answer (First Impression).
 - **Ask in the conversation language and in plain words.** No design jargon; when a term is needed, explain it in the same sentence.
 - **Read what the PM already has.** When the PM supplies meeting notes, a client brief, or an existing specification, or the project keeps them (`openspec/`, `docs/`, a PRD), read them before the first question. Use the answers they contain and say where each came from (「從 11/20 的會議記錄」), then ask only what they leave open. Record their location in `PRODUCT_BRIEF.md` › Related Documents instead of copying feature behaviour. This is how a designer who was not in the client meeting later reads first-hand content rather than the PM's recollection.
 - **Skip what is already answered.** When the conversation, an existing document, or the product itself answers a question, say which answer is being used and move on.

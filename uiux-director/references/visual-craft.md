@@ -76,7 +76,7 @@ Decide the composition before the styling. The same content can be arranged seve
 | Sequence | Time or step order | Histories, progress, tasks with a next step |
 | Object-led | The product's object drawn as itself | Tickets, receipts, cards, routes |
 
-- **One lead.** Choose what the eye lands on first and give it disproportionate size or weight, at least two type steps above anything else on the screen.
+- **One lead.** Choose what the eye lands on first. A single figure or sentence leads by size (Type Contrast below). A list or a set of groups leads by position, area, and weight, not by a larger size.
 - **Unequal splits.** Divide space by importance: 2:1 or 3:2. Equal halves and uniform tile grids are for items of equal importance only.
 - **Group by the user's question, not by data type.** "How am I doing this month" is a group; "all percentages" is not.
 
@@ -84,7 +84,7 @@ Decide the composition before the styling. The same content can be arranged seve
 
 - **Skip steps.** A heading and the text it introduces need a clear step: at least 1.25 times the body, or a change of weight. A 2px difference between those two reads as a mistake. Body text and its label or caption can sit one ladder step apart (14 and 12). The one figure that leads a screen or a region is at least twice the body size. That is one figure, not one in every row: in a table or a dense list, the leading column gets weight and position, not a larger size.
 - **Few sizes.** At most four text sizes and two weights on one screen. Use weight and color for emphasis before adding a size.
-- **Chinese running text** (sentences and paragraphs) reads at a line height of 1.6–1.8 (Latin text sits at 1.4–1.5), in lines of at most about 40 full-width characters. Single-line rows and labels can go down to 1.5. Keep body text at 14px or larger and nothing under 12px.
+- **Chinese running text** (sentences and paragraphs) reads at a line height of 1.6–1.8 (Latin text sits at 1.4–1.5), in lines of at most about 40 full-width characters. Single-line rows, labels, and headings keep the line height of their typescale role (M3's 14 / 20 is fine for one line). Keep body text at 14px or larger and nothing under 12px.
 - **No italic for Chinese.** There is no true italic; emphasize with weight or color. Avoid weights above 600 under 14px, where strokes fill in.
 - **Mixed Chinese and Latin.** Put the Latin face first in the font stack so figures and Latin words use it. Use full-width punctuation with Chinese text, keep punctuation off the start of a line (`line-break: strict`), and stop a heading from ending in a single orphaned character (`text-wrap: balance`).
 - **Figures.** Use tabular numerals (`font-variant-numeric: tabular-nums`) in tables and for any number that changes. Beside a lead figure, set the unit smaller, around 60% of the figure's size and never under 12px. Beside a body-size figure, keep the unit the same size in the variant color. A unit does not count as one of the four text sizes.
@@ -94,7 +94,7 @@ Record the type character in the direction: the size relation between the lead t
 
 ### Spacing Rhythm
 
-- **Three distances that differ at a glance:** inside a group, between groups, between sections. Each is at least 1.5 times the one before (8 / 16 / 32, or 4 / 12 / 32), all from the spacing ladder.
+- **Three distances that differ at a glance:** inside a group, between groups, between sections. Each is at least 1.5 times the one before (8 / 16 / 32, or 4 / 12 / 32), all from the spacing ladder. The Density Profile records the first as Gap between related elements and the third as Gap between sections; the middle one is a ladder step between them. Measure between contents, so a row's own padding counts as distance inside its group.
 - **Proximity before lines.** Group with space first; add a divider only where space cannot do it.
 - **A heading belongs to what follows.** Give it more space above than below.
 - **Inside is tighter than outside.** A container's padding does not exceed the gap between containers.
@@ -142,13 +142,13 @@ Motion explains a change: where something came from and what changed. It also ha
 
 ## The Craft Checklist
 
-Run each check on a rendered screen, not on source code. Each gives **pass**, **fail**, or **not applicable**, written with its ID; a fail names the element that fails. IDs are stable: new checks are appended, never renumbered.
+Run each check on a rendered screen, not on source code. Each gives **pass**, **fail**, or **not applicable**, written with its ID; a fail names the element that fails. IDs are stable: new checks are appended, never renumbered. Where a pass condition is a measurement (a text size, a line height, the number of sizes or weights), read the computed value from the rendered page when the host allows; otherwise estimate from the image and say it was estimated. A check about a state or a screen that was not rendered is not applicable.
 
 | ID | Check | Pass when |
 | --- | --- | --- |
 | V1 | One lead | Squinting, or at 25% zoom, one element is seen first on the core-task screen, and it is the answer or action that task needs (the Hierarchy decision). |
 | V2 | Type contrast | The lead text and the body text have the size relation recorded as the type character; the screen uses at most four text sizes and two weights. |
-| V3 | Chinese typography | Chinese text has a line height of at least 1.5, and at least 1.6 where it runs to two or more lines; lines hold at most about 40 full-width characters; no Chinese text is italic; changing figures and table figures are tabular; no text is under 12px. |
+| V3 | Chinese typography | Chinese sentences that run to two or more lines have a line height of at least 1.6, and single-line rows, labels, and headings use the line height of their recorded typescale role; lines hold at most about 40 full-width characters; no Chinese text is italic; figures in tables, and figures that change while the screen is open, are tabular; no text is under 12px. |
 | V4 | Spacing rhythm | Three distances can be told apart at a glance (inside a group, between groups, between sections); a heading sits closer to what it introduces than to what precedes it. |
 | V5 | Alignment | In each column, text and controls share at most three left edges; a column of numbers is right-aligned with equal decimals; a label and its value share a baseline. |
 | V6 | Proportion | Region sizes follow importance: the lead region is visibly larger than its neighbors, and equal tiles hold only items of equal importance. |
@@ -156,21 +156,21 @@ Run each check on a rendered screen, not on source code. Each gives **pass**, **
 | V8 | Color restraint | The primary color appears only where the direction says; each color means one thing on the screen; neutrals carry the page. |
 | V9 | Icons and imagery | Icons come from one family with one stroke weight and size; no emoji stands in for an icon; images show product content. |
 | V10 | Data display | Key figures have units and consistent precision; a rise, a fall, or a status carries a cue other than color. |
-| V11 | State voice | Each empty, loading, error, or success state on the path says what happened and offers a next step, in the same type and spacing system as the rest. |
-| V12 | Signature present | Each recorded signature element appears on the core-task screens listed under Appears and on none listed under Never appears. |
+| V11 | State voice | Each empty, loading, error, or success state that was rendered says what happened and offers a next step, in the same type and spacing system as the rest. |
+| V12 | Signature present | Each recorded signature element appears on the core-task screens listed under Appears and on none listed under Never appears, among the screens that were rendered. |
 | V13 | Swap test | With the product name and logo replaced by a competitor's, the screen is still recognizable as this direction by its signature, type character, or composition. |
 
-V12 and V13 are not applicable when `DESIGN_DIRECTION.md` has no Concept And Signature section. Say so in one sentence and offer to add it; do not invent a signature in order to check it.
+V12 and V13 are not applicable when `DESIGN_DIRECTION.md` has no Concept And Signature section. Say so in one sentence and offer to add it; do not invent a signature in order to check it. In the same way, the parts of V2, V7, and V8 that compare against a recorded type character, shape character, or color placement are not applicable when the direction does not record them (an older `DESIGN_DIRECTION.md`, or a request done without a direction); check the rest of each.
 
 ## Look At The Result
 
 An agent that never looks at the screen ships work that is tidy in the source and slightly off in the render. In `build` and `fix`, after the requested change is made:
 
-1. **Render** the changed screen at the target viewport from the brief (the device the audience uses), with whatever the host exposes: a browser tool, a headless browser screenshot, Storybook, a simulator. In `build`, save the screenshot to a temporary location outside the project; `fix` already saves `after-<ID>.png`.
+1. **Render** the changed screen at the target viewport from the brief (the device the audience uses), with whatever the host exposes: a browser tool, a headless browser screenshot, Storybook, a simulator. In `build`, save the screenshot to a temporary location outside the project; `fix` renders at the viewport of each finding's before screenshot and saves `after-<ID>.png`, saving it again when step 3 changed the screen. A headless browser may refuse a window as narrow as a phone (Chrome stops at 500px): render the page inside an iframe of the phone's width, or use device emulation.
 2. **Look at the image.** Squint first (V1), then go down the checklist against `DESIGN_DIRECTION.md`: the concept, the signature elements, the type and shape character, the density.
 3. **Correct once.** Fix the failed checks whose fix lies inside what the PM asked for, in one pass, and render again to confirm the fixes landed. Do not start a second round, and do not change what the PM asked for.
 4. **Report in one sentence** what was checked and what was adjusted: 「已用 390px 看過畫面：V4、V5 調整了間距與數字對齊，其餘通過。」
-5. **Outside the request.** A failed check whose fix would touch something the request did not cover, such as a shared component, is left unapplied and goes into the director advice, which keeps its two-sentence limit.
+5. **Outside the request.** A failed check whose fix would touch something the request did not cover, such as a shared component, is left unapplied and goes into the director advice in `build`, which keeps its two-sentence limit, or into the summary in `fix`.
 6. **Cannot render.** Say so and why: 「這次沒辦法把畫面跑出來（專案無法在這裡啟動），視覺自我檢查略過。」 Deliver the requested change regardless.
 
 The self-check never blocks the requested change.

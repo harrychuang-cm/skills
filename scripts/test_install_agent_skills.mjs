@@ -363,6 +363,124 @@ test("a user-scope install records the source checkout beside the skills; projec
   assert.equal(fs.existsSync(path.join(ctx.target, ".agents", "skills", ".cm-skills-source.json")), false);
 });
 
+function userInstall(ctx, home, extra) {
+  return spawnSync(process.execPath, [ctx.installer, "--scope", "user", ...extra],
+    { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+}
+
+test("a link whose target is gone counts as an existing copy: kept as a dependency, refused when named, replaced with --force", (t) => {
+  const ctx = fixture(t);
+  const skillsRoot = path.join(ctx.target, ".agents", "skills");
+  fs.mkdirSync(skillsRoot, { recursive: true });
+  const dependencyLink = path.join(skillsRoot, governance);
+  fs.symlinkSync(path.join(ctx.root, "moved-away"), dependencyLink);
+  const repaired = plainInstall(ctx, ["--skill", native, "--missing-only"]);
+  success(repaired);
+  assert.ok(fs.lstatSync(dependencyLink).isSymbolicLink());
+  assert.ok(installed(ctx, native));
+  assert.ok(installed(ctx, frontend));
+  assert.match(repaired.stdout, /Already installed, left unchanged:\n- codex: ds-governance/);
+
+  const namedLink = path.join(skillsRoot, prototype);
+  fs.symlinkSync(path.join(ctx.root, "moved-away"), namedLink);
+  const before = snapshot(ctx.target);
+  const refused = plainInstall(ctx, ["--skill", prototype]);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /already exists/);
+  assert.doesNotMatch(refused.stderr, /node:fs|\n\s+at /);
+  assert.deepEqual(snapshot(ctx.target), before);
+  success(plainInstall(ctx, ["--skill", prototype, "--force"]));
+  assert.equal(fs.lstatSync(namedLink).isSymbolicLink(), false);
+  assert.ok(installed(ctx, prototype));
+});
+
+test("two agents that share one skills folder are installed once, and --missing-only reports no error", (t) => {
+  const ctx = fixture(t);
+  const home = path.join(ctx.root, "home");
+  fs.mkdirSync(path.join(home, ".claude", "skills"), { recursive: true });
+  fs.mkdirSync(path.join(home, ".cursor"), { recursive: true });
+  fs.symlinkSync(path.join(home, ".claude", "skills"), path.join(home, ".cursor", "skills"));
+  const first = userInstall(ctx, home, ["--agent", "all", "--skill", native]);
+  success(first);
+  assert.match(first.stdout, /Same folder as another agent, handled once:\n[\s\S]*- cursor: native-product-implementation -> .*\(same folder as claude\)/);
+  for (const folder of [".claude", ".agents"]) {
+    assert.ok(fs.existsSync(path.join(home, folder, "skills", native, "SKILL.md")));
+    assert.ok(fs.existsSync(path.join(home, folder, "skills", ".cm-skills-source.json")));
+  }
+  const before = snapshot(home);
+  const again = userInstall(ctx, home, ["--agent", "all", "--skill", native, "--missing-only"]);
+  success(again);
+  assert.match(again.stdout, /Nothing to install/);
+  assert.deepEqual(snapshot(home), before);
+});
+
+test("a skills folder linked to the source checkout is never emptied by --force, and --missing-only still works there", (t) => {
+  const ctx = fixture(t);
+  const home = path.join(ctx.root, "home");
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  fs.symlinkSync(ctx.source, path.join(home, ".claude", "skills"));
+  const before = snapshot(ctx.source);
+  for (const extra of [["--force"], ["--force", "--dry-run"]]) {
+    const refused = userInstall(ctx, home, ["--agent", "claude", "--skill", native, ...extra]);
+    assert.notEqual(refused.status, 0, extra.join(" "));
+    assert.match(refused.stderr, /Refusing to install into the source skill directory/);
+    assert.deepEqual(snapshot(ctx.source), before);
+  }
+  const kept = userInstall(ctx, home, ["--agent", "claude", "--skill", native, "--missing-only", "--dry-run"]);
+  success(kept);
+  assert.match(kept.stdout, /Nothing to install/);
+  assert.deepEqual(snapshot(ctx.source), before);
+});
+
+test("a dry run that would stop at an existing copy does not say everything is present, and a forced one marks what it replaces", (t) => {
+  const ctx = fixture(t);
+  success(plainInstall(ctx, ["--skill", native]));
+  const stopped = plainInstall(ctx, ["--skill", native, "--dry-run"]);
+  success(stopped);
+  assert.doesNotMatch(stopped.stdout, /Nothing to install/);
+  assert.match(stopped.stdout, /Nothing would be copied/);
+  assert.match(stopped.stdout, /the real run stops before copying anything/);
+  const forced = plainInstall(ctx, ["--skill", native, "--force", "--dry-run"]);
+  success(forced);
+  assert.match(forced.stdout, /- codex: native-product-implementation -> .*\(replaces the existing copy\)/);
+  assert.doesNotMatch(forced.stdout, /ds-governance -> .*replaces/);
+});
+
+test("a destination that cannot be written fails with a message, not a stack trace", { skip: process.getuid?.() === 0 }, (t) => {
+  const ctx = fixture(t);
+  const skillsRoot = path.join(ctx.target, ".agents", "skills");
+  fs.mkdirSync(skillsRoot, { recursive: true });
+  fs.chmodSync(skillsRoot, 0o555);
+  let result;
+  try {
+    result = plainInstall(ctx, ["--skill", native]);
+  } finally {
+    fs.chmodSync(skillsRoot, 0o755);
+  }
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /EACCES|permission denied/i);
+  assert.match(result.stderr, /The install stopped part-way/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test("the repository registry brings uiux-director's three skills along, and storybook-product-prototype brings none back", (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "cm-skills-registry-home-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const run = (skill) => spawnSync(process.execPath, [path.join(scriptsRoot, "install_agent_skills.mjs"),
+    "--scope", "user", "--agent", "claude", "--skill", skill, "--dry-run"],
+    { encoding: "utf8", env: { ...process.env, HOME: home, USERPROFILE: home } });
+  const names = (stdout) => [...stdout.matchAll(/^- claude: (\S+) -> /gm)].map((match) => match[1]).sort();
+  const director = run("uiux-director");
+  success(director);
+  assert.deepEqual(names(director.stdout), ["anti-ai-style", "ds-governance", "storybook-product-prototype", "uiux-director"]);
+  assert.match(director.stdout, /storybook-product-prototype -> .*\(companion of uiux-director\)/);
+  assert.match(director.stdout, /anti-ai-style -> .*\(support for uiux-director\)/);
+  const prototypeOnly = run(prototype);
+  success(prototypeOnly);
+  assert.deepEqual(names(prototypeOnly.stdout), [prototype]);
+  assert.deepEqual(fs.readdirSync(home), []);
+});
+
 test("every skill named in the repository registry has a folder, and its roles are known", () => {
   const repository = path.resolve(scriptsRoot, "..");
   const registry = JSON.parse(fs.readFileSync(path.join(scriptsRoot, "skill-dependencies.json"), "utf8"));
