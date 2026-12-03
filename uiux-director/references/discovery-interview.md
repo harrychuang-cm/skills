@@ -24,7 +24,7 @@ Stop interviewing and summarize when all of these hold:
 2. The product purpose is known: the problem and the outcome for the user.
 3. Up to three core tasks are known.
 4. How success is observed is known.
-5. Questions 9–12 (brand materials, liked references, secondary users, non-goals) have each been asked once. Later steps depend on them: key colors need brand materials, research starts from the PM's references, and the summary lists non-goals. The PM may skip any of them; a skipped one becomes an `unconfirmed` assumption.
+5. Questions 9–13 (brand materials, liked references, secondary users, non-goals, first impression) have each been asked once. Later steps depend on them: key colors need brand materials, research starts from the PM's references, the summary lists non-goals, and the direction starts from the first impression. The PM may skip any of them; a skipped one becomes an `unconfirmed` assumption, except question 13, where "no preference" is a complete answer.
 
 ## Question Bank
 
@@ -44,6 +44,7 @@ Ask in this order and skip what is answered. The example wording is for a Tradit
 | 10 | Liked references | Direction: websites, apps, or screenshots the PM likes, competitors included | 「有沒有你喜歡、想參考的網站、App 或截圖？不限同產業，競爭對手也可以，截圖直接貼上來就好。」 Then, for each one: 「你喜歡它哪一點？例如字很大、首頁很乾淨、重要數字一眼就看到。」 |
 | 11 | Secondary users | Optional | 「還有沒有第二類使用者？例如主管、客服、家人。」 |
 | 12 | Non-goals | What the product will not do | 「有沒有明確不做的事？先講清楚可以避免之後功能越長越多。」 |
+| 13 | First impression | Optional: the feeling the screen gives at first sight, in the PM's own words | 「使用者第一眼看到畫面，你希望他有什麼感覺？用你自己的話就好，例如沉穩、專業、溫暖、高級；沒有特別想法也可以。」 |
 
 ## Brand Materials And Liked References
 
@@ -56,13 +57,21 @@ Questions 9 and 10 ask for two different things; keep them apart.
 
 Translating liked references into borrow and not-borrow entries happens in [product-research.md](product-research.md) › Start From The PM's References.
 
+## First Impression
+
+Question 13 collects a feeling word. It is never rejected and never used as a reason by itself.
+
+- Take the word as the PM says it. The one follow-up (what it has to make the user feel or do, or which product gives that feeling) and the translation into design moves belong to the direction step: [visual-craft.md](visual-craft.md) › Feeling Words Into Moves.
+- A PM who uses a feeling word at any other point, in any mode, is answering this question; handle it the same way.
+- "No preference" is recorded as such. Do not press, and do not supply a word on the PM's behalf.
+
 ## Summary And Confirmation
 
 When the stop conditions are met:
 
-1. Show a short summary in the conversation: target users, purpose, core tasks, success measures, non-goals, the brand materials and liked references with what the PM likes about each, and any assumptions marked as unconfirmed.
+1. Show a short summary in the conversation: target users, purpose, core tasks, success measures, non-goals, the brand materials and liked references with what the PM likes about each, the first-impression word when the PM gave one, and any assumptions marked as unconfirmed.
 2. Ask the PM to confirm or correct it.
-3. After confirmation, write `PRODUCT_BRIEF.md` from [../assets/PRODUCT_BRIEF.template.md](../assets/PRODUCT_BRIEF.template.md), copy the core tasks into `EXPERIENCE_MAP.md`, and append a `DECISION_LOG.md` entry.
+3. After confirmation, write `PRODUCT_BRIEF.md` from [../assets/PRODUCT_BRIEF.template.md](../assets/PRODUCT_BRIEF.template.md), copy the core tasks into `EXPERIENCE_MAP.md`, and append a `DECISION_LOG.md` entry. The first-impression word goes in that entry in the PM's own words; the direction step records its meaning and moves in `DESIGN_DIRECTION.md`.
 4. Continue with research ([product-research.md](product-research.md)).
 
 ## Review Variant: Existing Product Without A Brief

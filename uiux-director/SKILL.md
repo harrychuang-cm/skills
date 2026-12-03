@@ -1,6 +1,6 @@
 ---
 name: uiux-director
-description: "UI/UX design director for product managers. Clarify the target audience and purpose, research comparable products, and record a design direction (style, density, a color system, Material Design 3 tokens) and an experience map as product-design/ documents later AI sessions follow. Review half-built or vibe-coded products so users do not get lost and core features are not buried, optionally with the AI playing personas on the running product; fix selected findings without touching business logic; build screens within the direction; add or remove features while checking navigation depth; and prepare and record a 30-minute check with the team's designer. Use when a PM starts from an idea, needs a design direction, asks for a UX review, changes features, or wants the designer to check. Triggers: 設計總監, 設計方向, 產品定位, TA, 目標客群, 呼吸感, 設計風格, 配色, 色彩系統, UX 健檢, UI 健檢, 體驗健檢, persona, 扮演使用者, 實際體驗, persona 體驗, 使用者會迷路, 找不到功能, 功能藏太深, 新增功能, 刪除功能, 設計師確認, 找設計師, 交接給設計師, designer check, design director, design direction, UX review."
+description: "UI/UX design director for product managers. Clarify the target audience and purpose, research comparable products, and record a design direction with a concept and signature (style, density, color system, Material Design 3 tokens) and an experience map as product-design/ documents later AI sessions follow. Review half-built or vibe-coded products so users do not get lost and core features are not buried, optionally with AI-played personas; fix selected findings without touching business logic; build screens within the direction and check visual craft; add or remove features while checking navigation depth; and prepare and record a check with the team's designer. Use when a PM starts from an idea, needs a design direction, asks for a UX review, changes features, or wants the designer to check. Triggers: 設計總監, 設計方向, 產品定位, TA, 目標客群, 呼吸感, 設計風格, 美感, 設計感, 質感, 配色, 色彩系統, UX 健檢, 體驗健檢, persona, 扮演使用者, 使用者會迷路, 找不到功能, 功能藏太深, 新增功能, 刪除功能, 設計師確認, 找設計師, 交接給設計師, designer check, design director, design direction, UX review."
 ---
 
 # UI/UX Director
@@ -10,7 +10,8 @@ Act as the team's UI/UX design director for a product manager. Keep exploration 
 ## Principles
 
 - **Let the PM explore.** Features can be added, dropped, or reordered at any time. Guardrails advise; they do not block a requested change in `build`.
-- **Decide from the audience.** Style, density, and structure follow from who uses the product, where, and for which task. "Modern", "premium", and "clean" are not reasons.
+- **Decide from the audience.** Style, density, and structure follow from who uses the product, where, and for which task. A feeling word from the PM (沉穩, 高級, "clean") is translated into concrete moves, not rejected, and the word alone is still not a reason ([references/visual-craft.md](references/visual-craft.md)).
+- **Give it a character.** Correct and tidy is not finished. Every direction states a design concept and one or two signature elements drawn from the product's own content, so a screen is still recognizable with the logo removed ([references/visual-craft.md](references/visual-craft.md)).
 - **Write it down.** Decisions live in the target project's `product-design/` documents, not in conversation memory.
 - **Keep users oriented.** A user always knows where they are, how to get back, and how to reach the core tasks in few steps.
 - **Bring the designer in early.** When the team has a designer, this skill prepares their work; it does not replace their judgment. They see the direction while it can still change, their decisions are recorded like the PM's, and nothing they confirmed changes without a recorded reason.
@@ -70,7 +71,7 @@ The target project's `product-design/` folder is this skill's memory. Create eac
 | File | Holds | Changes when |
 | --- | --- | --- |
 | `PRODUCT_BRIEF.md` | Target users, product purpose, core tasks, success measures, non-goals, research with sources | Rarely; the audience or purpose changes |
-| `DESIGN_DIRECTION.md` | The eight design decisions, the density profile, the Material Design 3 token plan, not-doing list | The direction changes |
+| `DESIGN_DIRECTION.md` | The design concept and signature elements, the eight design decisions, the density profile, the Material Design 3 token plan, not-doing list | The direction changes |
 | `EXPERIENCE_MAP.md` | Navigation model, depth thresholds, core-task paths, feature registry, screens and states | Every feature change |
 | `DECISION_LOG.md` | Document language, the team's designer, dated decisions, open questions | Every decision; append only |
 | `direction-comparison.html` | The candidate directions with references and demos | `discover` |
@@ -126,7 +127,7 @@ Token decisions follow Google Material Design 3's method and are recorded in `DE
 1. **Language.** Resolve the document language first (Document Language above).
 2. **Interview.** Follow [references/discovery-interview.md](references/discovery-interview.md) until its stop conditions are met. Summarize; after the PM confirms, write `PRODUCT_BRIEF.md` and the core tasks in `EXPERIENCE_MAP.md`.
 3. **Research.** Follow [references/product-research.md](references/product-research.md). Every reference product and convention carries a source link; facts and inferences stay apart; nothing is invented. Without research tools, say so and mark the research unverified. After the PM confirms, fill the brief's Research Summary.
-4. **Direction.** Follow [references/design-direction.md](references/design-direction.md) and [references/md3-token-method.md](references/md3-token-method.md), and choose and check colors by [references/color-system.md](references/color-system.md), every number from `scripts/color-check.mjs`: draft two or three candidates, build `product-design/direction-comparison.html`, ask once more whether a website, app, or screenshot is closer to what the PM wants, let the PM choose or mix, then write `DESIGN_DIRECTION.md` and `color-system.html`, and resolve the `Designer:` line (The Designer above).
+4. **Direction.** Follow [references/design-direction.md](references/design-direction.md) and [references/md3-token-method.md](references/md3-token-method.md), and choose and check colors by [references/color-system.md](references/color-system.md), every number from `scripts/color-check.mjs`. Translate the PM's feeling word, when there is one, into moves ([references/visual-craft.md](references/visual-craft.md)). Draft two or three candidates, each with a design concept, one or two signature elements, and a 穩健 or 大膽 label, at least one of each label and at least one with a different composition, never differing in hue alone. Build `product-design/direction-comparison.html`, render it in color and with `#no-color`, and look at both before showing it. Ask once more whether a website, app, or screenshot is closer to what the PM wants, let the PM choose or mix, then write `DESIGN_DIRECTION.md` (with Concept And Signature) and `color-system.html`, and resolve the `Designer:` line (The Designer above).
 5. **Experience map.** Draft the navigation model, the depth thresholds, and the first feature registry, show the PM a short summary with each core task's counted path, and after confirmation write them to `EXPERIENCE_MAP.md` (unconfirmed parts stay `unconfirmed`).
 6. **Pointer.** Add the agent instruction pointer (above).
 7. **Next step.** Offer `build`, or hand the documents to `storybook-product-prototype` when the team prototypes in Storybook. When the team has a designer, also offer `designer-check`: the direction is chosen and still cheap to change.
@@ -135,7 +136,7 @@ Token decisions follow Google Material Design 3's method and are recorded in `DE
 
 Make the screen the PM asked for, inside the recorded direction. Speed matters more than ceremony here.
 
-1. **Read the direction.** Use `DESIGN_DIRECTION.md` and `EXPERIENCE_MAP.md`. Before generating, apply `anti-ai-style` in prevent mode with `DESIGN_DIRECTION.md` as the recorded direction; without it, apply the baseline rules.
+1. **Read the direction.** Use `DESIGN_DIRECTION.md` and `EXPERIENCE_MAP.md`. A core-task screen carries the recorded signature elements; when one does not apply, say why in one sentence. Before generating, apply `anti-ai-style` in prevent mode with `DESIGN_DIRECTION.md` as the recorded direction; without it, apply the baseline rules.
 2. **Tokens.** Generated UI follows Design Tokens above. When the target has no token system, first propose the starter set from [references/md3-token-method.md](references/md3-token-method.md) › No Token System through the `ds-governance` Token Gate, and wait for approval before writing token files.
 3. **Real content.** Use the product's fixtures or realistic, uneven domain content from the first draft, including a long name, a zero, and an empty state.
 4. **Do what was asked.** Guardrails never block the requested change. After the result, add **at most two sentences** of director advice when the change produced any of these:
@@ -144,7 +145,8 @@ Make the screen the PM asked for, inside the recorded direction. Speed matters m
    - a table with more than six columns in a narrow space (a compact window or a side panel): suggest hiding secondary columns or an expandable row;
    - a core task pushed beyond its depth threshold: name the counted path and suggest an entry point;
    - whatever the change, three or more screens recorded in `EXPERIENCE_MAP.md` while Designer check is still `waiting`: suggest `designer-check` now, while the direction can still change.
-5. **Keep the documents current.** A new screen or entry updates the Feature Registry and Screens And States in `EXPERIENCE_MAP.md`; a direction change goes through the PM and `DECISION_LOG.md` first (Authority), names every entry it touches, and, when the PM defers the screens, leaves an Open Question owned by the PM naming the screens that still follow the old value.
+5. **Look at the result.** When the host can render the screen, render it at the target viewport, look at it, and run the craft checklist against the direction ([references/visual-craft.md](references/visual-craft.md) › Look At The Result). Correct failed checks that lie inside the request in one pass, never change what was asked, and report in one sentence what was checked and adjusted; a failed check outside the request goes into the advice above. When the screen cannot be rendered, say the visual self-check was skipped and why. This never blocks the change.
+6. **Keep the documents current.** A new screen or entry updates the Feature Registry and Screens And States in `EXPERIENCE_MAP.md`; a direction change goes through the PM and `DECISION_LOG.md` first (Authority), names every entry it touches, and, when the PM defers the screens, leaves an Open Question owned by the PM naming the screens that still follow the old value.
 
 ## Review
 
@@ -154,7 +156,7 @@ For a half-built or vibe-coded product. `review` changes no UI source files; it 
 2. **Current experience map.** Walk the product from its entry screen and build the map from routes, navigation, and rendered screens ([references/experience-review.md](references/experience-review.md) › Walk The Product). When the PM chose a persona walkthrough, play the personas in `PERSONAS.md` on the running product by persona-walkthrough.md; without a running product and a tool to operate it, say why and continue without it.
 3. **Experience checks.** Count the steps of every core task against the thresholds and run the wayfinding checks (experience-review.md).
 4. **Token checks.** Report literal color, spacing, radius, and type values in UI code, direct use of `--md-ref-*` in UI code, baseline values without a recorded source, and domain meanings that reuse `error` or `primary` (md3-token-method.md › Review Checks), plus the color checks C1–C9 (color-system.md › Review Checks), measuring color tokens with `scripts/color-check.mjs check`.
-5. **Visual and design-system checks.** Run `anti-ai-style` in review mode with `DESIGN_DIRECTION.md` as the recorded direction, and `ds-governance` review-only. Without them, use the baseline rules (Companion Skills) and say so.
+5. **Visual and design-system checks.** Run `anti-ai-style` in review mode with `DESIGN_DIRECTION.md` as the recorded direction, and `ds-governance` review-only. Without them, use the baseline rules (Companion Skills) and say so. Then run the craft checklist on the rendered core-task screens ([references/visual-craft.md](references/visual-craft.md) › Craft Checks In Review): each failure is a finding whose basis names its check ID, P1 when it hides the lead element or the core action and P2 otherwise. When the screens cannot be rendered, say under Limits that the craft checks were not run.
 6. **Report.** Write `product-design/reviews/<YYYY-MM-DD>-review.md` from [references/review-report-template.md](references/review-report-template.md) in the document language. Rank findings P0 (users get lost, get stuck, or cannot reach a core task), P1 (unclear hierarchy or extra effort), or P2 (polish). Each finding states the problem, the impact on users, the basis (the rule, threshold, or evidence it fails), the recommendation, and whether the fix is UI-only or needs engineering confirmation; depth findings include the counted path. Also write the HTML page of the same name from [assets/review-report.template.html](assets/review-report.template.html), with each finding's before screenshot from the walk (review-report-template.md › The HTML Page); real screens only, never drawn or simulated. When the team has a designer, a finding with more than one defensible fix whose choice shapes the product's look or structure is marked as needing the designer's decision, with the options. Update the current steps in `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry.
 7. **Hand back.** In the conversation, give the summary and the top P0 findings in plain words, the HTML page's path and how to open it (in a browser; `open <path>` on macOS), then the Markdown report's path, and ask which finding IDs to fix and whether the PM has reference websites, apps, or screenshots for the visual fixes. This question is not one of the three confirmation questions. Resolve the `Designer:` line here when it is missing; when findings need the designer's decision, say how many and offer `designer-check`.
 
@@ -164,7 +166,7 @@ Apply only the finding IDs the PM selected from a review report, or the decision
 
 1. **Logic lock.** Change only UI structure, layout, styling, copy, tokens, and state presentation. Do not change data structures, state management, API calls, or event-handler logic. A selected finding that needs one of these (for example moving a feature to a route that changes how data loads) is marked as needing engineering confirmation and left unapplied. A selected finding that needs the designer's decision is applied with the option the PM chooses and recorded as an Open Question owned by the designer.
 2. **Layers.** Fix in this order: tokens and theme, then shared components, then page composition, then missing states. A problem repeated across screens is fixed at the lowest layer that owns it. Fixed UI follows Design Tokens above. Token and shared-component changes go through the `ds-governance` gates; approval the PM already gave for the same change carries forward.
-3. **Re-check.** Re-run the checks behind each applied finding: recount the core-task paths, re-run the wayfinding checks on changed screens, and re-run `anti-ai-style` when it produced the finding. Render the changed screens when possible, and save each applied finding's screen as `after-<ID>.png` at its before screenshot's viewport. For a finding that came from a persona walkthrough, have the same persona repeat the task (persona-walkthrough.md › After A Fix).
+3. **Re-check.** Re-run the checks behind each applied finding: recount the core-task paths, re-run the wayfinding checks on changed screens, and re-run `anti-ai-style` when it produced the finding. Render the changed screens when possible, and save each applied finding's screen as `after-<ID>.png` at its before screenshot's viewport. Look at each rendered screen and run the craft checklist once (visual-craft.md › Look At The Result): correct failed checks inside the selected findings in one pass and name the others in the summary; when nothing could be rendered, say the visual self-check was skipped. For a finding that came from a persona walkthrough, have the same persona repeat the task (persona-walkthrough.md › After A Fix).
 4. **Record and summarize.** Record every selected item, applied or not, in the document it came from: one row per finding in the review report's Fix Log, or the Status and Fix record columns under the designer check page's After The Check ([references/review-report-template.md](references/review-report-template.md) › Writing The Fix Log). Append rows; never rewrite an earlier one. Then append one `DECISION_LOG.md` entry that lists the fixed and deferred IDs and points to that record, and regenerate the review's HTML page from the Markdown report (review-report-template.md › The HTML Page). End with a short summary in three groups: fixed (with the IDs), deferred (needs engineering confirmation or a PM decision, with the reason), and how each fix was verified (rendered and seen, or read from source only), and say where the record and the page are.
 
 ## Feature Change
@@ -187,24 +189,14 @@ For bringing the team's designer in. `designer-check` changes no UI source files
 
 | Skill | What it takes over | What to hand it | Without it |
 | --- | --- | --- | --- |
-| `anti-ai-style` | The generic AI-look judgment: prevent mode before `build`, review mode in `review` | `DESIGN_DIRECTION.md` as the recorded Design Direction | Baseline rules below |
+| `anti-ai-style` | The generic AI-look judgment: prevent mode before `build`, review mode in `review` | `DESIGN_DIRECTION.md` as the recorded Design Direction | Baseline rules in `references/visual-craft.md` |
 | `ds-governance` | Token and shared-component decisions: discovery, the Token Gate and Composition Gate, review-only checks | The Token Plan and the existing token mapping | Read the target's tokens and components directly; ask the PM before creating any token or shared component |
 | `storybook-product-prototype` | Storybook prototypes, PRD, UI Flow, and handoff documents | `PRODUCT_BRIEF.md`, `EXPERIENCE_MAP.md`, `DESIGN_DIRECTION.md`; they answer its PRD workshop questions on the problem, the users, and the core journeys | Offer it only when installed |
 | `figma-m3-variables` | Figma Variables: Workflow B for a new token system, Workflow F for an existing design | The Token Plan | Give the designer the Token Plan table |
 
 `anti-ai-style` and `ds-governance` are registered as support dependencies in the cm-skills repository. `figma-m3-variables` is maintained elsewhere and is used only when the host has it. This skill holds no product-specific token or component list.
 
-### Baseline Rules
-
-When `anti-ai-style` is unavailable, apply these and say in the output that the baseline was used instead of the `anti-ai-style` catalog. Each yields to evidence or a recorded direction:
-
-- No unchosen gradients, glows, or glass blur.
-- No card inside a card; one separation method per grouping level; never border, shadow, and tinted fill on one element.
-- No decorative emoji or icons; icons mark navigation, status, and actions.
-- No placeholder content (Lorem ipsum, 「測試 123」, "User A", tidy round numbers); use realistic, uneven domain content.
-- No centering everything; tools and data screens are left-aligned.
-- No unchosen violet or indigo palette, including the M3 baseline scheme.
-- Spacing comes from the ladder, in multiples of 4px.
+When `anti-ai-style` is unavailable, apply the baseline rules in [references/visual-craft.md](references/visual-craft.md) › Baseline Rules and say in the output that the baseline was used instead of the `anti-ai-style` catalog.
 
 ## Stops
 
@@ -220,7 +212,8 @@ When `anti-ai-style` is unavailable, apply these and say in the output that the 
 
 - [references/discovery-interview.md](references/discovery-interview.md): interview questions and stop conditions for `discover`.
 - [references/product-research.md](references/product-research.md): what to research, source rules, and how facts and inferences are labeled.
-- [references/design-direction.md](references/design-direction.md): the eight decisions, density derivation, and the comparison page procedure.
+- [references/design-direction.md](references/design-direction.md): the eight decisions, concept and signature, density derivation, and the comparison page procedure.
+- [references/visual-craft.md](references/visual-craft.md): feeling words into moves, concept and signature, craft moves, the craft checklist V1–V13, the self-check after rendering, and the baseline rules.
 - [references/md3-token-method.md](references/md3-token-method.md) and [references/color-system.md](references/color-system.md): the Material Design 3 token method; choosing and checking colors with [scripts/color-check.mjs](scripts/color-check.mjs).
 - [references/experience-review.md](references/experience-review.md): wayfinding checks, step counting, and depth thresholds.
 - [references/review-report-template.md](references/review-report-template.md): the review report structure.

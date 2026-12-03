@@ -11,14 +11,17 @@ Copy to the target project as product-design/direction-comparison.html and fill 
 How to fill:
 - Write every visible text in the document language recorded in DECISION_LOG.md; set <html lang> to match. This template's text is Traditional Chinese.
 - Show two or three candidates. Delete the third <section class="candidate"> when there are two.
-- Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them. Change only those blocks to change how a candidate looks.
-- The demo markup between the "demo:start" and "demo:end" comments is identical in every candidate. It uses only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, and shape: no hex values, no --md-ref-*, and no px values except the demo frame's width and 1px hairlines.
-- Replace the example demo with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
+- Each candidate's header shows its name, a stance tag (穩健 for the steadier option, 大膽 for the bolder one; at least one of each), a one-sentence design concept, and one or two signature elements (references/visual-craft.md › Concept And Signature).
+- Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them.
+- Every demo shows the same content and the same primary action. Each demo has its own markup between its "demo:start" and "demo:end" comments and chooses its own composition: what leads, how the content is grouped, how the key figure is shown. At least one candidate differs from the others in composition, and candidates never differ in hue alone.
+- Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, and shape: no hex values, no --md-ref-*, and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr) are fine.
+- Keep the two "去掉顏色看" / "恢復顏色" links. Opening the page with #no-color at the end of the address shows the candidates in greyscale; they must still be told apart. Look at that view before showing the page to the PM.
+- Replace the example demos with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
 - Every candidate lists at least two real reference products from the research, each with its source URL, what to borrow, and what not to borrow. Link to sources; embed third-party images only when the PM supplied them.
 - No external resources: no web fonts, no CDN scripts or styles. Use locally installed fonts and say in the candidate which family is intended when the demo shows a local substitute.
 - Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
-- Long names: the example truncates them with an ellipsis. For large-type or spacious candidates, wrap instead (white-space: normal) so enlarged text is never cut off.
-- The values in the three candidate blocks below are examples for a stock watchlist. Replace all of them.
+- Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
+- The three examples below show one stock watchlist three ways: list-led, grouped, and summary-led. Replace all of them, values and markup.
 -->
 <style>
   :root {
@@ -77,11 +80,23 @@ How to fill:
 
   .candidate-head .label { margin: 0; color: var(--page-muted); font-size: 13px; }
   .candidate-head h2 { margin: 2px 0 4px; font-size: 20px; line-height: 1.35; }
-  .candidate-head .summary { margin: 0 0 16px; }
+  .candidate-head .concept { margin: 0 0 8px; }
+  .candidate-head .signature { margin: 0 0 16px; font-size: 14px; }
+  .candidate-head .signature span { color: var(--page-muted); margin-right: 8px; }
+
+  .stance { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 4px; font-size: 12px; line-height: 20px; }
+  .stance--steady { background: var(--page-bg); color: var(--page-text); }
+  .stance--bold { background: var(--page-text); color: var(--page-surface); }
 
   .frame-label { margin: 0 0 8px; color: var(--page-muted); font-size: 13px; }
 
   .demo-frame { margin-bottom: 20px; }
+  .demo-mat { padding: 12px; border-radius: 8px; background: var(--page-bg); }
+
+  .color-toggle a { color: var(--page-text); font-weight: 600; }
+  .page:target .color-toggle--off,
+  .page:not(:target) .color-toggle--on { display: none; }
+  .page:target .candidates { filter: grayscale(1); }
 
   .facts { margin: 0 0 16px; }
   .facts h3, .refs h3 {
@@ -117,6 +132,7 @@ How to fill:
   @media (max-width: 599px) {
     .page { padding: 20px 16px 32px; }
     .candidate { padding: 16px; }
+    .demo-mat { padding: 8px; }
   }
 
   /* ---------- Shared M3 scales (the same for every candidate) ---------- */
@@ -127,20 +143,20 @@ How to fill:
     --md-sys-spacing-gap-stack-md: 16px;
     --md-sys-spacing-gap-stack-xl: 24px;
     --md-sys-spacing-gap-stack-2xl: 32px;
-    --md-sys-spacing-gap-stack-3xl: 40px;
     --md-sys-spacing-inset-vertical-xs: 8px;
     --md-sys-spacing-inset-vertical-sm: 12px;
     --md-sys-spacing-inset-vertical-md: 16px;
     --md-sys-spacing-inset-vertical-lg: 20px;
+    --md-sys-spacing-inset-horizontal-sm: 12px;
     --md-sys-spacing-inset-horizontal-md: 16px;
-    --md-sys-spacing-inset-horizontal-xl: 24px;
+    --md-sys-shape-corner-extra-small: 4px;
     --md-sys-shape-corner-small: 8px;
     --md-sys-shape-corner-medium: 12px;
     --md-sys-shape-corner-large: 16px;
     --md-sys-shape-corner-full: 999px;
   }
 
-  /* ---------- Candidate A: example values, replace ---------- */
+  /* ---------- Candidate A (list-led, compact, sharp): example values, replace ---------- */
   .candidate--a {
     --md-sys-color-primary: #1f3a68;
     --md-sys-color-on-primary: #ffffff;
@@ -153,10 +169,8 @@ How to fill:
     --md-sys-color-price-fall: #1b7a3a;
     --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-brand-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-title-large-size: 20px;
-    --md-sys-typescale-title-large-line-height: 28px;
-    --md-sys-typescale-headline-small-size: 22px;
-    --md-sys-typescale-headline-small-line-height: 28px;
+    --md-sys-typescale-title-medium-size: 16px;
+    --md-sys-typescale-title-medium-line-height: 24px;
     --md-sys-typescale-body-medium-size: 14px;
     --md-sys-typescale-body-medium-line-height: 20px;
     --md-sys-typescale-label-medium-size: 12px;
@@ -164,17 +178,25 @@ How to fill:
     --md-sys-typescale-label-large-size: 14px;
     --md-sys-typescale-label-large-line-height: 20px;
 
+    --md-comp-screen-shape: var(--md-sys-shape-corner-extra-small);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
     --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
-    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-md);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-sm);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-medium-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-medium-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-medium-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-medium-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-label-large-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-label-large-line-height);
     --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
-    --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-2xs);
-    --md-comp-list-item-text-size: var(--md-sys-typescale-body-medium-size);
-    --md-comp-list-item-text-line-height: var(--md-sys-typescale-body-medium-line-height);
-    --md-comp-filled-button-shape: var(--md-sys-shape-corner-small);
+    --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
+    --md-comp-filled-button-shape: var(--md-sys-shape-corner-extra-small);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
   }
 
-  /* ---------- Candidate B: example values, replace ---------- */
+  /* ---------- Candidate B (grouped, regular, round): example values, replace ---------- */
   .candidate--b {
     --md-sys-color-primary: #24525a;
     --md-sys-color-on-primary: #ffffff;
@@ -187,28 +209,44 @@ How to fill:
     --md-sys-color-price-fall: #237a43;
     --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-brand-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-title-large-size: 22px;
-    --md-sys-typescale-title-large-line-height: 28px;
     --md-sys-typescale-headline-small-size: 24px;
     --md-sys-typescale-headline-small-line-height: 32px;
-    --md-sys-typescale-body-medium-size: 16px;
-    --md-sys-typescale-body-medium-line-height: 24px;
-    --md-sys-typescale-label-medium-size: 13px;
-    --md-sys-typescale-label-medium-line-height: 18px;
-    --md-sys-typescale-label-large-size: 15px;
+    --md-sys-typescale-title-large-size: 22px;
+    --md-sys-typescale-title-large-line-height: 28px;
+    --md-sys-typescale-body-large-size: 16px;
+    --md-sys-typescale-body-large-line-height: 24px;
+    --md-sys-typescale-label-medium-size: 12px;
+    --md-sys-typescale-label-medium-line-height: 16px;
+    --md-sys-typescale-label-large-size: 14px;
     --md-sys-typescale-label-large-line-height: 20px;
 
+    --md-comp-screen-shape: var(--md-sys-shape-corner-large);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
     --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
     --md-comp-section-gap: var(--md-sys-spacing-gap-stack-xl);
-    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-large-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-large-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-large-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-large-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-medium-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-medium-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-label-large-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-label-large-line-height);
+    --md-comp-total-size: var(--md-sys-typescale-headline-small-size);
+    --md-comp-total-line-height: var(--md-sys-typescale-headline-small-line-height);
+    --md-comp-group-shape: var(--md-sys-shape-corner-medium);
+    --md-comp-group-gap: var(--md-sys-spacing-gap-stack-sm);
+    --md-comp-group-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
+    --md-comp-group-padding-horizontal: var(--md-sys-spacing-inset-horizontal-sm);
+    --md-comp-group-head-size: var(--md-sys-typescale-label-large-size);
+    --md-comp-group-head-line-height: var(--md-sys-typescale-label-large-line-height);
+    --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-xs);
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-xs);
-    --md-comp-list-item-text-size: var(--md-sys-typescale-body-medium-size);
-    --md-comp-list-item-text-line-height: var(--md-sys-typescale-body-medium-line-height);
     --md-comp-filled-button-shape: var(--md-sys-shape-corner-full);
     --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-sm);
   }
 
-  /* ---------- Candidate C: example values, replace ---------- */
+  /* ---------- Candidate C (summary-led, spacious, serif lead): example values, replace ---------- */
   .candidate--c {
     --md-sys-color-primary: #7a3e1d;
     --md-sys-color-on-primary: #ffffff;
@@ -221,25 +259,37 @@ How to fill:
     --md-sys-color-price-fall: #1e6b39;
     --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-brand-font: "Songti TC", "Noto Serif TC", serif;
-    --md-sys-typescale-title-large-size: 24px;
-    --md-sys-typescale-title-large-line-height: 32px;
-    --md-sys-typescale-headline-small-size: 28px;
-    --md-sys-typescale-headline-small-line-height: 36px;
-    --md-sys-typescale-body-medium-size: 18px;
-    --md-sys-typescale-body-medium-line-height: 28px;
-    --md-sys-typescale-label-medium-size: 15px;
-    --md-sys-typescale-label-medium-line-height: 20px;
-    --md-sys-typescale-label-large-size: 17px;
-    --md-sys-typescale-label-large-line-height: 24px;
+    --md-sys-typescale-display-small-size: 44px;
+    --md-sys-typescale-display-small-line-height: 52px;
+    --md-sys-typescale-title-large-size: 22px;
+    --md-sys-typescale-title-large-line-height: 28px;
+    --md-sys-typescale-body-large-plus-size: 18px;
+    --md-sys-typescale-body-large-plus-line-height: 28px;
+    --md-sys-typescale-label-large-plus-size: 15px;
+    --md-sys-typescale-label-large-plus-line-height: 22px;
 
+    --md-comp-screen-shape: var(--md-sys-shape-corner-medium);
+    --md-comp-screen-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
     --md-comp-screen-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
-    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-2xl);
+    --md-comp-section-gap: var(--md-sys-spacing-gap-stack-xl);
+    --md-comp-screen-title-size: var(--md-sys-typescale-title-large-size);
+    --md-comp-screen-title-line-height: var(--md-sys-typescale-title-large-line-height);
+    --md-comp-body-text-size: var(--md-sys-typescale-body-large-plus-size);
+    --md-comp-body-text-line-height: var(--md-sys-typescale-body-large-plus-line-height);
+    --md-comp-supporting-text-size: var(--md-sys-typescale-label-large-plus-size);
+    --md-comp-supporting-text-line-height: var(--md-sys-typescale-label-large-plus-line-height);
+    --md-comp-button-label-size: var(--md-sys-typescale-body-large-plus-size);
+    --md-comp-button-label-line-height: var(--md-sys-typescale-body-large-plus-line-height);
+    --md-comp-lead-figure-size: var(--md-sys-typescale-display-small-size);
+    --md-comp-lead-figure-line-height: var(--md-sys-typescale-display-small-line-height);
+    --md-comp-statement-shape: var(--md-sys-shape-corner-small);
+    --md-comp-statement-gap: var(--md-sys-spacing-gap-stack-2xs);
+    --md-comp-statement-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
+    --md-comp-statement-padding-horizontal: var(--md-sys-spacing-inset-horizontal-md);
     --md-comp-list-item-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
     --md-comp-list-item-gap: var(--md-sys-spacing-gap-stack-sm);
-    --md-comp-list-item-text-size: var(--md-sys-typescale-body-medium-size);
-    --md-comp-list-item-text-line-height: var(--md-sys-typescale-body-medium-line-height);
-    --md-comp-filled-button-shape: var(--md-sys-shape-corner-medium);
-    --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-lg);
+    --md-comp-filled-button-shape: var(--md-sys-shape-corner-small);
+    --md-comp-filled-button-padding-vertical: var(--md-sys-spacing-inset-vertical-md);
   }
 
   /* ---------- Demo: uses only var(--md-sys-*) and var(--md-comp-*) ---------- */
@@ -249,13 +299,16 @@ How to fill:
   .swatch--price-rise { background: var(--md-sys-color-price-rise); }
   .swatch--price-fall { background: var(--md-sys-color-price-fall); }
 
+  /* Pieces every composition shares */
   .demo {
     max-width: 360px;
     background: var(--md-sys-color-surface);
     color: var(--md-sys-color-on-surface);
     font-family: var(--md-sys-typescale-plain-font);
-    border-radius: var(--md-sys-shape-corner-large);
-    padding: var(--md-comp-section-gap) var(--md-comp-screen-padding-horizontal);
+    font-size: var(--md-comp-body-text-size);
+    line-height: var(--md-comp-body-text-line-height);
+    border-radius: var(--md-comp-screen-shape);
+    padding: var(--md-comp-screen-padding-vertical) var(--md-comp-screen-padding-horizontal);
     display: flex;
     flex-direction: column;
     gap: var(--md-comp-section-gap);
@@ -266,8 +319,8 @@ How to fill:
   .demo-title {
     margin: 0;
     font-family: var(--md-sys-typescale-brand-font);
-    font-size: var(--md-sys-typescale-title-large-size);
-    line-height: var(--md-sys-typescale-title-large-line-height);
+    font-size: var(--md-comp-screen-title-size);
+    line-height: var(--md-comp-screen-title-line-height);
     font-weight: 600;
   }
   .demo-text-button {
@@ -276,53 +329,19 @@ How to fill:
     padding: 0;
     color: var(--md-sys-color-primary);
     font: inherit;
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
+    font-size: var(--md-comp-button-label-size);
+    line-height: var(--md-comp-button-label-line-height);
     font-weight: 600;
   }
-
-  .demo-summary { display: flex; flex-direction: column; gap: var(--md-comp-list-item-gap); }
-  .demo-caption {
+  .demo-supporting {
     margin: 0;
     color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
   }
-  .demo-total {
-    margin: 0;
-    font-family: var(--md-sys-typescale-brand-font);
-    font-size: var(--md-sys-typescale-headline-small-size);
-    line-height: var(--md-sys-typescale-headline-small-line-height);
-    font-weight: 600;
-  }
-
-  .demo-list { margin: 0; padding: 0; list-style: none; }
-  .demo-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--md-comp-list-item-gap);
-    padding: var(--md-comp-list-item-padding-vertical) 0;
-    border-top: 1px solid var(--md-sys-color-outline-variant);
-    font-size: var(--md-comp-list-item-text-size);
-    line-height: var(--md-comp-list-item-text-line-height);
-  }
-  .demo-row:first-child { border-top: 0; }
-  .demo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-  .demo-symbol {
-    color: var(--md-sys-color-on-surface-variant);
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-  }
-  .demo-price { text-align: right; font-weight: 600; }
-  .demo-change {
-    text-align: right;
-    font-size: var(--md-sys-typescale-label-medium-size);
-    line-height: var(--md-sys-typescale-label-medium-line-height);
-    color: var(--md-sys-color-on-surface-variant);
-  }
-  .demo-change--rise { color: var(--md-sys-color-price-rise); }
-  .demo-change--fall { color: var(--md-sys-color-price-fall); }
-
+  .demo-rise { color: var(--md-sys-color-price-rise); }
+  .demo-fall { color: var(--md-sys-color-price-fall); }
+  .demo-flat { color: var(--md-sys-color-on-surface-variant); }
   .demo-filled-button {
     border: 0;
     border-radius: var(--md-comp-filled-button-shape);
@@ -330,19 +349,117 @@ How to fill:
     background: var(--md-sys-color-primary);
     color: var(--md-sys-color-on-primary);
     font: inherit;
-    font-size: var(--md-sys-typescale-label-large-size);
-    line-height: var(--md-sys-typescale-label-large-line-height);
+    font-size: var(--md-comp-button-label-size);
+    line-height: var(--md-comp-button-label-line-height);
     font-weight: 600;
   }
+  .demo-filled-button--inline { align-self: flex-start; }
+
+  /* Composition: list-led. One line per item, columns aligned. */
+  .demo-inline-summary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--md-comp-list-item-gap); margin: 0; }
+  .demo-inline-total { font-weight: 600; }
+  .demo-table { width: 100%; border-collapse: collapse; }
+  .demo-table th,
+  .demo-table td {
+    padding: var(--md-comp-list-item-padding-vertical) 0 var(--md-comp-list-item-padding-vertical) var(--md-comp-list-item-gap);
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+    text-align: right;
+    white-space: nowrap;
+    font-weight: 400;
+  }
+  .demo-table th:first-child { padding-left: 0; text-align: left; }
+  .demo-table thead th {
+    border-top: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
+  }
+  .demo-table tbody th { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .demo-table .demo-price { font-weight: 600; }
+
+  /* Composition: grouped. The user's categories, each with a subtotal. */
+  .demo-summary { display: flex; flex-direction: column; }
+  .demo-total {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-total-size);
+    line-height: var(--md-comp-total-line-height);
+    font-weight: 600;
+  }
+  .demo-groups { display: flex; flex-direction: column; gap: var(--md-comp-group-gap); }
+  .demo-group {
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-comp-group-shape);
+    padding: var(--md-comp-group-padding-vertical) var(--md-comp-group-padding-horizontal);
+  }
+  .demo-group-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--md-comp-list-item-gap);
+    margin: 0;
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: var(--md-comp-group-head-size);
+    line-height: var(--md-comp-group-head-line-height);
+    font-weight: 400;
+  }
+  .demo-group-subtotal { color: var(--md-sys-color-on-surface); font-weight: 600; }
+  .demo-list { margin: 0; padding: 0; list-style: none; }
+  .demo-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--md-comp-list-item-gap);
+    padding-top: var(--md-comp-list-item-padding-vertical);
+  }
+  .demo-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .demo-price { text-align: right; font-weight: 600; }
+  .demo-change {
+    text-align: right;
+    font-size: var(--md-comp-supporting-text-size);
+    line-height: var(--md-comp-supporting-text-line-height);
+  }
+
+  /* Composition: summary-led. One figure and one plain sentence first. */
+  .demo-statement {
+    display: flex;
+    flex-direction: column;
+    gap: var(--md-comp-statement-gap);
+    background: var(--md-sys-color-surface-container);
+    border-radius: var(--md-comp-statement-shape);
+    padding: var(--md-comp-statement-padding-vertical) var(--md-comp-statement-padding-horizontal);
+  }
+  .demo-lead {
+    margin: 0;
+    font-family: var(--md-sys-typescale-brand-font);
+    font-size: var(--md-comp-lead-figure-size);
+    line-height: var(--md-comp-lead-figure-line-height);
+    font-weight: 600;
+  }
+  .demo-lead-unit { font-size: 0.5em; margin-right: 0.2em; }
+  .demo-sentence { margin: 0; text-wrap: balance; }
+  .demo-big-list { margin: 0; padding: 0; list-style: none; }
+  .demo-big-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--md-comp-list-item-gap);
+    padding: var(--md-comp-list-item-padding-vertical) 0;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .demo-big-row:first-child { border-top: 0; padding-top: 0; }
+  .demo-big-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  .demo-big-change { text-align: right; white-space: nowrap; font-weight: 600; }
+  .demo-big-row .demo-supporting:last-child { text-align: right; }
 </style>
 </head>
 <body>
-<div class="page">
+<div class="page" id="no-color">
   <header class="page-header">
     <p class="eyebrow">產品名稱 · 設計方向</p>
     <h1>選一個設計方向</h1>
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
-    <p>三個方向都用同一個畫面示範，只有配色、字級、密度與圓角不同。</p>
+    <p>三個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
+    <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出三個方向，代表差別不只在配色。</p>
+    <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，三個方向應該還分得出來。<a href="#">恢復顏色</a></p>
     <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
   </header>
 
@@ -350,60 +467,69 @@ How to fill:
 
     <section class="candidate candidate--a" aria-labelledby="candidate-a-name">
       <header class="candidate-head">
-        <p class="label">方向 A</p>
+        <p class="label">方向 A<span class="stance stance--steady">穩健</span></p>
         <h2 id="candidate-a-name">盤中速覽</h2>
-        <p class="summary">給盤中要快速比價的熟手：一屏看最多檔，數字優先。</p>
+        <p class="concept">像看盤軟體的報價表：一屏排最多檔，盤中要比價的熟手眼睛只要直直往下掃。</p>
+        <p class="signature"><span>識別點</span>每檔一行、四欄對齊的報價列，數字全部等寬</p>
       </header>
 
       <div class="demo-frame">
-        <p class="frame-label">示範畫面</p>
+        <p class="frame-label">示範畫面 · 清單為主</p>
+        <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
           <div class="demo-bar">
             <h3 class="demo-title">自選股</h3>
             <button class="demo-text-button" type="button">編輯</button>
           </div>
-          <div class="demo-summary">
-            <p class="demo-caption">今日損益（範例資料）</p>
-            <p class="demo-total">+NT$3,186</p>
-          </div>
-          <ul class="demo-list">
-            <li class="demo-row">
-              <span class="demo-name">台積電 <span class="demo-symbol">2330</span></span>
-              <span class="demo-price">1,085.00</span>
-              <span class="demo-symbol">半導體</span>
-              <span class="demo-change demo-change--rise">▲ 15.00（+1.40%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">鴻海 <span class="demo-symbol">2317</span></span>
-              <span class="demo-price">203.50</span>
-              <span class="demo-symbol">電子代工</span>
-              <span class="demo-change demo-change--fall">▼ 2.50（−1.21%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">元大台灣卓越50證券投資信託基金 <span class="demo-symbol">0050</span></span>
-              <span class="demo-price">186.35</span>
-              <span class="demo-symbol">ETF</span>
-              <span class="demo-change demo-change--rise">▲ 0.85（+0.46%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">聯發科 <span class="demo-symbol">2454</span></span>
-              <span class="demo-price">1,320.00</span>
-              <span class="demo-symbol">IC 設計</span>
-              <span class="demo-change">0.00（0.00%）</span>
-            </li>
-          </ul>
-          <button class="demo-filled-button" type="button">新增股票</button>
+          <p class="demo-inline-summary">
+            <span class="demo-supporting">今日損益（範例資料）</span>
+            <span class="demo-inline-total">+NT$3,186</span>
+          </p>
+          <table class="demo-table">
+            <thead>
+              <tr><th scope="col">代號 名稱</th><th scope="col">成交</th><th scope="col">漲跌</th><th scope="col">幅度</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span class="demo-supporting">2330</span> 台積電</th>
+                <td class="demo-price">1,085.00</td>
+                <td class="demo-rise">▲ 15.00</td>
+                <td class="demo-rise">+1.40%</td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="demo-supporting">2317</span> 鴻海</th>
+                <td class="demo-price">203.50</td>
+                <td class="demo-fall">▼ 2.50</td>
+                <td class="demo-fall">−1.21%</td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="demo-supporting">0050</span> 元大台灣卓越50證券投資信託基金</th>
+                <td class="demo-price">186.35</td>
+                <td class="demo-rise">▲ 0.85</td>
+                <td class="demo-rise">+0.46%</td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="demo-supporting">2454</span> 聯發科</th>
+                <td class="demo-price">1,320.00</td>
+                <td class="demo-flat">0.00</td>
+                <td class="demo-flat">0.00%</td>
+              </tr>
+            </tbody>
+          </table>
+          <button class="demo-filled-button demo-filled-button--inline" type="button">新增股票</button>
         </div>
         <!-- demo:end -->
+        </div>
       </div>
 
       <div class="facts">
-        <h3>密度</h3>
+        <h3>構圖與密度</h3>
         <dl>
+          <dt>構圖</dt><dd>清單為主：總損益只佔一行，清單就是畫面</dd>
           <dt>密度等級</dt><dd>緊湊（M3 density −2）</dd>
-          <dt>相關元素間距</dt><dd>4–8px（gap-stack-2xs～xs）</dd>
-          <dt>區塊間距</dt><dd>16px（md）</dd>
+          <dt>相關元素間距</dt><dd>8px（gap-stack-xs）</dd>
+          <dt>區塊間距</dt><dd>12px（sm）</dd>
           <dt>內文</dt><dd>body-medium 14/20</dd>
           <dt>首屏可見</dt><dd>15 檔以上（手機 375 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
@@ -411,7 +537,7 @@ How to fill:
       </div>
 
       <div class="facts">
-        <h3>配色與字型</h3>
+        <h3>配色、字與形狀</h3>
         <ul class="swatches">
           <li><span class="swatch swatch--primary"></span>primary #1F3A68</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
@@ -422,7 +548,8 @@ How to fill:
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
-          <dt>圓角</dt><dd>按鈕 corner-small</dd>
+          <dt>字的性格</dt><dd>全部同一級 14px，靠字重與欄位對齊分層</dd>
+          <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
         </dl>
       </div>
 
@@ -445,13 +572,15 @@ How to fill:
 
     <section class="candidate candidate--b" aria-labelledby="candidate-b-name">
       <header class="candidate-head">
-        <p class="label">方向 B</p>
+        <p class="label">方向 B<span class="stance stance--steady">穩健</span></p>
         <h2 id="candidate-b-name">日常理財</h2>
-        <p class="summary">給每天看一兩次的一般投資人：資訊和閱讀舒適度平衡。</p>
+        <p class="concept">像記帳本的分類頁：每天看一兩次的一般投資人，先看每一類今天賺賠，再看個股。</p>
+        <p class="signature"><span>識別點</span>依類別分組的色塊，每組標題右邊帶今日小計</p>
       </header>
 
       <div class="demo-frame">
-        <p class="frame-label">示範畫面</p>
+        <p class="frame-label">示範畫面 · 依類別分組</p>
+        <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
           <div class="demo-bar">
@@ -459,54 +588,66 @@ How to fill:
             <button class="demo-text-button" type="button">編輯</button>
           </div>
           <div class="demo-summary">
-            <p class="demo-caption">今日損益（範例資料）</p>
+            <p class="demo-supporting">今日損益（範例資料）</p>
             <p class="demo-total">+NT$3,186</p>
           </div>
-          <ul class="demo-list">
-            <li class="demo-row">
-              <span class="demo-name">台積電 <span class="demo-symbol">2330</span></span>
-              <span class="demo-price">1,085.00</span>
-              <span class="demo-symbol">半導體</span>
-              <span class="demo-change demo-change--rise">▲ 15.00（+1.40%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">鴻海 <span class="demo-symbol">2317</span></span>
-              <span class="demo-price">203.50</span>
-              <span class="demo-symbol">電子代工</span>
-              <span class="demo-change demo-change--fall">▼ 2.50（−1.21%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">元大台灣卓越50證券投資信託基金 <span class="demo-symbol">0050</span></span>
-              <span class="demo-price">186.35</span>
-              <span class="demo-symbol">ETF</span>
-              <span class="demo-change demo-change--rise">▲ 0.85（+0.46%）</span>
-            </li>
-            <li class="demo-row">
-              <span class="demo-name">聯發科 <span class="demo-symbol">2454</span></span>
-              <span class="demo-price">1,320.00</span>
-              <span class="demo-symbol">IC 設計</span>
-              <span class="demo-change">0.00（0.00%）</span>
-            </li>
-          </ul>
+          <div class="demo-groups">
+            <section class="demo-group">
+              <h4 class="demo-group-head">個股 · 3 檔 <span class="demo-group-subtotal">+NT$2,950</span></h4>
+              <ul class="demo-list">
+                <li class="demo-row">
+                  <span class="demo-name">台積電</span>
+                  <span class="demo-price">1,085.00</span>
+                  <span class="demo-supporting">2330</span>
+                  <span class="demo-change demo-rise">▲ 15.00（+1.40%）</span>
+                </li>
+                <li class="demo-row">
+                  <span class="demo-name">鴻海</span>
+                  <span class="demo-price">203.50</span>
+                  <span class="demo-supporting">2317</span>
+                  <span class="demo-change demo-fall">▼ 2.50（−1.21%）</span>
+                </li>
+                <li class="demo-row">
+                  <span class="demo-name">聯發科</span>
+                  <span class="demo-price">1,320.00</span>
+                  <span class="demo-supporting">2454</span>
+                  <span class="demo-change demo-flat">0.00（0.00%）</span>
+                </li>
+              </ul>
+            </section>
+            <section class="demo-group">
+              <h4 class="demo-group-head">ETF · 1 檔 <span class="demo-group-subtotal">+NT$236</span></h4>
+              <ul class="demo-list">
+                <li class="demo-row">
+                  <span class="demo-name">元大台灣卓越50證券投資信託基金</span>
+                  <span class="demo-price">186.35</span>
+                  <span class="demo-supporting">0050</span>
+                  <span class="demo-change demo-rise">▲ 0.85（+0.46%）</span>
+                </li>
+              </ul>
+            </section>
+          </div>
           <button class="demo-filled-button" type="button">新增股票</button>
         </div>
         <!-- demo:end -->
+        </div>
       </div>
 
       <div class="facts">
-        <h3>密度</h3>
+        <h3>構圖與密度</h3>
         <dl>
+          <dt>構圖</dt><dd>依類別分組：總損益在上，每組一個色塊加小計</dd>
           <dt>密度等級</dt><dd>標準（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>8–12px（gap-stack-xs～sm）</dd>
           <dt>區塊間距</dt><dd>24px（xl）</dd>
-          <dt>內文</dt><dd>body-medium 調整為 16/24</dd>
+          <dt>內文</dt><dd>body-large 16/24</dd>
           <dt>首屏可見</dt><dd>8–10 檔（手機 375 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
 
       <div class="facts">
-        <h3>配色與字型</h3>
+        <h3>配色、字與形狀</h3>
         <ul class="swatches">
           <li><span class="swatch swatch--primary"></span>primary #24525A</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
@@ -517,7 +658,8 @@ How to fill:
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
           <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
-          <dt>圓角</dt><dd>按鈕 corner-full</dd>
+          <dt>字的性格</dt><dd>總損益 24px，是內文 16px 的 1.5 倍</dd>
+          <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
         </dl>
       </div>
 
@@ -540,68 +682,73 @@ How to fill:
 
     <section class="candidate candidate--c" aria-labelledby="candidate-c-name">
       <header class="candidate-head">
-        <p class="label">方向 C</p>
+        <p class="label">方向 C<span class="stance stance--bold">大膽</span></p>
         <h2 id="candidate-c-name">安心存股</h2>
-        <p class="summary">給每週看一次的退休投資人：字大、留白足、一次只看重點。</p>
+        <p class="concept">像存摺最新的那一行：每週看一次的退休投資人，打開先看到今天的結果，細節慢慢看。</p>
+        <p class="signature"><span>識別點</span>一個明體大數字，配一句白話結論</p>
       </header>
 
       <div class="demo-frame">
-        <p class="frame-label">示範畫面</p>
+        <p class="frame-label">示範畫面 · 一個大數字帶頭</p>
+        <div class="demo-mat">
         <!-- demo:start -->
         <div class="demo">
           <div class="demo-bar">
             <h3 class="demo-title">自選股</h3>
             <button class="demo-text-button" type="button">編輯</button>
           </div>
-          <div class="demo-summary">
-            <p class="demo-caption">今日損益（範例資料）</p>
-            <p class="demo-total">+NT$3,186</p>
+          <div class="demo-statement">
+            <p class="demo-supporting">今日損益（範例資料）</p>
+            <p class="demo-lead"><span class="demo-lead-unit">+NT$</span>3,186</p>
+            <p class="demo-sentence">2 檔漲、1 檔跌、1 檔持平。</p>
           </div>
-          <ul class="demo-list">
-            <li class="demo-row">
-              <span class="demo-name">台積電 <span class="demo-symbol">2330</span></span>
-              <span class="demo-price">1,085.00</span>
-              <span class="demo-symbol">半導體</span>
-              <span class="demo-change demo-change--rise">▲ 15.00（+1.40%）</span>
+          <ul class="demo-big-list">
+            <li class="demo-big-row">
+              <span class="demo-big-name">台積電</span>
+              <span class="demo-big-change demo-rise">▲ 1.40%</span>
+              <span class="demo-supporting">2330 · 成交 1,085.00</span>
+              <span class="demo-supporting">+15.00</span>
             </li>
-            <li class="demo-row">
-              <span class="demo-name">鴻海 <span class="demo-symbol">2317</span></span>
-              <span class="demo-price">203.50</span>
-              <span class="demo-symbol">電子代工</span>
-              <span class="demo-change demo-change--fall">▼ 2.50（−1.21%）</span>
+            <li class="demo-big-row">
+              <span class="demo-big-name">鴻海</span>
+              <span class="demo-big-change demo-fall">▼ 1.21%</span>
+              <span class="demo-supporting">2317 · 成交 203.50</span>
+              <span class="demo-supporting">−2.50</span>
             </li>
-            <li class="demo-row">
-              <span class="demo-name">元大台灣卓越50證券投資信託基金 <span class="demo-symbol">0050</span></span>
-              <span class="demo-price">186.35</span>
-              <span class="demo-symbol">ETF</span>
-              <span class="demo-change demo-change--rise">▲ 0.85（+0.46%）</span>
+            <li class="demo-big-row">
+              <span class="demo-big-name">元大台灣卓越50證券投資信託基金</span>
+              <span class="demo-big-change demo-rise">▲ 0.46%</span>
+              <span class="demo-supporting">0050 · 成交 186.35</span>
+              <span class="demo-supporting">+0.85</span>
             </li>
-            <li class="demo-row">
-              <span class="demo-name">聯發科 <span class="demo-symbol">2454</span></span>
-              <span class="demo-price">1,320.00</span>
-              <span class="demo-symbol">IC 設計</span>
-              <span class="demo-change">0.00（0.00%）</span>
+            <li class="demo-big-row">
+              <span class="demo-big-name">聯發科</span>
+              <span class="demo-big-change demo-flat">0.00%</span>
+              <span class="demo-supporting">2454 · 成交 1,320.00</span>
+              <span class="demo-supporting">0.00</span>
             </li>
           </ul>
           <button class="demo-filled-button" type="button">新增股票</button>
         </div>
         <!-- demo:end -->
+        </div>
       </div>
 
       <div class="facts">
-        <h3>密度</h3>
+        <h3>構圖與密度</h3>
         <dl>
+          <dt>構圖</dt><dd>一個大數字帶頭：先回答今天賺賠，再列每一檔</dd>
           <dt>密度等級</dt><dd>寬鬆（M3 density 0）</dd>
           <dt>相關元素間距</dt><dd>12–16px（gap-stack-sm～md）</dd>
-          <dt>區塊間距</dt><dd>32–40px（2xl～3xl）</dd>
+          <dt>區塊間距</dt><dd>24px（xl）</dd>
           <dt>內文</dt><dd>body-large-plus 18/28</dd>
-          <dt>首屏可見</dt><dd>5–6 檔（手機 375 寬）</dd>
+          <dt>首屏可見</dt><dd>大數字加 4–5 檔（手機 375 寬）</dd>
           <dt>版面邊距</dt><dd>16px（compact 視窗）</dd>
         </dl>
       </div>
 
       <div class="facts">
-        <h3>配色與字型</h3>
+        <h3>配色、字與形狀</h3>
         <ul class="swatches">
           <li><span class="swatch swatch--primary"></span>primary #7A3E1D</li>
           <li><span class="swatch swatch--surface-container"></span>surface-container</li>
@@ -611,8 +758,9 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand：Songti TC（標題）／plain：PingFang TC</dd>
-          <dt>圓角</dt><dd>按鈕 corner-medium</dd>
+          <dt>字型</dt><dd>brand：Songti TC（標題與大數字）／plain：PingFang TC</dd>
+          <dt>字的性格</dt><dd>今日損益 44px，是內文 18px 的 2.4 倍，用明體</dd>
+          <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
         </dl>
       </div>
 
@@ -637,7 +785,8 @@ How to fill:
 
   <section class="how-to-choose" aria-labelledby="how-to-choose-title">
     <h2 id="how-to-choose-title">怎麼選</h2>
-    <p>直接告訴設計總監選哪一個方向，或混搭，例如「A 的密度＋B 的配色」。</p>
+    <p>標「穩健」的方向接近同類產品的習慣做法，使用者不用重新學；標「大膽」的方向比較容易被記住，也可以只取其中一部分。</p>
+    <p>直接告訴設計總監選哪一個方向，或混搭，例如「A 的密度＋C 的大數字」。</p>
     <p>選擇會寫進 product-design/DESIGN_DIRECTION.md 與 DECISION_LOG.md，之後做畫面都會照這個方向。</p>
   </section>
 </div>

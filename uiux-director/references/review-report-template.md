@@ -70,11 +70,12 @@ Next to the Markdown report, each `review` also writes an HTML page for people, 
 
 ## Visual And Token Findings
 
-From `anti-ai-style` (tell IDs kept), `ds-governance`, and the token checks in md3-token-method.md › Review Checks. Each row also carries a severity.
+From `anti-ai-style` (tell IDs kept), `ds-governance`, the token checks in md3-token-method.md › Review Checks, and the craft checklist in visual-craft.md run on the rendered core-task screens (check IDs kept, for example `V1 One lead`). Each row also carries a severity; a craft finding is P1 when it hides the lead element or the core action of a core-task screen and P2 otherwise, never P0.
 
 | ID | Problem | Impact on users | Recommendation | Change scope | Where | Source |
 | --- | --- | --- | --- | --- | --- | --- |
 | P1-<n> | <e.g. 23 hex colors written directly in screens> | <colors drift between screens; dark mode cannot work> | <replace with --md-sys-* roles from the Token Plan> | UI-only | <files> | token check |
+| P1-<n> | <e.g. on the holdings screen every figure has the same size and weight> | <users cannot find this month's dividend, the answer they came for> | <make the month's dividend the lead figure, as the recorded signature says> | UI-only | <screen> | V1 One lead |
 
 ## Open Questions
 
@@ -97,7 +98,7 @@ For the designer: <n findings need the designer's decision (list the IDs). `desi
 
 ## Limits
 
-<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in.>
+<What was not checked: states that could not be reached, screens not rendered, platforms not run, flows behind sign-in. When the screens could not be rendered, say that the visual craft checks (V1–V13) were not run, and why.>
 ```
 
 The reference question in Next Step is asked at hand-back, after the report is written. It is not one of the review's three confirmation questions and does not delay the report.
@@ -123,6 +124,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 | Recorded direction | `DESIGN_DIRECTION.md` › Density: compact, but this list uses 24px row padding |
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
 | `anti-ai-style` | Tell ID and its rule |
+| Craft check | `V5 Alignment`: the price column is left-aligned and decimals do not line up ([visual-craft.md](visual-craft.md) › The Craft Checklist). Name the element that fails |
 | PM reference or research | The convention, with the reference or source link from `PRODUCT_BRIEF.md` |
 | Persona walkthrough | Persona walkthrough: 小美, task 1 (add a stock), step 3: gave up on the settings screen ([persona-walkthrough.md](persona-walkthrough.md)) |
 

@@ -6,6 +6,7 @@ Written by uiux-director into the target project's product-design/ folder.
 - Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md.
 - When the team has a designer (DECISION_LOG.md › Designer), the designer has the final word on this document. The PM's choice makes an entry `confirmed` and usable; an entry the designer decided or reviewed is written `confirmed (designer)`. Changing a `confirmed (designer)` entry needs a logged reason and an open question for the designer.
 - A decision is made when it can be written as one sentence that names a source or an audience reason. "Clean and modern" is not a decision.
+- Concept And Signature says what makes this product recognizable. It is separate from the eight Design Decisions, whose names and numbers do not change.
 - anti-ai-style reads this file as the product's recorded Design Direction.
 -->
 
@@ -15,9 +16,34 @@ Written by uiux-director into the target project's product-design/ folder.
 
 | Item | Answer |
 | --- | --- |
+| Design concept | <one sentence: what the look expresses and what the screen puts first, for whom; see Concept And Signature> |
 | Chosen from | <candidate name(s) on product-design/direction-comparison.html, or "mixed: density of A, color of B"> |
 | Confirmed | <YYYY-MM-DD, by whom> |
 | Designer check | <waiting \| partly YYYY-MM-DD \| YYYY-MM-DD, by whom \| none: the team has no designer> |
+
+## Concept And Signature
+
+What makes a screen recognizably this product once the logo is gone. A feeling word is recorded with what it means and the moves that carry it; the word alone is never the reason.
+
+| Item | Answer | Confirmation |
+| --- | --- | --- |
+| Design concept | <one sentence that names what the screen is like and what it puts first, e.g. 「一張不用戴眼鏡也看得懂的月結單：先回答這個月領了多少」; not a style name> | |
+
+### Intended Feel
+
+<Leave one row reading "no preference stated" when the PM gave no feeling word.>
+
+| Word | Meaning for this audience | Moves | Reason |
+| --- | --- | --- | --- |
+| <the PM's own word, e.g. 沉穩> | <what it has to make the user feel or do, e.g. 看了不緊張、數字不會看錯> | <three to five concrete moves across type, color, spacing, shape, motion> | <audience, task, or evidence reason for each move> |
+
+### Signature Elements
+
+One or two. Each is a treatment of the product's own content, passes the removal test (taking it away loses information or function) and the swap test (the screen stays recognizable under a competitor's logo), and is never decoration.
+
+| Signature element | Appears | Never appears | Source or audience reason | Confirmation |
+| --- | --- | --- | --- | --- |
+| <e.g. the month's dividend as the single largest figure, tabular, unit in small text> | <core-task screens> | <e.g. settings, forms, rows with more than one figure> | | |
 
 ## Design Decisions
 
@@ -108,11 +134,19 @@ Domain meanings that the M3 roles do not cover. Never reuse `error` or `primary`
 | <e.g. body-large> | <body text> | | |
 | <e.g. label-large> | <buttons> | | |
 
+| Item | Answer | Audience or task reason | Confirmation |
+| --- | --- | --- | --- |
+| Character | <the size relation between the lead text and the body text on the core-task screen, e.g. "the month's figure is 3× the body size; two weights only"> | | |
+
 ### Shape
 
 | Shape step | Used for | Confirmation |
 | --- | --- | --- |
 | <e.g. corner-small> | <inputs, chips> | |
+
+| Item | Answer | Audience or task reason | Confirmation |
+| --- | --- | --- | --- |
+| Character | <sharp \| soft \| round, and which kind of component takes which step> | | |
 
 ### Surface And Elevation
 

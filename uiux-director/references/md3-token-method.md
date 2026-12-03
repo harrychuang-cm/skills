@@ -63,6 +63,7 @@ M3 system color roles, for reference:
 | label | 14 / 20 | 12 / 16 | 11 / 16 | Buttons, tabs, chips, captions |
 
 - Adjust for the audience with a recorded reason. An off-scale step is named after the step below it with `-plus`, for example `body-large-plus` at 18 / 28 for older readers. Check line height with real Chinese copy before confirming it.
+- **The baseline sizes are a starting ladder, not the product's voice.** Kept unchanged, they make every product read like a Material sample. Record the **type character** in the Token Plan: the size relation between the lead text and the body text on the core-task screen (for example "the month's figure is three times the body size"), with its audience or task reason. Then set the sizes of the roles in use to produce it; the role names and the tiers do not change. Craft rules for contrast and Chinese text: [visual-craft.md](visual-craft.md) › Type Contrast And Chinese Typography.
 
 ## Shape
 
@@ -80,6 +81,8 @@ M3 system color roles, for reference:
 | `corner-full` | pill |
 
 Assign steps by component size and role (inputs and chips small, cards medium, sheets extra-large at the top edge). One large radius on everything is a generic default, not a decision.
+
+The scale is a starting ladder too. Record the **shape character** in the Token Plan: sharp, soft, or round, which kind of component takes which step, and the reason ([visual-craft.md](visual-craft.md) › Shape And Surface Character). A product may use only two or three of these steps, or set a step to a different value with a recorded reason; the step names do not change.
 
 ## Surface And Elevation
 
