@@ -32,6 +32,17 @@ The product has five bottom tabs and the PM adds 「社群」 as a sixth.
 | Section in an existing tab | 「社群」 becomes a section inside 「市場」 | Navigation unchanged; 社群 is 2 steps away |
 | Entry on the home screen | A 「社群」 entry card on the home screen | Navigation unchanged; 社群 is 1 step, but the home screen gains one more element competing with the core task |
 
+## Building A Planned Feature
+
+A feature the Feature Registry lists as `planned` was agreed and not built yet: by the first registry in `discover`, by an earlier conversation, or by a change proposal. Its tier, entry location, and depth are already answered, and building it changes nothing about which features the product has. So the request is `build`, not `feature-change`, and the four questions are not asked again.
+
+1. **Count again.** Read the row, then count the feature's path on the product as it is now ([experience-review.md](experience-review.md) › Step Counting). The navigation may have changed since the row was written.
+2. **Same result:** build it under the `build` rules, set the row to `active` and its Last change to the date (in the status cell when the registry has no such column), fill Screens And States, and append a `DECISION_LOG.md` entry.
+3. **A different result:** say what was recorded and what was counted. When a threshold or the top-level item limit is now crossed, present options and wait, exactly as in Adding A Feature; otherwise build it and record the counted number.
+4. **The row names a change** (`change: <name>` in Notes): the feature belongs to that change and is built as part of it ([spec-changes.md](spec-changes.md) › Closing A Change). When the PM asks to build it outside the change, ask once whether to do it there or now; done now, the log entry says that the change still has to be closed or dropped.
+
+A project without a spec folder uses `planned` the same way, with nothing in Notes. A part of an `active` feature that was never built (a state recorded as not built yet) is plain `build` as well; count again when it changes the path. A `parked` feature is restored as an addition (Parking A Feature), and a feature with no row at all is added (Adding A Feature).
+
 ## Removing A Feature
 
 1. **Find every entry point**: navigation items, buttons, links, cards, onboarding and empty-state suggestions, settings toggles, notifications, and deep links.

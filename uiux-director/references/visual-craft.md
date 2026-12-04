@@ -59,7 +59,7 @@ Rules:
 - Record where each appears and where it never appears. A signature used everywhere stops being one.
 - Keep it to one or two. Three signatures compete.
 
-In `build`, a core-task screen carries the recorded signature elements. When one does not apply to the screen, say why in one sentence.
+In `build`, a core-task screen carries the recorded signature elements. When one does not apply to the screen, say why inside the result ([build-rules.md](build-rules.md) › The Reply), unless the direction already lists the screen under that element's Never appears.
 
 ## Craft Moves
 
@@ -162,17 +162,19 @@ Run each check on a rendered screen, not on source code. Each gives **pass**, **
 
 V12 and V13 are not applicable when `DESIGN_DIRECTION.md` has no Concept And Signature section. Say so in one sentence and offer to add it; do not invent a signature in order to check it. In the same way, the parts of V2, V7, and V8 that compare against a recorded type character, shape character, or color placement are not applicable when the direction does not record them (an older `DESIGN_DIRECTION.md`, or a request done without a direction); check the rest of each.
 
+A rendered state that holds none of the content a signature element presents (an empty list, loading, an error) is not applicable for the first half of V12, not failed: name the state. The second half still applies there: the signature does not show where the direction says it never appears.
+
 ## Look At The Result
 
 An agent that never looks at the screen ships work that is tidy in the source and slightly off in the render. In `build` and `fix`, after the requested change is made:
 
-1. **Render** the changed screen at the target viewport from the brief (the device the audience uses), with whatever the host exposes: a browser tool, a headless browser screenshot, Storybook, a simulator. In `build`, save the screenshot to a temporary location outside the project; `fix` renders at the viewport of each finding's before screenshot and saves `after-<ID>.png`, saving it again when step 3 changed the screen. A headless browser may refuse a window as narrow as a phone (Chrome stops at 500px): render the page inside an iframe of the phone's width, or use device emulation.
+1. **Render** the changed screen at the target viewport from the brief (the device the audience uses), with whatever the host exposes: a browser tool, a headless browser screenshot, Storybook, a simulator. In `build`, save the screenshot to a temporary location outside the project; `fix` renders at the viewport of each finding's before screenshot and saves `after-<ID>.png`, saving it again when step 3 changed the screen. A headless browser may refuse a window as narrow as a phone (Chrome stops at 500px): render the page inside an iframe of the phone's width, or use device emulation. To reach a state behind an interaction in a `file://` iframe, launch Chrome with `--allow-file-access-from-files`; without it the parent page cannot script the iframe (checked 2026-12-04).
 2. **Look at the image.** Squint first (V1), then go down the checklist against `DESIGN_DIRECTION.md`: the concept, the signature elements, the type and shape character, the density. When the direction records design principles, ask of each one that applies to this screen whether the screen follows it ([design-principles.md](design-principles.md) › Deciding With Principles).
 3. **Correct once.** Fix the failed checks whose fix lies inside what the PM asked for, in one pass, and render again to confirm the fixes landed. Do not start a second round, and do not change what the PM asked for.
-4. **Report in one sentence** what was checked and what was adjusted: 「已用 390px 看過畫面：V4、V5 調整了間距與數字對齊，其餘通過。」
-5. **Outside the request.** A failed check whose fix would touch something the request did not cover, such as a shared component, is left unapplied and goes into the director advice in `build`, which keeps its two-sentence limit, or into the summary in `fix`.
+4. **Report in one sentence** what was checked and what was adjusted: 「已用 390px 看過畫面：V4、V5 調整了間距與數字對齊，其餘通過。」 This is the Check sentence of the reply ([build-rules.md](build-rules.md) › The Reply); when motion was checked as well (step 7), the same sentence says how far.
+5. **Outside the request.** A failed check whose fix would touch something the request did not cover, such as a shared component, is left unapplied and goes into the director advice in `build`, which keeps its two-sentence limit, or into the summary in `fix`. A check that the request itself makes fail (a fifth text size after an enlargement the PM asked for) is not corrected against the request either: say it in the advice, or in the blocking question when one comes first.
 6. **Cannot render.** Say so and why: 「這次沒辦法把畫面跑出來（專案無法在這裡啟動），視覺自我檢查略過。」 Deliver the requested change regardless.
-7. **Motion.** When the change made or altered motion, check it separately, at the deepest level the host allows, and say which level was reached ([motion-design.md](motion-design.md) › Check The Motion).
+7. **Motion.** When the change made or altered motion, check it separately, at the deepest level the host allows, and say which level was reached, in that same sentence ([motion-design.md](motion-design.md) › Check The Motion).
 
 The self-check never blocks the requested change.
 

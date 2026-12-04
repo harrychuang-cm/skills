@@ -3,7 +3,7 @@
 <!--
 Written by uiux-director into the target project's product-design/ folder.
 - Headings and table headers stay in English. When the Document Language in DECISION_LOG.md is not English, append the translation in full-width parentheses. Write narrative content in the document language.
-- Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also listed under Open Questions in DECISION_LOG.md.
+- Every entry carries a Confirmation value: `confirmed` or `unconfirmed`. Every `unconfirmed` entry is also covered by a row under Open Questions in DECISION_LOG.md: its own, or one shared by the entries a single request added.
 - When the team has a designer (DECISION_LOG.md › Designer), the designer has the final word on this document. The PM's choice makes an entry `confirmed` and usable; an entry the designer decided or reviewed is written `confirmed (designer)`. Changing a `confirmed (designer)` entry needs a logged reason and an open question for the designer.
 - A decision is made when it can be written as one sentence that names a source or an audience reason. "Clean and modern" is not a decision.
 - Concept And Signature says what makes this product recognizable. It is separate from the eight Design Decisions, whose names and numbers do not change.

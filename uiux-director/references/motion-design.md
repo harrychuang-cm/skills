@@ -68,7 +68,7 @@ The plan is decision 8 of the direction, recorded in `DESIGN_DIRECTION.md` › M
 - **Signature motion:** at most one, with where it plays, where it never plays, and its reason; or `none`. It passes the removal test: without it the product loses meaning or recognition, not ornament. A quiet product is allowed to have none.
 - **Never animates:** what stays still by decision, for example prices, table rows on sort, the navigation bar.
 - **Motion tokens in use,** with their values.
-- **The motion table:** one row per kind of change the product has, with its job, what moves, its duration and easing tokens, what happens with reduce-motion on, and its confirmation. A change that is left without motion by decision is a row too: What moves reads `nothing`, followed by the reason.
+- **The motion table:** one row per kind of change the product has, with its job, what moves, its duration and easing tokens, what happens with reduce-motion on, and its confirmation. A change that is left without motion by decision is a row too: What moves reads `nothing`, followed by the reason, and its job reads `—`. A second element that moves the way an existing row says (a second bottom sheet) is named in that row, not given a row of its own.
 
 Walk this list when filling the table, and keep only the changes this product has: press, hover, and focus feedback; toggles and selection; each overlay entering and leaving (dialog, sheet, menu, tooltip, snackbar); going forward and back, switching tabs; expanding and collapsing; list items added, removed, reordered; a value changing; loading and content arriving; a validation error; success.
 
@@ -150,7 +150,7 @@ The leaving duration is its own, shorter token; the sheet keeps `visibility` unt
 
 ## Check The Motion
 
-A still screenshot does not show motion. After making or changing motion in `build` or `fix`, check it at the deepest level the host allows, and say in one sentence which level was reached.
+A still screenshot does not show motion. After making or changing motion in `build` or `fix`, check it at the deepest level the host allows, and say which level was reached. In `build` that goes into the reply's one Check sentence, together with the visual check ([build-rules.md](build-rules.md) › The Reply).
 
 1. **Level 1: the host can run script in the page and take screenshots.**
    - Trigger the change, then read what is running: `document.getAnimations()` gives each transition's property (`transitionProperty`), duration and delay (`effect.getComputedTiming()`), and curve (`effect.getTiming().easing`). Compare them with the motion tokens' values. Trigger only after the page has rendered once (read a computed style of the element first): a state that is set before the first render plays no transition, and the check would wrongly report that nothing moves.
@@ -161,7 +161,7 @@ A still screenshot does not show motion. After making or changing motion in `bui
 2. **Level 2: the host can operate the page and take screenshots.** Trigger the change, look at the resulting state, and repeat with reduce-motion on. Say that the frames in between were not seen.
 3. **Level 3: nothing can be run.** Read the source for named properties, motion tokens, a leaving motion that matches the entering one, and reduce-motion handling. Say that the motion was not seen playing.
 
-A host with only a command-line headless browser still reaches level 1. Copy the page to a scratch folder outside the project, add one script that triggers the change, reads `document.getAnimations()`, and writes what it found into the page, then read that back from the dumped page. Reduce-motion is a launch flag (`--force-prefers-reduced-motion` in Chromium). Feedback that shows only while a pointer is held or hovering (`:active`, `:hover`) cannot be held this way: read it from source and say so. One harness and one pass are enough; nothing from it stays in the project.
+A host with only a command-line headless browser still reaches level 1. Copy the page to a scratch folder outside the project, add one script that triggers the change, reads `document.getAnimations()`, and writes what it found into the page, then read that back from the dumped page. In a dumped page the animation clock does not run by itself and an animation never finishes by waiting: seek it (`animation.currentTime`) or call `animation.finish()`, then read the state. Reduce-motion is a launch flag (`--force-prefers-reduced-motion` in Chromium). Feedback that shows only while a pointer is held or hovering (`:active`, `:hover`) cannot be held this way: read it from source and say so. One harness and one pass are enough; nothing from it stays in the project.
 
 Then, as with the visual self-check ([visual-craft.md](visual-craft.md) › Look At The Result): correct the failed checks that lie inside the request in one pass, do not change what was asked for, put a failure outside the request into the director advice or the fix summary, and never block the requested change.
 

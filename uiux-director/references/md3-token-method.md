@@ -161,7 +161,7 @@ Discover the target's tokens first (the `ds-governance` discovery phase).
 
 When `build` needs tokens and the target has none:
 
-1. List the smallest starter set the current work needs, with values from `DESIGN_DIRECTION.md`: the system color roles in use (including extension roles), the typescale roles in use, the shape steps in use, the spacing ladder steps in use, the state-layer opacities, the motion duration and easing tokens in use, and the reference palette tones they alias.
+1. List the smallest starter set the current work needs, with values from `DESIGN_DIRECTION.md`: the system color roles in use (including extension roles), the typescale roles in use, the shape steps in use, the spacing ladder steps in use, the size roles in use (Using Tokens In UI), the state-layer opacities, the motion duration and easing tokens in use, and the reference palette tones they alias.
 2. Propose a file location that follows the target's conventions, and present the list through the `ds-governance` Token Gate. Write nothing until the PM or the owner approves.
 3. After approval, write the ref and sys tiers, and comp tokens only for the components being built. Record the approval in `DECISION_LOG.md`.
 4. When the proposal is declined, record it and follow the `ds-governance` declined path. Do not fall back to literal values silently.
@@ -169,6 +169,21 @@ When `build` needs tokens and the target has none:
 ## Using Tokens In UI
 
 UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-level styling. It never references `--md-ref-*` and never writes literal colors, spacing, radii, type values, durations, or easing curves. Structural values (`0`, `0s`, `100%`, layout fractions), font weights, sizes relative to a token (`em`, such as a unit at `0.6em` beside a lead figure), and `calc()` over tokens do not need tokens.
+
+**Sizes are tokens too.** A line or outline width other than a hairline, an indicator's thickness, a fixed control or region height, an icon size, and the maximum content width recorded in the Density Profile each get a size token, in the tiers like any other value, or under the target's own names. Layout margins are spacing roles.
+
+```css
+--md-ref-size-3: 3px;
+--md-sys-size-indicator-thickness: var(--md-ref-size-3);
+--md-comp-tab-active-indicator-height: var(--md-sys-size-indicator-thickness);
+```
+
+Two sizes are written as literal values:
+
+- **A 1px hairline** for a divider or a control's outline. It is the thinnest line the screen draws, not a design value.
+- **A breakpoint in a media query,** where a custom property cannot be used. It equals a window size class boundary recorded in the direction (Density And Layout).
+
+A dimension that one element uses once, such as an illustration's width, may stay literal.
 
 ```css
 /* Good */
@@ -186,6 +201,19 @@ UI code references `--md-comp-*` for component slots and `--md-sys-*` for page-l
 }
 ```
 
+## Changing Tokens While Building
+
+`build`, `fix`, and the implementation step of `feature-change` meet four kinds of token change. What each needs depends on how far it reaches.
+
+| The work needs | Reaches | Do |
+| --- | --- | --- |
+| A component token that aliases an existing system token, for the component or region being built | That component | Add it without asking, in the project's token file and naming. A project whose token system has two tiers gets no component tier: use the system token directly |
+| A value no system or reference token provides: a new role, step, or size | Every later screen | Propose the smallest addition through the `ds-governance` Token Gate, with an existing alternative and its trade-off, and wait. State every value the addition needs (a type step: its size and its line height) and the side effects you can foresee; a yes covers what the question stated. After approval, write it and record it in the Token Plan; when the plan has no section for it, add the section with the new entry and an Open Question to record the rest |
+| Another value for a system or reference token that already exists | Every screen that uses it | When the Token Plan records the value, this is a direction change (SKILL.md › Authority): count where the token is used, say the count, ask, and log the answer before changing it |
+| Something about one screen or component (「這頁的字大一點」) | That screen | Change that screen's role assignment (`body-large` in place of `body-medium`) or its component token. Never change a shared token to make one screen look right. When the words could mean one screen or the whole product, the screen that was named is the scope. When no existing role fits without matching another element (the next step up is the title's size), it is the second row |
+
+A token added or changed is checked like any other: an `on-*` pair is measured again with `color-check.mjs check`, a meaning or accent color placed on a surface it has not sat on before is measured with `contrast` (`check` reads only `on-*` pairs), and a size keeps touch targets at 48 × 48dp.
+
 ## Figma
 
 When the design is maintained in Figma and `figma-m3-variables` is available, hand it the Token Plan: Workflow B creates a new token system, Workflow F tokenizes an existing design. Its names (`ref/palette/primary/40`, `sys/color/primary`) map one-to-one to the code names above. Without it, give the designer the Token Plan table.
@@ -199,4 +227,5 @@ When the design is maintained in Figma and `figma-m3-variables` is available, ha
 - Baseline values (`#6750A4`, Roboto) with no recorded source.
 - A domain meaning expressed by reusing `error` or `primary`.
 - An `on-*` pair below the contrast minimum.
+- A line width other than a 1px hairline written as a literal, and a content width that departs from the recorded Maximum content width. Other literal dimensions are not findings.
 - The color checks C1–C9 in [color-system.md](color-system.md) › Review Checks, measured with `scripts/color-check.mjs check` when the product defines color tokens.

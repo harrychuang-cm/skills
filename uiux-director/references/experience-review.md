@@ -15,7 +15,7 @@ The checks that keep users oriented and keep core tasks close. `review` applies 
 
 - **Start** at the entry screen recorded in `EXPERIENCE_MAP.md`: the screen users land on after launch or sign-in.
 - **Count** each tap, click, menu open, and list selection. A hover that reveals a control that is otherwise invisible also counts as a step.
-- **Stop** at the screen where the task's primary action is available, for example the screen showing the Buy button. The primary action itself is not counted.
+- **Stop** at the screen where the task's primary action is available, for example the screen showing the Buy button. The primary action itself is not counted. For a task with no primary action, such as reading an explanation, stop at the screen that shows what is read.
 - **Do not count** scrolling within a screen, typing into fields, sign-in, and system permission dialogs.
 - **Count the path a first-time user can find** from visible controls. Search and deep links are recorded as alternative paths; they do not lower the count.
 - **Write the counted path** in the report and in `EXPERIENCE_MAP.md`, for example `Home → tap Watchlist tab → tap stock row (Buy button visible)`, so anyone can recount it.

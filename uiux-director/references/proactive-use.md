@@ -61,12 +61,12 @@ A deferred request is still done with care and without ceremony. Follow the targ
 
 「在這個專案啟用 uiux-director」 (啟用, enable, set up) is a setup action, not a mode: name no mode and ask no interview question. It lets a lead switch the skill on for the whole team before anyone has run an interview.
 
-1. When `product-design/` documents exist, write the full block (Writing The Block) and stop.
+1. When `product-design/` documents exist, write the full block (Writing The Block) and stop. An `Instruction block: declined` line in `DECISION_LOG.md` is removed: enabling is the newer answer.
 2. Otherwise write the setup block into each existing `AGENTS.md` and `CLAUDE.md`. When neither exists, ask which to create: `AGENTS.md` is read by Codex and Cursor, `CLAUDE.md` by Claude Code, or both.
 3. Create no `product-design/` folder.
 4. Say what happens next: once the file is committed, each teammate's agent asks the first-touch question at the first UI request, and the answer is recorded on the `Status:` line. When a block already records another status, which Writing The Block keeps, say which one, and that naming the skill or asking for a direction or a review starts it regardless.
 
-To switch it off before a direction exists, set `Status: off <YYYY-MM-DD>`. In a project that already has documents, remove the block when the PM asks and append the reason to `DECISION_LOG.md`.
+To switch it off before a direction exists, set `Status: off <YYYY-MM-DD>`. In a project that already has documents, remove the block when the PM asks, append the reason to `DECISION_LOG.md`, and set its `Instruction block: declined <YYYY-MM-DD>` line (Writing The Block, step 3) so that no later session writes the block back.
 
 ## The Block In The Instruction Files
 
@@ -81,11 +81,17 @@ Both are written so an agent that has not loaded this skill can follow them from
 
 ### Writing The Block
 
-Do this after creating `product-design/` for the first time, when the documents exist and a root instruction file has no full block (unless a `DECISION_LOG.md` entry records that the PM had the block removed), when enabling, and when recording a status:
+Do this after creating `product-design/` for the first time, when the documents exist and a root instruction file has no full block (unless `DECISION_LOG.md` holds an `Instruction block: declined` line, or an earlier entry records that the PM declined the file or had the block removed), when enabling, and when recording a status:
 
 1. Look for `AGENTS.md` and `CLAUDE.md` at the target project root.
 2. In each file that exists: when it already contains the two markers, replace everything between and including them with the snippet; otherwise append the snippet after one blank line. Never change text outside the markers.
-3. When neither file exists and the full block or an enabling is due, ask which to create and write nothing until the user answers. A first-touch answer creates no file by itself (Recording above); `discover` and `review` ask which file to create when they write the full block.
+3. When neither file exists and the full block or an enabling is due, ask which to create and write nothing until the user answers. When exactly one exists, write into it and do not ask about the other.
+   - **Enabling** asks before anything else: creating the file is what was asked for.
+   - **`discover` and `review`** ask when they write the full block: at the Pointer step, and at the hand-back.
+   - **`build`, `fix`, `feature-change`, and `designer-check`** do the requested work first and ask after the result, at most once per session, and only in a reply that asks nothing else ([build-rules.md](build-rules.md) › The Reply): 「這個專案沒有 `CLAUDE.md` 或 `AGENTS.md`，下次的 AI 不會自動讀這些設計文件。要我建一個嗎？（`CLAUDE.md` 給 Claude Code，`AGENTS.md` 給 Codex 和 Cursor，也可以兩個都建）」
+   - **A first-touch answer** creates no file by itself (Recording above).
+   - **The PM declines** (any no, 「先不用」 included): write `Instruction block: declined <YYYY-MM-DD>` among the header lines of `DECISION_LOG.md`, after `Designer:` and `Spec rules:`, and never ask again in any session; the PM can still ask for the file later. The header line is the record: no entry is appended. A missing line means the question was not asked yet. Naming the skill still works without the block; say so in the one sentence that acknowledges the answer.
+   - **The host cannot ask** (a non-interactive run): do not ask and record nothing.
 4. Writing the setup block again keeps the status already recorded, unless this action is the one changing it. The full block has no `Status:` line and replaces a setup block.
 5. Running this again leaves exactly one block per file.
 6. At the Pointer step of `discover`, when the project uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, ask about the spec rules now ([spec-changes.md](spec-changes.md) › Adding The Rules).
