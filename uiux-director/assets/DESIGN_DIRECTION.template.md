@@ -46,6 +46,18 @@ One or two. Each is a treatment of the product's own content, passes the removal
 | --- | --- | --- | --- | --- |
 | <e.g. the month's dividend as the single largest figure, tabular, unit in small text> | <core-task screens> | <e.g. settings, forms, rows with more than one figure> | | |
 
+## Design Principles
+
+How to choose when these documents give no answer. In priority order: when two disagree, the one listed first wins.
+
+<Keep the paragraph above, in the document language. Three to five rows. Each principle takes a side that another product could reasonably refuse, names what it gives up, and rests on the audience, the task, or evidence, never on a feeling word alone. A recorded decision restated, or a rule every product follows, is not a principle. Remove this note.>
+
+| # | Principle | Chooses … over … | Audience, task, or evidence reason | Decides, for example | Confirmation |
+| --- | --- | --- | --- | --- | --- |
+| 1 | <a short name the team can say aloud, e.g. 「先答案，後明細」> | <what it puts first, and what it gives up for that> | <who needs it and why, with where that comes from: a brief section, a research finding, a PM reference, `design-system/DESIGN_PRINCIPLES.md`> | <one case from this product: the situation, the two options, and the one this principle picks> | |
+| 2 | | | | | |
+| 3 | | | | | |
+
 ## Design Decisions
 
 | # | Decision | Answer | Source or audience reason | Confirmation |

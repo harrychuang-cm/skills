@@ -33,7 +33,7 @@ Written by uiux-director into the target project's product-design/designer-check
 
 | Part | Current answer | Decided by | Entry |
 | --- | --- | --- | --- |
-| <Density \| Key color \| Type \| Navigation model \| ...> | <the value in plain words> | <PM, <date> \| designer, <date> \| assumed by the AI \| not recorded> | <DESIGN_DIRECTION.md › Density Profile> |
+| <Design principles \| Density \| Key color \| Type \| Navigation model \| ...> | <the value in plain words> | <PM, <date> \| designer, <date> \| assumed by the AI \| not recorded> | <DESIGN_DIRECTION.md › Density Profile> |
 
 ## What To Open
 

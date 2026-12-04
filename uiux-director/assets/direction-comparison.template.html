@@ -11,6 +11,7 @@ Copy to the target project as product-design/direction-comparison.html and fill 
 How to fill:
 - Write every visible text in the document language recorded in DECISION_LOG.md; set <html lang> to match. This template's text is Traditional Chinese.
 - Show two or three candidates. Delete the third <section class="candidate"> when there are two.
+- After the candidates, list the product's drafted design principles: three to five, in priority order, each with its name, what it chooses and what it gives up, its reason, and where it shows in the demos (references/design-principles.md). They are the same for every candidate. The demos stay first on the page; keep the line in the page header that links down to the principles. Once the PM has answered about them, bring the wording in line with what was recorded and replace （草稿） in the heading with the date; leave （草稿） while they are unconfirmed.
 - Each candidate's header shows its name, a stance tag (穩健 for the steadier option, 大膽 for the bolder one; at least one of each), a one-sentence design concept, and one or two signature elements (references/visual-craft.md › Concept And Signature).
 - Each candidate is one CSS block (.candidate--a, .candidate--b, .candidate--c) holding its --md-sys-* values and the --md-comp-* slots that alias them, including the motion duration and easing tokens it uses.
 - Every demo shows the same content and the same primary action. Each demo has its own markup between its "demo:start" and "demo:end" comments and chooses its own composition: what leads, how the content is grouped, how the key figure is shown. At least one candidate differs from the others in composition, and candidates never differ in hue alone.
@@ -68,6 +69,26 @@ How to fill:
     font-size: 14px;
   }
 
+  .principles { margin-top: 24px; padding: 20px; border-radius: 12px; background: var(--page-surface); }
+  .principles h2 { margin: 0 0 4px; font-size: 18px; line-height: 1.35; }
+  .principles-lead { max-width: 760px; margin: 0 0 16px; color: var(--page-muted); font-size: 14px; }
+  .principle-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 20px 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: principle;
+  }
+  .principle-list li { min-width: 0; counter-increment: principle; }
+  .principle-list h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.4; }
+  .principle-list h3::before { content: counter(principle); margin-right: 8px; color: var(--page-muted); font-weight: 400; }
+  .principle-list p { margin: 0 0 8px; }
+  .principle-list dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .principle-list dt { color: var(--page-muted); }
+  .principle-list dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
   .candidates {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -97,7 +118,7 @@ How to fill:
   .demo-frame { margin-bottom: 20px; }
   .demo-mat { padding: 12px; border-radius: 8px; background: var(--page-bg); }
 
-  .color-toggle a { color: var(--page-text); font-weight: 600; }
+  .color-toggle a, .to-principles a { color: var(--page-text); font-weight: 600; }
   .page:target .color-toggle--off,
   .page:not(:target) .color-toggle--on { display: none; }
   .page:target .candidates { filter: grayscale(1); }
@@ -137,13 +158,13 @@ How to fill:
 
   @media (max-width: 599px) {
     .page { padding: 20px 16px 32px; }
-    .candidate { padding: 16px; }
+    .candidate, .principles { padding: 16px; }
     .demo-mat { padding: 8px; }
   }
 
   @media (max-width: 399px) {
     .page { padding: 16px 12px 32px; }
-    .candidate { padding: 12px; }
+    .candidate, .principles { padding: 12px; }
     .demo-mat { padding: 4px; }
   }
 
@@ -641,6 +662,7 @@ How to fill:
     <p>主要使用者：＜一句話描述，來自 PRODUCT_BRIEF.md＞。核心任務：＜最重要的任務＞。</p>
     <p>每個方向放的是同一份內容、同一個主要操作，但誰當主角、怎麼分組、數字怎麼呈現各不相同。</p>
     <p>按一下每個示範畫面裡的「新增股票」，看這個方向的畫面怎麼動；按「取消」收起來。</p>
+    <p class="to-principles">示範畫面下面有<a href="#principles">這個產品的設計原則（草稿）</a>：每個方向都照它做，選方向時請一起看。</p>
     <p class="color-toggle color-toggle--off"><a href="#no-color">去掉顏色看</a>：還分得出每個方向，代表差別不只在配色。</p>
     <p class="color-toggle color-toggle--on">現在是去掉顏色的樣子，每個方向應該還分得出來。<a href="#">恢復顏色</a></p>
     <p class="notice">這是方向示意，不是最終畫面。範例資料僅供比較。</p>
@@ -1043,10 +1065,42 @@ How to fill:
 
   </main>
 
+  <section class="principles" id="principles" aria-labelledby="principles-title">
+    <h2 id="principles-title">這個產品的設計原則（草稿）</h2>
+    <p class="principles-lead">不管選哪個方向，畫面都照這幾條做；方向之間不同的是做法。遇到沒決定過的情況，就照這幾條選，排在前面的優先。</p>
+    <ol class="principle-list">
+      <li>
+        <h3>＜原則的名字，例如「先答案，後明細」＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+      <li>
+        <h3>＜原則的名字＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+      <li>
+        <h3>＜原則的名字＞</h3>
+        <p>＜選什麼，為了它放掉什麼＞</p>
+        <dl>
+          <dt>因為</dt><dd>＜受眾、任務或證據的理由＞</dd>
+          <dt>畫面上</dt><dd>＜在上面的示範畫面看得到的地方＞</dd>
+        </dl>
+      </li>
+    </ol>
+  </section>
+
   <section class="how-to-choose" aria-labelledby="how-to-choose-title">
     <h2 id="how-to-choose-title">怎麼選</h2>
     <p>標「穩健」的方向接近同類產品的習慣做法，使用者不用重新學；標「大膽」的方向比較容易被記住，也可以只取其中一部分。</p>
     <p>直接告訴設計總監選哪一個方向，或混搭，例如「A 的密度＋C 的大數字」。</p>
+    <p>上面的設計原則有哪一條不對、少了什麼，也請一起說；沒有提到的會先記成未確認。</p>
     <p>選擇會寫進 product-design/DESIGN_DIRECTION.md 與 DECISION_LOG.md，之後做畫面都會照這個方向。</p>
   </section>
 </div>

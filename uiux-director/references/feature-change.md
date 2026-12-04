@@ -14,6 +14,8 @@ Before implementing, answer four questions in plain words:
    - take the top-level navigation beyond its item limit (five on mobile unless overridden)?
    - push the core task's entry out of the entry screen's first viewport or out of the lead position?
 
+What the four answers leave open, such as which of two allowed places the entry takes or what the new screen leads with, is decided by the recorded design principles in their order, and the result names the one that decided ([design-principles.md](design-principles.md) › Deciding With Principles). A feature that works against a principle is still added: say which principle and what the alternative is, in one sentence.
+
 State the scope you assumed when the request implies more than it says (viewing other people's posts implies someone writes them): one sentence, not a decision made for the PM.
 
 When all answers are within limits, implement it under the `build` rules (a new screen or overlay arrives and leaves by the recorded motion plan, like the ones already there), add a Feature Registry row (`active`, the date added), and append a `DECISION_LOG.md` entry. A new top-level item that stays within the limit updates the Navigation Model's item list as part of the change the PM asked for: say that the list changes and whether the limit is now reached, without a separate question. In a project that manages features through change proposals, ask first whether this one goes through a proposal (With A Spec Folder below).

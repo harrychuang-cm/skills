@@ -13,6 +13,8 @@ In this order of preference:
 
 A feeling word from the PM (沉穩, 專業, 溫暖, 高級, "modern", "clean") is welcome as an input and is never a reason by itself. Translate it: ask what it has to make this audience feel or do, turn that into concrete moves, and record the word with its meaning and moves ([visual-craft.md](visual-craft.md) › Feeling Words Into Moves). Each move then draws its reason from 1–3. A choice whose only reason is still the word is a default with a reason attached afterward.
 
+Once a direction is recorded, a choice its documents do not answer goes to the product's design principles first: they are these four sources weighed once for this product ([design-principles.md](design-principles.md) › Deciding With Principles).
+
 Taste comes last as a source of reasons, not as a goal. A direction that is correct and has no character has not finished the job: every direction states a design concept and one or two signature elements (Concept And Signature below).
 
 ## The Eight Decisions
@@ -45,6 +47,16 @@ The eight decisions make a direction correct. They do not make it recognizable: 
 How to write them, with examples and the two tests: [visual-craft.md](visual-craft.md) › Feeling Words Into Moves and › Concept And Signature. They are recorded in `DESIGN_DIRECTION.md` › Concept And Signature, a section of its own. The eight decisions keep their names and numbers, so `anti-ai-style` reads the file exactly as before and treats the concept and signature as part of the recorded direction, not as tells.
 
 After the direction is confirmed, `build` puts the recorded signature elements on every core-task screen it makes, or says in one sentence why one does not apply to that screen.
+
+## Design Principles
+
+The concept says what the screen is like, and the eight decisions say what was chosen. Neither says how to choose in a case nobody has met yet. So the direction also records three to five design principles: each names which of two defensible options this product takes, what it gives up for that, the audience, task, or evidence reason, and one case from this product that it decides. They are listed in priority order, and the earlier one wins when two disagree.
+
+- **Drafted before the candidates.** Principles come from the audience and the task, not from a look. Every candidate follows the same set and differs in how it carries them out.
+- **Five tests.** A principle takes a side another product could refuse, costs something, comes from this audience, decides a real case, and is not a decision or a universal rule restated. 「簡單易用」 fails the first test and is never recorded.
+- **Recorded in their own section,** `DESIGN_DIRECTION.md` › Design Principles, between Concept And Signature and Design Decisions. The eight decisions keep their names and numbers.
+
+The tests, where to look, examples, how they are confirmed, and how `build` and `review` use them: [design-principles.md](design-principles.md).
 
 ## Density Profile: Breathing Room
 
@@ -109,6 +121,8 @@ The PM chooses by looking, not by reading adjectives. Build `product-design/dire
 
 ### Draft the candidates
 
+Before the candidates, draft the product's design principles from the confirmed brief and research ([design-principles.md](design-principles.md) › Drafting). Every candidate below follows all of them; a candidate that would break one is changed, or the principle is.
+
 1. Draft two or three candidates that differ in a way that matters to this audience. Start from composition, not color: what leads on the core-task screen, how the content is grouped, and how the key figure or object is shown ([visual-craft.md](visual-craft.md) › Composition). Density, type, color, and shape follow from that.
    - At least one candidate has a different composition from the others. Candidates never differ in hue alone; do not pad the set with a third that only changes color.
    - Label each candidate 穩健 (steadier: close to what the category already does) or 大膽 (bolder: easier to remember, further from the category's habits). Offer at least one of each, so the PM always sees one safe option and one that takes a position.
@@ -119,6 +133,7 @@ The PM chooses by looking, not by reading adjectives. Build `product-design/dire
 ### Build the demo
 
 - **Same content, same primary action.** Every demo shows the same items, figures, and main action, so the comparison stays fair. Use the PM's own core-task screen when the product exists: its real content. For a new product, draft the content from `PRODUCT_BRIEF.md`, realistic and uneven, and label it as sample data. The shared content includes the edge cases a real list has, such as the longest name and a zero or a negative value; empty and error states are not part of the comparison. An action repeated on every row is a secondary control (outlined or text); the filled primary appears at most once per region.
+- **The principles after the demos.** Below the candidates, the page lists the drafted design principles in priority order: each with its name, what it chooses over what, its reason, and where it shows in the demos. They are the part that is the same in every candidate. The demos stay in the first viewport, because the PM chooses by looking, and a line in the page header links down to the principles.
 - **Its own composition.** Each demo has its own markup and arranges that content its own way. The template's three examples show one watchlist as a list, as groups with subtotals, and led by one large figure; replace them with compositions that suit this product.
 - **Tokens only.** Each candidate is one CSS block of `--md-sys-*` values plus `--md-comp-*` slots that alias them (for example which spacing step list rows use, or which corner step the main button uses). The demo markup and its CSS use only `var(--md-sys-*)` and `var(--md-comp-*)`: no hex values and no `--md-ref-*`. This governs color, type size, spacing, shape, and the durations and easing curves of motion; font weights, proportions in `em`, `%`, or `fr`, and `calc()` over tokens need no slot.
 - **It moves.** Each demo plays one change that belongs to the core task, in that candidate's motion, when the viewer presses the demo's primary action: a panel opening, a row expanding, a step changing. Entering and leaving have their own duration slots, and leaving is not the longer one. Nothing on the page moves until the viewer presses something: no entrance animation, no autoplay, no loop. With reduce-motion on, the change happens at once or as a plain fade. The page's one inline script only switches a demo between its two states; every duration and curve stays in the candidate's tokens. List the candidate's motion character among its facts.
@@ -130,8 +145,8 @@ The PM chooses by looking, not by reading adjectives. Build `product-design/dire
 
 ### Let the PM choose
 
-1. Tell the PM where the file is and how to open it, and summarize the candidates in two or three lines each in the conversation.
+1. Tell the PM where the file is and how to open it, summarize the candidates in two or three lines each in the conversation, and list the design principles in one line each, asking: 「這幾條設計原則，有沒有哪一條不對，或少了什麼？」
 2. Ask once more: 「有沒有哪個網站、App 或截圖，比這幾個方向更接近你想要的？」 Seeing candidates often reminds the PM of one. Handle a new reference as in [product-research.md](product-research.md) › Start From The PM's References, and adjust or add a candidate when it changes the picture.
-3. The PM may pick one candidate or mix parts ("density of A, the large figure of C"). Ask about any part a mix leaves ambiguous, and restate the concept and the signature elements of the mix in one sentence so the PM confirms what the product will be recognized by. A choice confirms everything the chosen demo and its facts show: the concept, the signature elements, the composition, the density, the type and shape character, the colors, and the motion character with the change the demo plays. For a mix, that one sentence says which candidate each of these comes from, and a part the PM did not mention follows the candidate whose layout was chosen. After the PM agrees these are `confirmed`; only what the page did not show (a dark theme, the other rows of the motion table, state screens) stays `unconfirmed`.
-4. Write the chosen or combined direction to `DESIGN_DIRECTION.md` with Chosen from and Confirmed filled in, including Concept And Signature, the type and shape character, and the motion plan ([motion-design.md](motion-design.md) › The Motion Plan), and append a `DECISION_LOG.md` entry naming the candidates and the parts taken from each. Then write `product-design/color-system.html` (color-system.md › The Color System Page) and tell the PM where it is.
-5. Keep the comparison page as the record of what was considered, and add a dated line at its top saying what was chosen, including the parts of a mix. When the direction changes later, update the page or add a new one; do not leave the old page implying a different choice.
+3. The PM may pick one candidate or mix parts ("density of A, the large figure of C"). Ask about any part a mix leaves ambiguous, and restate the concept and the signature elements of the mix in one sentence so the PM confirms what the product will be recognized by. A choice confirms everything the chosen demo and its facts show: the concept, the signature elements, the composition, the density, the type and shape character, the colors, and the motion character with the change the demo plays. For a mix, that one sentence says which candidate each of these comes from, and a part the PM did not mention follows the candidate whose layout was chosen. After the PM agrees these are `confirmed`; only what the page did not show (a dark theme, the other rows of the motion table, state screens) stays `unconfirmed`. The design principles are confirmed by the PM's answer about them, as they are or edited, and not by the choice of a candidate: when the PM chooses and says nothing about them, record them as `unconfirmed`, add an Open Question, and say so in one sentence ([design-principles.md](design-principles.md) › Confirming).
+4. Write the chosen or combined direction to `DESIGN_DIRECTION.md` with Chosen from and Confirmed filled in, including Concept And Signature, the Design Principles, the type and shape character, and the motion plan ([motion-design.md](motion-design.md) › The Motion Plan), and append a `DECISION_LOG.md` entry naming the candidates and the parts taken from each. Then write `product-design/color-system.html` (color-system.md › The Color System Page) and tell the PM where it is.
+5. Keep the comparison page as the record of what was considered, add a dated line at its top saying what was chosen, including the parts of a mix, and bring the principles on the page in line with what was recorded: the edited wording, and （草稿） replaced by the date once they are confirmed. When the direction changes later, update the page or add a new one; do not leave the old page implying a different choice.

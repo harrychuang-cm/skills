@@ -55,7 +55,7 @@ Ask before changing any UI file, in the conversation language, with the recommen
 
 ### Without A Direction
 
-A deferred request is still done with care and without ceremony. Follow the target's existing tokens and components, use real content, apply `anti-ai-style` in prevent mode or the baseline rules ([visual-craft.md](visual-craft.md) › Baseline Rules), add the `build` guardrail advice when it applies, and look at the rendered result (visual-craft.md › Look At The Result; V12 and V13 do not apply). Give changes the motion the product already uses and invent no motion character ([motion-design.md](motion-design.md) › Building It; MO4 and MO10 do not apply). For a feature, say where its entry goes and how many steps it takes to reach, against the default thresholds ([experience-review.md](experience-review.md) › Depth Thresholds). Write no `product-design/` document and do not start `discover`.
+A deferred request is still done with care and without ceremony. Follow the target's existing tokens and components, use real content, apply `anti-ai-style` in prevent mode or the baseline rules ([visual-craft.md](visual-craft.md) › Baseline Rules), add the `build` guardrail advice when it applies, and look at the rendered result (visual-craft.md › Look At The Result; V12 and V13 do not apply). Give changes the motion the product already uses and invent no motion character ([motion-design.md](motion-design.md) › Building It; MO4 and MO10 do not apply). There are no design principles to decide by: invent none, cite none, and make no offer to draft them ([design-principles.md](design-principles.md) › Without Recorded Principles). For a feature, say where its entry goes and how many steps it takes to reach, against the default thresholds ([experience-review.md](experience-review.md) › Depth Thresholds). Write no `product-design/` document and do not start `discover`.
 
 ## Enabling The Skill For A Project
 
@@ -100,12 +100,13 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 | 2 | Release, demo, or handoff | The PM mentions one (上線, 發版, 送審, demo, 交接) | `designer-check` when the team has a designer and Designer check is `waiting`; otherwise `review`, unless a report in `product-design/reviews/` is dated within the previous seven days |
 | 3 | Designer check waiting | Three or more screens in `EXPERIENCE_MAP.md` while Designer check is `waiting` | `designer-check` |
 | 4 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
+| 5 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and this request met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
 
 - **One per reply.** When several are due, make the first one in the table and leave the others for later replies.
 - **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`. The sentence about missing companion skills ([companion-skills.md](companion-skills.md)) is not an offer and does not count.
 - **Once per session** for each row.
 - **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
-- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 4.
+- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 5.
 
 Five screens and seven days are defaults with no measurement behind them. When use shows they are wrong, change them here and in the two places that repeat them: SKILL.md › Proactive Use And The Instruction Block (the screen count) and the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) (both).
 
