@@ -74,6 +74,14 @@ Websites, apps, or screenshots the PM likes: direction, not evidence. Each one i
 | --- | --- | --- | --- | --- | --- |
 | <URL or product-design/references/file> | <the PM's words: what they like about it> | <the concrete pattern to take> | <its logo, signature colors, anything the PM did not mention> | <Hierarchy, Density, Type, ...> | |
 
+### Reference Study
+
+For the references the PM cares about most, three at most: two to four readings that could produce what the PM likes, each a count or a ratio with its source label, and the move it becomes for this product (references/reference-study.md). The move carries the relation, never the reference's own numbers. Write "none" when no reference was studied.
+
+| Reference | Reading | On the reference | Source | Move for this product | Decision informed |
+| --- | --- | --- | --- | --- | --- |
+| <the Source from Liked References> | <Color proportion \| Type contrast \| Typeface \| Spacing rhythm \| Density \| Composition \| Shape and surface \| Alignment \| Motion> | <e.g. one hue group on 4.8% of the area> | <`measured (live page)` \| `measured (screenshot)` \| `estimated`> | <e.g. one accent role, on the primary action only> | <Color roles, ...> |
+
 ## Research Summary
 
 Every reference product and every convention claim carries a source link. Facts come from a source; inferences are labeled as inferences.

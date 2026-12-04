@@ -18,11 +18,12 @@ How to fill:
 - Demo markup and demo CSS use only var(--md-sys-*) and var(--md-comp-*) for color, type, spacing, shape, and motion: no hex values, no --md-ref-*, no literal durations or easing curves (a 0s step for visibility is structure), and no px values except the demo's width and 1px hairlines. Relative units for structure (em, %, fr), font weights, and calc() over tokens are fine.
 - Each demo plays one change that belongs to the core task when the viewer presses its primary action, in that candidate's own motion (references/motion-design.md): entering and leaving have separate --md-comp-* slots, and leaving is never longer than entering. The three examples open the same "add" panel as an inline panel, a bottom sheet, and a full-screen step. Replace them with the change that matters in this product, and list each candidate's motion character under 動效.
 - Nothing moves until the viewer presses something: no entrance animation, no autoplay, no loop. Every transition names the properties it animates, never the "all" keyword, and uses transform, opacity, or, for an expanding panel, grid-template-rows. With reduce-motion on, the change happens at once. A layer above the screen is separated by a surface tone, not by a translucent scrim.
-- The script at the end of the page only switches a demo between closed and open. Keep every duration and curve in the CSS tokens, and add no other script.
+- The script at the end of the page does two things: it switches a demo between closed and open, and it writes under each candidate which typeface this computer is showing (references/typeface-plan.md › Showing The Typeface Before It Is Chosen). Keep every duration and curve in the CSS tokens, and add no other script. The sentences the script writes are visible text: translate them with the rest of the page.
 - Keep the two "去掉顏色看" / "恢復顏色" links. Opening the page with #no-color at the end of the address shows the candidates in greyscale; they must still be told apart. Look at that view before showing the page to the PM.
 - Replace the example demos with the PM's own core-task screen (existing product), or with the core-task screen drafted from PRODUCT_BRIEF.md using realistic, uneven domain content (0-to-1). Label sample data as sample data.
 - Every candidate lists at least two real reference products from the research, each with its source URL, what to borrow, and what not to borrow. Link to sources; embed third-party images only when the PM supplied them.
-- No external resources: no web fonts, no CDN scripts or styles. Use locally installed fonts and say in the candidate which family is intended when the demo shows a local substitute.
+- No external resources: no font service, no CDN scripts or styles. A typeface shows for real only when the computer that opens the page has it installed, or when its files are in product-design/fonts/ and an @font-face rule in this page loads them by relative path (fonts/<file>). Never add a font file without asking the PM, with its size and license in the question.
+- In each of the two font stacks, put the intended faces first (a Latin or figure face when there is one, then the Chinese face) and the fallbacks for each platform after them; always name the Chinese fallbacks, because the generic family at the end does not choose them. Each candidate's 字型 row names the intended faces with the reason, each name spelled as in the stack and inside <span data-face> (one face for both roles), <span data-face="brand">, or <span data-face="plain">; system-ui and other generic families are named in words, not marked. The 這台電腦顯示 row under it is written by the page when it is opened: it says whether this computer has each marked face and which face stands in when it does not, so leave its text as it is. When a candidate is about a kind of typeface and that row reports a stand-in of another kind, fix the stack before showing the page.
 - Do not use the M3 baseline primary color or the M3 default typeface unless the direction records evidence or the PM's choice (see references/md3-token-method.md).
 - Long names: the list and grouped examples truncate them with an ellipsis; the large-type example wraps them, so enlarged text is never cut off.
 - The three examples below show one stock watchlist three ways: list-led, grouped, and summary-led. Replace all of them, values and markup.
@@ -139,6 +140,7 @@ How to fill:
   }
   .facts dt { color: var(--page-muted); }
   .facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .facts dd[data-typeface-substitute] { font-weight: 600; }
 
   .swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
   .swatches li { display: flex; align-items: center; gap: 6px; font-size: 13px; }
@@ -203,8 +205,8 @@ How to fill:
     --md-sys-color-outline-variant: #d3d6dd;
     --md-sys-color-price-rise: #c62828;
     --md-sys-color-price-fall: #1b7a3a;
-    --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-brand-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-brand-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-title-medium-size: 16px;
     --md-sys-typescale-title-medium-line-height: 24px;
     --md-sys-typescale-body-medium-size: 14px;
@@ -256,8 +258,8 @@ How to fill:
     --md-sys-color-outline-variant: #d5d9d5;
     --md-sys-color-price-rise: #c3261f;
     --md-sys-color-price-fall: #237a43;
-    --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-brand-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-brand-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
     --md-sys-typescale-headline-large-size: 32px;
     --md-sys-typescale-headline-large-line-height: 40px;
     --md-sys-typescale-title-large-size: 22px;
@@ -319,8 +321,8 @@ How to fill:
     --md-sys-color-outline-variant: #ddd3ca;
     --md-sys-color-price-rise: #b3261e;
     --md-sys-color-price-fall: #1e6b39;
-    --md-sys-typescale-plain-font: "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-brand-font: "Songti TC", "Noto Serif TC", serif;
+    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-brand-font: "Songti TC", "PMingLiU", "Noto Serif TC", serif;
     --md-sys-typescale-display-small-size: 44px;
     --md-sys-typescale-display-small-line-height: 52px;
     --md-sys-typescale-title-large-size: 22px;
@@ -769,7 +771,8 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
+          <dt>字型</dt><dd>brand／plain：<span data-face>PingFang TC</span>（系統黑體），數字用同一個字體、等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
           <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
         </dl>
@@ -903,7 +906,8 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand／plain：PingFang TC</dd>
+          <dt>字型</dt><dd>brand／plain：<span data-face>PingFang TC</span>（系統黑體），數字用同一個字體、等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
         </dl>
@@ -1029,7 +1033,8 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand：Songti TC（標題與大數字）／plain：PingFang TC</dd>
+          <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：<span data-face="plain">PingFang TC</span>（系統黑體）。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>今日損益 44px，是內文 18px 的 2.4 倍，用明體</dd>
           <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
         </dl>
@@ -1105,7 +1110,8 @@ How to fill:
   </section>
 </div>
 <script>
-  // Switches a demo between closed and open, and nothing else. All motion is in the CSS above and its tokens.
+  // Two jobs and nothing else: switch a demo between closed and open, and say which typeface this computer shows.
+  // All motion is in the CSS above and its tokens. Nothing is loaded from outside this page's folder.
   document.addEventListener('click', function (event) {
     var control = event.target.closest('[data-demo-toggle]');
     if (!control) return;
@@ -1115,6 +1121,99 @@ How to fill:
     opener.setAttribute('aria-expanded', String(open));
     if (!open) opener.focus();
   });
+
+  // Which typeface is showing. A browser does not say whether it has a face: document.fonts.check() answers true for
+  // faces that are not installed. So one line of text is measured in the named face against the generic families, and
+  // the face is there when the measurement changes. The intended faces are the names marked with data-face in the
+  // candidate's 字型 row (data-face="brand" or "plain" for one role, no value for both); when none is marked, the first
+  // name of each stack is taken as intended.
+  (function () {
+    var SAMPLE = '永遠的字體 Ag 0123 %,.';
+    var BASES = ['serif', 'sans-serif', 'monospace'];
+    var GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|emoji|math|fangsong|-apple-system|blinkmacsystemfont)$/i;
+    var pen = document.createElement('canvas').getContext('2d');
+    var known = {};
+
+    function facesIn(stack) {
+      return stack.split(',')
+        .map(function (part) { return part.trim().replace(/^["']|["']$/g, ''); })
+        .filter(function (name) { return name && !GENERIC.test(name); });
+    }
+    function ink(font) {
+      pen.font = '72px ' + font;
+      var m = pen.measureText(SAMPLE);
+      return [m.width, m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]
+        .map(function (value) { return Math.round((value || 0) * 100); }).join(',');
+    }
+    function has(name) {
+      if (!(name in known)) {
+        known[name] = BASES.some(function (base) { return ink('"' + name + '", ' + base) !== ink(base); });
+      }
+      return known[name];
+    }
+    function stacksOf(candidate) {
+      var style = getComputedStyle(candidate);
+      return [
+        facesIn(style.getPropertyValue('--md-sys-typescale-brand-font')),
+        facesIn(style.getPropertyValue('--md-sys-typescale-plain-font'))
+      ];
+    }
+    function report() {
+      document.querySelectorAll('.candidate').forEach(function (candidate) {
+        var line = candidate.querySelector('[data-typeface-shown]');
+        if (!line) return;
+        var stacks = stacksOf(candidate);
+        var roles = ['brand', 'plain'];
+        var marks = Array.prototype.map.call(candidate.querySelectorAll('[data-face]'), function (mark) {
+          return { name: mark.textContent.trim(), role: mark.getAttribute('data-face') };
+        });
+        var intended = [];
+        var problems = [];
+        function note(list, text) { if (text && list.indexOf(text) === -1) list.push(text); }
+
+        marks.forEach(function (mark) {
+          var listed = roles.some(function (role, index) {
+            return (!mark.role || mark.role === role) && stacks[index].indexOf(mark.name) !== -1;
+          });
+          if (!listed) note(problems, '「' + mark.name + '」沒有寫在這個方向的字體清單裡，無法判斷');
+        });
+        roles.forEach(function (role, index) {
+          var stack = stacks[index];
+          var mine = marks.length
+            ? marks.filter(function (mark) { return (!mark.role || mark.role === role) && stack.indexOf(mark.name) !== -1; })
+                .map(function (mark) { return mark.name; })
+            : stack.slice(0, 1);
+          mine.forEach(function (name) {
+            var at = stack.indexOf(name);
+            note(intended, name);
+            if (has(name)) {
+              var ahead = stack.slice(0, at).filter(function (other) { return mine.indexOf(other) === -1 && has(other); })[0];
+              if (ahead) note(problems, '預定的「' + name + '」排在「' + ahead + '」後面，現在顯示的是「' + ahead + '」');
+              return;
+            }
+            var next = stack.slice(at + 1).filter(has)[0];
+            note(problems, '這台電腦沒有預定的「' + name + '」，現在改用' + (next ? '「' + next + '」' : '系統預設字體') + '顯示');
+          });
+        });
+
+        line.textContent = problems.length
+          ? problems.join('；') + '。'
+          : intended.length
+            ? '這台電腦有預定的' + intended.map(function (name) { return '「' + name + '」'; }).join('') + '，現在看到的就是。'
+            : '這個方向沒有指定字體，顯示的是系統預設字體。';
+        line.toggleAttribute('data-typeface-substitute', problems.length > 0);
+      });
+    }
+
+    var wanted = [];
+    document.querySelectorAll('.candidate').forEach(function (candidate) {
+      stacksOf(candidate).forEach(function (faces) { wanted = wanted.concat(faces); });
+    });
+    if (!document.fonts || !document.fonts.load) { report(); return; }
+    Promise.all(wanted.map(function (name) {
+      return document.fonts.load('72px "' + name + '"', SAMPLE).catch(function () {});
+    })).then(report, report);
+  })();
 </script>
 </body>
 </html>

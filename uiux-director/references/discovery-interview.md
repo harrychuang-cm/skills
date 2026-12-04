@@ -50,12 +50,12 @@ Ask in this order and skip what is answered. The example wording is for a Tradit
 
 Questions 9 and 10 ask for two different things; keep them apart.
 
-- **Brand materials** are the product's own: brand colors, logo, guidelines, an existing product, Figma. They are design evidence and decide key colors and typefaces.
+- **Brand materials** are the product's own: brand colors, logo, guidelines, an existing product, Figma, and the brand's font files when the team has them. They are design evidence and decide key colors and typefaces.
 - **Liked references** are someone else's websites, apps, or screenshots the PM likes. They are direction only. The follow-up 「你喜歡它哪一點？」 is part of question 10, not a new question, and it is asked for every reference: without it the reference would be copied whole.
 - **Screenshots** the PM supplies are saved in `product-design/references/` with a short descriptive file name (`bank-home.png`). When the host shows an image only inside the conversation and gives no file, ask the PM to drop the file into the project or give its path, and describe the image in the table meanwhile.
 - **Nothing to give** is a fine answer. Record "none" and move on; research supplies the references.
 
-Translating liked references into borrow and not-borrow entries happens in [product-research.md](product-research.md) › Start From The PM's References.
+Translating liked references into borrow and not-borrow entries happens in [product-research.md](product-research.md) › Start From The PM's References; finding what on a reference produces the quality the PM likes is [reference-study.md](reference-study.md). A screenshot saved as a PNG file can be measured; an image seen only in the conversation can only be estimated.
 
 ## First Impression
 

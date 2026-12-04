@@ -15,9 +15,9 @@ Use this in `discover` after the interview summary is confirmed and before candi
 
 Before searching, work through what the PM brought in the interview (questions 9 and 10 in [discovery-interview.md](discovery-interview.md)).
 
-1. **Brand materials first.** Read or view each one and write in Brand Materials what it decides: the primary key color, the typeface, the tone of copy. These are evidence; they override research and taste.
-2. **Each liked reference.** Open the URL or view the screenshot. Starting from what the PM said they like, write in Liked References:
-   - **Borrow:** the concrete pattern behind what they like, tied to a decision. "Big text" becomes "body text at `body-large-plus`, 18/30 (Type)"; "a clean home screen" becomes "at most four items in the first viewport (Density, Hierarchy)".
+1. **Brand materials first.** Read or view each one and write in Brand Materials what it decides: the primary key color, the typeface (and what its license covers, [typeface-plan.md](typeface-plan.md) › Where The Typeface Comes From), the tone of copy. These are evidence; they override research and taste.
+2. **Each liked reference.** Open the URL or view the screenshot. For the references the PM cares about most, three at most, find what on the screen produces what they like, as two to four readings that can be counted or measured, and tell the PM what was found ([reference-study.md](reference-study.md)). Then, starting from what the PM said they like, prepare the Liked References entries, written once the PM confirms (Output):
+   - **Borrow:** the concrete pattern behind what they like, tied to a decision. "Big text" becomes "body text at `body-large-plus`, 18/30 (Type)"; "a clean home screen" becomes "at most four items in the first viewport (Density, Hierarchy)". For a studied reference, the move each reading became goes here: the relation, never the reference's own numbers.
    - **Not borrow:** its logo, signature colors, illustration style, product name, and anything else that identifies that brand, plus anything the PM did not mention. What the PM did not say they like is not borrowed by default.
    - **Decisions informed:** which of the eight decisions it feeds, or the design concept and signature when what the PM likes is how the product's own content is shown ([design-direction.md](design-direction.md)).
 3. **When a liked reference conflicts with brand materials**, the brand materials win; record the conflict and what was kept.
@@ -46,6 +46,6 @@ When the host exposes no web search or fetch tool:
 
 ## Output
 
-1. Give the PM a short plain-language summary in the conversation: what is worth learning, what to avoid, and which domain conventions apply.
+1. Give the PM a short plain-language summary in the conversation: what is worth learning, what to avoid, and which domain conventions apply, with what was found on the liked references ([reference-study.md](reference-study.md) › From Reading To Move, step 5). One answer confirms both.
 2. After the PM confirms, fill PM References and the Research Summary of `PRODUCT_BRIEF.md` and append a `DECISION_LOG.md` entry.
-3. Each candidate direction in [design-direction.md](design-direction.md) cites at least two references, the PM's own liked references first when they fit that candidate.
+3. Each candidate direction in [design-direction.md](design-direction.md) cites at least two references, the PM's own liked references first when they fit that candidate. When research was skipped or found fewer, each candidate cites the ones there are, and Research Limits says so.

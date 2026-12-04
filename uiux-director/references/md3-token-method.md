@@ -51,7 +51,7 @@ M3 system color roles, for reference:
 
 ## Type
 
-- M3 has two typeface roles, `brand` (display, headline, title-large) and `plain` (the rest). Choose each family from evidence. When the product shows Chinese text, name the CJK face and its Latin pairing. Roboto needs a recorded reason.
+- M3 has two typeface roles, `brand` (display, headline, title-large) and `plain` (the rest). Choose each family from evidence. When the product shows Chinese text, name the CJK face and its Latin pairing. Roboto needs a recorded reason. Which faces, how they reach the device, and the stacks are the typeface plan ([typeface-plan.md](typeface-plan.md)).
 - Use only the typescale roles the product needs. M3 baseline sizes (size / line height in px):
 
 | Role family | large | medium | small | Typical use |

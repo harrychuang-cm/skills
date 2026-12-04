@@ -88,7 +88,7 @@ Decide the composition before the styling. The same content can be arranged seve
 - **No italic for Chinese.** There is no true italic; emphasize with weight or color. Avoid weights above 600 under 14px, where strokes fill in.
 - **Mixed Chinese and Latin.** Put the Latin face first in the font stack so figures and Latin words use it. Use full-width punctuation with Chinese text, keep punctuation off the start of a line (`line-break: strict`), and stop a heading from ending in a single orphaned character (`text-wrap: balance`).
 - **Figures.** Use tabular numerals (`font-variant-numeric: tabular-nums`) in tables and for any number that changes. Beside a lead figure, set the unit smaller, around 60% of the figure's size and never under 12px. Beside a body-size figure, keep the unit the same size in the variant color. A unit does not count as one of the four text sizes.
-- **The typeface is a voice.** A 明體 or serif headline is a legitimate choice for a calm or editorial product when the brand evidence or the audience supports it. Name the installed local face the demo falls back to.
+- **The typeface is a voice.** A 明體 or serif headline is a legitimate choice for a calm or editorial product when the brand evidence or the audience supports it. Which faces, the figure face, the weights, and how they reach the device are the typeface plan ([typeface-plan.md](typeface-plan.md)).
 
 Record the type character in the direction: the size relation between the lead text and the body text on the core-task screen, with its reason ([md3-token-method.md](md3-token-method.md) › Type).
 
@@ -159,8 +159,9 @@ Run each check on a rendered screen, not on source code. Each gives **pass**, **
 | V11 | State voice | Each empty, loading, error, or success state that was rendered says what happened and offers a next step, in the same type and spacing system as the rest. |
 | V12 | Signature present | Each recorded signature element appears on the core-task screens listed under Appears and on none listed under Never appears, among the screens that were rendered. |
 | V13 | Swap test | With the product name and logo replaced by a competitor's, the screen is still recognizable as this direction by its signature, type character, or composition. |
+| V14 | Typeface | Text shows in the recorded face or the fallback the plan names for this platform; every weight on screen is one the plan lists and none is thickened by the browser; figures use the recorded figure face and are tabular where the plan says ([typeface-plan.md](typeface-plan.md) › Typeface Checks). |
 
-V12 and V13 are not applicable when `DESIGN_DIRECTION.md` has no Concept And Signature section. Say so in one sentence and offer to add it; do not invent a signature in order to check it. In the same way, the parts of V2, V7, and V8 that compare against a recorded type character, shape character, or color placement are not applicable when the direction does not record them (an older `DESIGN_DIRECTION.md`, or a request done without a direction); check the rest of each.
+V12 and V13 are not applicable when `DESIGN_DIRECTION.md` has no Concept And Signature section, and V14 when it records no typeface plan. Say so in one sentence and offer to add it; do not invent a signature or a plan in order to check it. In the same way, the parts of V2, V7, and V8 that compare against a recorded type character, shape character, or color placement are not applicable when the direction does not record them (an older `DESIGN_DIRECTION.md`, or a request done without a direction); check the rest of each.
 
 A rendered state that holds none of the content a signature element presents (an empty list, loading, an error) is not applicable for the first half of V12, not failed: name the state. The second half still applies there: the signature does not show where the direction says it never appears.
 

@@ -94,3 +94,4 @@ Open each file only when its case comes up.
 | A state in which a signature element has nothing to show | The first half of V12 is not applicable; say why inside the result | [visual-craft.md](visual-craft.md) › The Craft Checklist |
 | The documents do not answer a choice | The design principles decide, in order; none is stretched | [design-principles.md](design-principles.md) › Deciding With Principles |
 | Something moves that the motion plan does not list | It follows the motion character and is added as `unconfirmed` | [motion-design.md](motion-design.md) › Building It |
+| Text needs a face or a weight, or a font file would have to be added | Use the plan's two stacks and listed weights; ask before adding any font file, package, or link, with its size and license | [typeface-plan.md](typeface-plan.md) › Using The Plan |

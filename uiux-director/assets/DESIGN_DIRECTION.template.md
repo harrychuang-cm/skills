@@ -136,10 +136,17 @@ Domain meanings that the M3 roles do not cover. Never reuse `error` or `primary`
 
 ### Typescale
 
-| Typeface role | Family | Source or reason | Confirmation |
+The typeface plan comes first (references/typeface-plan.md › The Plan). A face shown on the comparison page through a stand-in stays `unconfirmed`. A license that was not read at its source in this session is written `unverified`.
+
+| Item | Answer | Source or reason | Confirmation |
 | --- | --- | --- | --- |
-| brand | <family, including the CJK face when the product shows Chinese text> | | |
-| plain | | | |
+| Brand role face | <the Chinese face and the Latin face for headlines and the lead figure> | <brand evidence, platform, audience and task, or the concept> | |
+| Plain role face | <the same for body and data text: a 黑體 or a 明體> | | |
+| Figure face | <which face sets figures, and where they are tabular> | | |
+| Weights in use | <each weight and what it is for, e.g. 400 text, 600 titles and the lead figure> | | |
+| Font stacks | brand: `<"Latin face", "Chinese face", platform fallbacks, generic>`; plain: `<...>` | <the values of --md-sys-typescale-brand-font and --md-sys-typescale-plain-font> | |
+| Delivery | <`system faces only`, or each shipped file: path, format, measured size, and what the first screen loads> | | |
+| License | <license name, the page it was read on and the date, what it covers (web, app, embedding); or `unverified`> | | |
 
 | Typescale role | Used for | Size / line height | Confirmation |
 | --- | --- | --- | --- |
