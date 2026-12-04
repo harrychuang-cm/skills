@@ -99,7 +99,7 @@ The skill SHALL keep a numbered motion checklist, MO1 to MO10, shared by `build`
 
 | Level | Host can | Confirms | Cannot confirm |
 | --- | --- | --- | --- |
-| 1 | run script in the page and take screenshots | tokens in use, frames at start, middle, and end, reduce-motion behaviour | nothing in the checklist |
+| 1 | run script in the page and take screenshots | tokens in use, frames at start, middle, and end, reduce-motion behaviour | with a command-line headless browser only, a response that shows only while pressed or hovered (`:active`, `:hover`), read from source and said so |
 | 2 | operate the page and take screenshots | the end state, the reduce-motion end state | how the motion looks while it plays |
 | 3 | read files only | named properties, tokens, a leaving motion, reduce-motion handling in source | anything that happens when it runs |
 
