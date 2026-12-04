@@ -44,6 +44,7 @@ Read <cm-skills path>/frontend-product-implementation/SKILL.md and follow that w
 | 確保 UI 開發遵循設計系統規則 | `$ds-governance` | 搭配實作類 skill 使用，先檢查 tokens、元件庫、i18n，缺 token/元件要先問。（本 repo 維護；已授權的同範圍變更不重問） |
 | 把畫面修成跟參考來源一致 | `$ui-compare-to-reference` | 參考來源可以是 Figma、設計圖，或另一個平台的原始碼（網頁 ↔ App 互為標準）。修在 token 或共用元件上，不是修在單一畫面。 |
 | 畫面看起來很 AI、很罐頭，想找出原因並修掉 | `$anti-ai-style` | 把「AI 味」當成沒人做過的決定：逐項找出來、判斷有沒有設計依據、說清楚要換成什麼。沒有參考稿也能用。 |
+| PM 想讓 AI 做的畫面有設計方向、使用者不會迷路 | `$uiux-director` | 給 PM 的設計總監：釐清 TA、定出有設計概念、設計原則、字體計畫與動效的方向，做畫面時照方向做並自己檢查，健檢使用者會不會迷路、功能是不是藏太深。不用點名，做畫面、加頁面時就會用到。 |
 | 產出設計落差稽核報告 | `$ui-pixel-align-report` | 兩邊都抽成同一份規格再比對，產出截圖證據、嚴重度、歸屬層級的離線 HTML 報告與 `findings.json`。 |
 | 一個平台做完了，把功能交接給另一個平台並對齊 | `$platform-parity-handoff` | 先端合入整合分支後，從合併 diff 與原始碼產出九章交接包；次端實作前定位、實作後逐項對齊，只讀不改。 |
 | 判斷 Figma 端修改要不要同步回 Storybook | `$figma-sync-back` | 三方比對分辨 Figma 改了／程式碼改了／兩邊都改，產出分流報告；只判斷、不動程式碼。 |
@@ -125,6 +126,54 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 ```
 
 完整說明：`anti-ai-style/README.md`（中文）、`anti-ai-style/README.en.md`（English）。
+
+### `$uiux-director`
+
+用途：給產品經理用的 UI/UX 與動效設計總監。先釐清產品給誰用、核心任務是什麼，再定出設計方向並寫進目標專案的 `product-design/`，之後不管哪個 AI 做畫面都照這份方向做。
+
+適合情境：
+
+- 從一個點子開始，想在寫畫面之前先定出方向，而不是讓 AI 用預設樣式填滿。
+- vibe coding 做到一半，擔心使用者會迷路、核心功能藏太深、畫面很像模板。
+- 要加、刪、搬功能，想先知道會不會把重要功能擠深。
+- 要找團隊的設計師確認，或交接給設計師。
+
+六個模式：
+
+- `discover`：一次問一題釐清 TA 與產品目的，研究參考產品，把 PM 喜歡的參考截圖量成可以借的做法，起草設計原則，做兩到三個方向的比較頁（每個方向有設計概念、識別點、字體計畫與動效性格），PM 選定後寫成文件。
+- `build`：照設計方向做畫面與元件，做完把畫面跑出來自己檢查視覺工藝（V1–V14）與動效（MO1–MO10），回覆最多四個部分。
+- `review`：體驗健檢，產出分 P0／P1／P2 的報告（網頁版附截圖），可選擇讓 AI 扮演 persona 實際操作；不改程式碼。
+- `fix`：只修 PM 勾選的項目，只動畫面，不碰資料流、state、API 與事件邏輯。
+- `feature-change`：增刪搬功能前先說明放哪、要點幾下；專案有 Spectra 或 OpenSpec 時可以走變更提案。
+- `designer-check`：整理一頁設計師 30 分鐘看得完的確認單，決定寫回文件。
+
+會產出（在目標專案的 `product-design/`）：
+
+- `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`
+- `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
+- `reviews/` 底下的健檢報告
+
+搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。
+
+內附腳本：
+
+```bash
+node <cm-skills path>/uiux-director/scripts/color-check.mjs palette --primary "#1F3A68"
+node <cm-skills path>/uiux-director/scripts/reference-measure.mjs product-design/references/bank-home.png
+```
+
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界。
+
+範例：
+
+```text
+用 $uiux-director 幫我釐清這個產品：給退休族看存股的 App。
+照設計方向做自選股頁。
+用 $uiux-director 幫我健檢 ./my-app，我怕使用者會迷路。
+我喜歡這個 App 很乾淨（附截圖），定方向的時候參考它。
+```
+
+完整說明：`uiux-director/README.md`。
 
 ### `$design-system-to-storybook`
 
@@ -755,6 +804,25 @@ $agent-automation-orchestrate
 4. 照專案原本的流程實作；這個 skill 不動次端程式碼。
 5. 做完後用 audit post 逐項判定並附證據，視覺差異交給比對報告與修正 skill；最後把回寫清單一次回到專案的需求文件。
 
+### 工作流 9：PM 從想法到有設計方向的畫面
+
+適合：PM 想先定出設計方向，再讓 AI 做畫面，或 vibe coding 做到一半想健檢。
+
+```text
+$uiux-director（discover）
+-> $uiux-director（build），搭配 $anti-ai-style 與 $ds-governance
+-> $uiux-director（review → fix）
+-> $uiux-director（designer-check，有設計師時）
+-> $storybook-product-prototype（要給工程交接文件時）
+```
+
+說明：
+
+1. `discover` 一次問一題確認 TA 與核心任務，再研究參考產品；PM 喜歡的參考截圖會量出造成那個感覺的二到四件事。
+2. 方向比較頁放兩到三個方向，每個方向有設計概念、識別點、字體計畫與動效，PM 看著選，選定後寫進 `product-design/`。
+3. 之後做畫面、加頁面不必點名，AI 會照方向做，做完自己看一遍畫面再交。
+4. 想知道使用者會不會迷路時跑 `review`，勾選要修的項目再 `fix`；要給設計師看時用 `designer-check`。
+
 ## 哪些 Skill 常常搭配使用
 
 | 上游 skill | 下游 skill | 為什麼搭配 |
@@ -762,6 +830,9 @@ $agent-automation-orchestrate
 | `$design-system-extractor` | `$design-system-to-storybook` | 先有設計系統文件，再落地成元件庫。 |
 | `$design-system-extractor` | `$anti-ai-style` | 萃取時用它的規則目錄與寫法產出專案的 `ANTI_AI_STYLE_RULES.md`；沒裝時 extractor 用自己的基本版。 |
 | `$anti-ai-style` | `$ds-governance` | 去 AI 味的修正若動到 token 或共用元件，照設計系統的核准流程走。 |
+| `$uiux-director` | `$anti-ai-style` | 做畫面前用 prevent 模式，把設計方向當成已選定的方向，不當成 AI 味。 |
+| `$uiux-director` | `$ds-governance` | 做畫面時新增或修改 token、共用元件，照核准流程走。 |
+| `$uiux-director` | `$storybook-product-prototype` | 方向定好後，需要給工程的交接文件與可點擊原型時接手。 |
 | `$design-system-to-storybook` | `$storybook-product-prototype` | 有元件庫後，prototype 可以重用 shared components。 |
 | `$storybook-product-prototype` | `$frontend-product-implementation` | prototype docs 會成為 web production frontend 的實作輸入。 |
 | `$storybook-product-prototype` | `$native-product-implementation` | 同一份 prototype docs 也能交給原生目標，交接定版之前不必為平台分岔。 |
@@ -792,6 +863,18 @@ $agent-automation-orchestrate
 
 ```text
 用 $anti-ai-style 審查 <畫面、story 或檔案路徑>，設計依據在 <設計系統或參考稿路徑>。這次只做 review：列出每一項的 tell 編號、位置、有沒有依據、建議換成什麼，不修改檔案。
+```
+
+### 定設計方向（PM）
+
+```text
+用 $uiux-director 幫我釐清這個產品：<一句話描述產品與給誰用>。我喜歡 <網址或截圖路徑>，因為 <喜歡它哪一點>。
+```
+
+### 健檢使用者會不會迷路
+
+```text
+用 $uiux-director 幫我健檢 <專案路徑>，我擔心 <使用者會迷路／功能藏太深／畫面很像模板>。要不要讓 AI 扮演使用者實際操作，先問我。
 ```
 
 ### 建立設計系統
