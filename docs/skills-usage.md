@@ -138,8 +138,9 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - 要加、刪、搬功能，想先知道會不會把重要功能擠深。
 - 要找團隊的設計師確認，或交接給設計師。
 - 有人加入或接手產品（新的 PM、工程師），需要一頁交接；或只是想問「為什麼這樣設計」。
+- 想讓產品團隊看到一個畫面或一個功能從最初到現在怎麼演變，需要一份可以簡報的頁面或影片。
 
-七個模式：
+八個模式：
 
 - `discover`：一次問一題釐清 TA 與產品目的，研究參考產品，把 PM 喜歡的參考截圖量成可以借的做法，起草設計原則，做兩到三個方向的比較頁（每個方向有設計概念、識別點、字體計畫與動效性格），PM 選定後寫成文件。
 - `build`：照設計方向做畫面與元件，做完把畫面跑出來自己檢查視覺工藝（V1–V14）與動效（MO1–MO10），回覆最多四個部分。
@@ -148,6 +149,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `feature-change`：增刪搬功能前先說明放哪、要點幾下；專案有 Spectra 或 OpenSpec 時可以走變更提案。
 - `designer-check`：整理一頁設計師 30 分鐘看得完的確認單，決定寫回文件。
 - `handoff`：有人加入或接手時，寫一頁交接文件（等他回答的事、已經定案的事、最近的變更、依角色不同的重點）。
+- `story`：把一個畫面或一個功能的演變做成可以直接放映的簡報頁（每一步：改動前後的截圖、改了什麼、為什麼、誰決定），需要時再轉成影片。圖來自 `history/` 的截圖，原因只取自決策紀錄，紀錄沒寫的不會補；不改程式碼，也不寫決策紀錄。影片需要電腦上已有 Chromium 系列瀏覽器與 ffmpeg，缺的時候會先問，不會自己安裝。
 
 會產出（在目標專案的 `product-design/`）：
 
@@ -155,6 +157,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
 - `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件
 - `history/` 底下每次改到畫面留下的截圖與索引（哪一天、哪個畫面、看得出來改了什麼）；第一次留時會說一句，可以回「不用留」
+- `stories/` 底下的演變簡報：故事檔（`.json`）、簡報頁（單一 `.html`，圖都包在裡面，← → 換頁、F 全螢幕、P 自動播放），要影片時加上 `.mp4`
 
 搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。
 
@@ -166,9 +169,10 @@ node <cm-skills path>/uiux-director/scripts/reference-measure.mjs product-design
 node <cm-skills path>/uiux-director/scripts/project-memory.mjs status <專案資料夾>
 node <cm-skills path>/uiux-director/scripts/reading-list.mjs --sizes
 node <cm-skills path>/uiux-director/scripts/screen-history.mjs list <專案資料夾> --feature "到價提醒"
+node <cm-skills path>/uiux-director/scripts/story.mjs draft <專案資料夾> --screen "自選股首頁"
 ```
 
-第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）；第四個列出每一種請求要讀多少規則說明與它的上限；第五個列出一個功能或畫面每一版的截圖時間軸（另有 `add` 存一張、`check` 核對索引與檔案）。
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）；第四個列出每一種請求要讀多少規則說明與它的上限；第五個列出一個功能或畫面每一版的截圖時間軸（另有 `add` 存一張、`check` 核對索引與檔案）；第六個把那條時間軸起草成一份故事檔，並列出那幾天的決策紀錄（另有 `build` 產生簡報頁、`frames` 把每一頁輸出成 PNG、`video` 接成 MP4）。
 
 這個 skill 的規則說明有二十多份，AI 不會每次全讀：決定要做哪一種事之後，執行 `reading-list.mjs <模式>` 只印出那一種需要的段落，遇到特殊情況才多讀一段。同一個做畫面的請求，實測要讀的說明從約 19.8 萬字元降到約 14.6 萬（少 26%）。清單在 `uiux-director/references/reading-list.md`；新增規則段落時要把它放進清單，測試會檢查。
 
