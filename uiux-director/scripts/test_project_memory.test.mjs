@@ -294,6 +294,37 @@ test("due: core documents of 60,001 characters, and 60,000 is not", () => {
   assert.deepEqual(report.due, ["core-size"]);
 });
 
+test("status: the newest ten entries report their average length and how many run past 400 characters", () => {
+  // Twelve rows: the two oldest are long and are not among the newest ten. Of those ten, three hold
+  // 450 characters in Change and Reason together, seven hold 200.
+  const row = (date, length) => `| ${date} | build | ${"變".repeat(length - 50)} | ${"因".repeat(50)} | PM in the conversation |`;
+  const lengths = [900, 900, 450, 200, 200, 450, 200, 200, 200, 450, 200, 200];
+  const days = dates(2026, 12);
+  const log = tableLog({ entries: days }).replace(days.map((date, index) => entryRow(date, index + 1)).join("\n"), days.map((date, index) => row(date, lengths[index])).join("\n"));
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  const report = status(root);
+  assert.deepEqual(report.log.recent, { count: 10, average: 275, over: 3, threshold: 400 });
+  assert.ok(!report.due.some((item) => /entr/.test(item)), "a long entry is reported, not listed as due");
+  assert.match(run(["status", root]).out, /\n  newest 10 entries: average 275 characters, 3 over 400 \(an entry is two sentences, about 300\)\n/);
+});
+
+test("status: entry length counts the whole bullet in an older log, and nothing when there are no entries", () => {
+  const bullets = [`- 2026-12-01：${"長".repeat(500)}`, "  - 續行", "- 2026-12-02：短的一筆。"];
+  const old = ["# Decision Log", "", "Document Language: zh-Hant (繁體中文)", "", "## Decisions", "", ...bullets, "", "## Open Questions", ""].join("\n");
+  const recent = readLog(old).recent;
+  assert.equal(recent.count, 2);
+  assert.equal(recent.over, 1);
+  assert.deepEqual(readLog(tableLog()).recent, { count: 0, average: 0, over: 0, threshold: 400 });
+  assert.doesNotMatch(run(["status", project({ "product-design/DECISION_LOG.md": tableLog() })]).out, /newest/);
+});
+
+test("status: a log written newest first measures its first ten entries", () => {
+  const row = (date, length) => `| ${date} | build | ${"變".repeat(length)} | 因 | PM in the conversation |`;
+  const days = dates(2026, 12).reverse();
+  const log = tableLog({ entries: days }).replace(days.map((date, index) => entryRow(date, index + 1)).join("\n"), days.map((date, index) => row(date, index < 10 ? 100 : 900)).join("\n"));
+  assert.deepEqual(readLog(log).recent, { count: 10, average: 101, over: 0, threshold: 400 });
+});
+
 test("status: 34 entries, 9 PM questions and a block without a version name three things due", () => {
   const root = project({
     "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 34), open: Array(9).fill("PM") }),

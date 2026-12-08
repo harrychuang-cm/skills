@@ -36,6 +36,8 @@ Everything else in `product-design/` is read only when the work needs it:
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
 
+The skill's own reference files are read by need as well: [reading-list.md](reading-list.md) names the sections each mode needs, and `scripts/reading-list.mjs` prints them.
+
 Do not read the yearly files, older reports, or older check pages to "get context". What still holds from them is in the core documents; when it is not, that is a gap to fix there.
 
 ## Document Language
@@ -156,7 +158,7 @@ When the documents leave a choice about what users see open, decide from the fir
 
 `DECISION_LOG.md` says what changed, when, why, and who confirmed it. It is not where content lives.
 
-- **Two sentences an entry, about 300 characters.** Change says what changed and names the document and heading that now hold it. Reason says why. A request that changes several entries is still one row that lists them by document and heading. An entry that runs longer is repeating a document: cut it back to the pointers. A pointer is the document and the heading, without a clause on what was done there.
+- **Two sentences an entry, about 300 characters.** Change says what changed and names the document and heading that now hold it. Reason says why. A request that changes several entries is still one row that lists them by document and heading. An entry that runs longer is repeating a document: cut it back to the pointers. A pointer is the document and the heading, without a clause on what was done there. The status check reports the average length of the newest ten entries and how many run past 400 characters: when any do, this session's entries are written as pointers; the earlier ones stay as they are.
 - **Left out of an entry:** what the documents now say (copy, sizes, states, motion values, step counts), what was moved or renumbered inside them, token names and how many were added (the token file is their record; a new role or step is in the Token Plan), what was not touched, how the result was checked, and which principle or convention decided a detail (that is in the screen's entry).
 
   | Date | Mode | Change | Reason | Confirmed by |

@@ -192,14 +192,41 @@ function ownerKey(value) {
   return word ? word[0] : "unknown";
 }
 
+// An entry is meant to be two sentences, about 300 characters: what changed and where it is
+// written, and why. Its length is that of its Change and Reason cells, or of the whole bullet.
+const RECENT_ENTRIES = 10;
+const LONG_ENTRY = 400;
+function entryLength(item) {
+  if (item.kind === "row" && item.header) {
+    const header = cells(item.header.text).map((name) => name.replace(/\s*[（(].*$/, "").toLowerCase());
+    const row = cells(item.text[0]);
+    const columns = ["change", "reason"].map((name) => header.indexOf(name)).filter((column) => column >= 0);
+    if (columns.length > 0) return columns.reduce((sum, column) => sum + Array.from(row[column] ?? "").length, 0);
+  }
+  return Array.from(item.text.join("\n")).length;
+}
+
 export function readLog(text) {
   const parsed = splitSections(text);
-  const result = { shape: "missing", entries: 0, openQuestions: { total: 0, byOwner: {} }, resolved: 0 };
+  const result = {
+    shape: "missing",
+    entries: 0,
+    recent: { count: 0, average: 0, over: 0, threshold: LONG_ENTRY },
+    openQuestions: { total: 0, byOwner: {} },
+    resolved: 0,
+  };
   const entries = findSection(parsed, "entries");
   if (entries) {
     const read = sectionItems(parsed.lines, entries);
     result.entries = read.items.length;
     result.shape = read.shape === "bullets" ? "bullets" : "table";
+    const newest = oldestFirst(read.items, (item) => item.date) ? read.items.slice(-RECENT_ENTRIES) : read.items.slice(0, RECENT_ENTRIES);
+    const lengths = newest.map(entryLength);
+    if (lengths.length > 0) {
+      result.recent.count = lengths.length;
+      result.recent.average = Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length);
+      result.recent.over = lengths.filter((length) => length > LONG_ENTRY).length;
+    }
   }
   const open = findSection(parsed, "open");
   if (open) {
@@ -388,6 +415,7 @@ export function status(root, { gitName } = {}) {
     entries: counted.entries,
     entryLimit: ENTRY_LIMIT,
     entryKeep: ENTRY_KEEP,
+    recent: counted.recent,
     openQuestions: counted.openQuestions,
     resolved: counted.resolved,
     resolvedLimit: RESOLVED_LIMIT,
@@ -454,6 +482,9 @@ function formatStatus(report) {
       `${log.openQuestions.total} open questions${owners ? ` (${owners})` : ""}, ` +
       `${log.resolved} resolved (limit ${log.resolvedLimit})`,
   );
+  if (log.recent.count > 0) {
+    out.push(`  newest ${log.recent.count} entries: average ${number(log.recent.average)} characters, ${log.recent.over} over ${log.recent.threshold} (an entry is two sentences, about 300)`);
+  }
   for (const archive of log.archives) {
     out.push(`  ${archive.file}: ${archive.entries} entries, ${archive.resolved} resolved`);
   }

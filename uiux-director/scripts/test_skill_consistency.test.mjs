@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(SKILL_DIR, relative), "utf8");
@@ -200,6 +201,27 @@ test("the skills the routing examples name are routed, and figma-m3-variables is
   for (const name of examples) assert.ok(routed.includes(name), `${name} is under Companions or On Demand`);
   assert.ok(named(section("Not In cm-skills", "Not Routed")).includes("figma-m3-variables"), "figma-m3-variables is under Not In cm-skills");
   assert.ok(!routed.includes("figma-m3-variables"), "figma-m3-variables is never installed by this skill");
+});
+
+// What each mode reads is listed in references/reading-list.md. The list has to name sections that
+// exist, stay within the limit it states for each mode, and give every section of every reference
+// a place, so that a rule added later is read by the mode that needs it and by no other.
+test("the reading list names real sections, keeps each list within its limit, and places every section", () => {
+  const skill = loadSkill(SKILL_DIR);
+  assert.deepEqual(problems(skill), []);
+  const rows = sizes(skill);
+  assert.ok(rows.length >= 14, `only ${rows.length} lists were found`);
+  for (const row of rows) assert.ok(row.limit !== null && row.characters <= row.limit, `${row.list}: ${row.characters} characters, limit ${row.limit}`);
+  const build = rows.find((row) => row.list === "build");
+  assert.ok(build.limit <= 90000, "the build list is limited to 90,000 characters");
+  assert.ok(build.characters < build.wholeFiles / 1.5, "the build list is well under the files it draws from");
+});
+
+test("SKILL.md tells a session to load references through the reading list, and names its two extra discover lists", () => {
+  const skill = read("SKILL.md");
+  assert.match(skill, /scripts\/reading-list\.mjs <mode>/);
+  assert.match(skill, /reading list `direction`/);
+  assert.match(skill, /reading list `map`/);
 });
 
 test("the modes are the same in the mode table and the log template", () => {
