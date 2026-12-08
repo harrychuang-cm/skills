@@ -94,25 +94,38 @@ test("an identical image is not stored twice", () => {
   assert.deepEqual(fs.readdirSync(history(root, "home")), ["2026-12-08-1.png"]);
 });
 
-test("a different pixel size is kept and reported with the earlier size", () => {
+test("a different pixel size is not kept, and says the size to render at", () => {
   const root = project();
   home(root, { image: image(png(390, 844)) });
+  const before = indexText(root);
   const result = home(root, { image: image(png(780, 1688, 1)), change: "右上角多了「提醒」" });
+  assert.deepEqual(result, { outcome: "size-mismatch", size: { width: 780, height: 1688 }, previous: "390×844", file: "home/2026-12-08-1.png" });
+  assert.equal(indexText(root), before);
+  assert.deepEqual(fs.readdirSync(history(root, "home")), ["2026-12-08-1.png"]);
+});
+
+test("a viewport changed on purpose is kept with --resized, and the earlier size is reported", () => {
+  const root = project();
+  home(root, { image: image(png(390, 844)) });
+  const result = home(root, { image: image(png(780, 1688, 1)), change: "右上角多了「提醒」", resized: true });
   assert.equal(result.outcome, "kept");
   assert.equal(result.first, false);
   assert.equal(result.sizeChanged, "390×844");
   assert.equal(result.file, "home/2026-12-08-2.png");
   assert.equal(rowsOf(root).length, 2);
+  assert.equal(home(root, { image: image(png(780, 1688, 2)), change: "同一個尺寸", resized: true }).sizeChanged, null);
 });
 
 test("another state of the same screen is another timeline", () => {
   const root = project();
   const same = png(390, 844);
   home(root, { image: image(same) });
-  const result = home(root, { image: image(same), state: "新增股票面板開啟" });
+  const result = home(root, { image: image(same), state: "sheet open" });
   assert.equal(result.outcome, "kept");
   assert.equal(result.sizeChanged, null);
-  assert.deepEqual(rowsOf(root).map((row) => [row.state, row.file]), [["default", "home/2026-12-08-1.png"], ["新增股票面板開啟", "home/2026-12-08-2.png"]]);
+  assert.deepEqual(rowsOf(root).map((row) => [row.state, row.file]), [["default", "home/2026-12-08-1.png"], ["sheet open", "home/2026-12-08-2.png"]]);
+  // Another state may have another size: only the same screen and state are compared.
+  assert.equal(home(root, { image: image(png(390, 600, 3)), state: "沒有自選股" }).outcome, "kept");
 });
 
 test("a declined project keeps nothing", () => {
@@ -140,7 +153,7 @@ test("a file that is not a PNG, and missing or invalid arguments, write nothing"
   assert.throws(() => add(root, { image: good, change: "x" }), /add needs --screen/);
   assert.throws(() => add(root, { screen: "首頁", change: "x" }), /add needs --image/);
   assert.throws(() => add(root, { screen: "首頁", image: good }), /add needs --change/);
-  assert.throws(() => home(root, { image: good, folder: "Home Page" }), /may hold only lowercase letters, digits, and hyphens/);
+  assert.throws(() => home(root, { image: good, folder: "Home Page" }), /is not lowercase letters and digits joined by single hyphens, such as alerts-sheet/);
   assert.throws(() => home(root, { image: good, mode: "polish" }), /--mode polish is not one of/);
   assert.throws(() => home(root, { image: good, date: "12/08" }), /not a date written as YYYY-MM-DD/);
   assert.throws(() => home(root, { image: good, date: "2026-02-31" }), /not a date written as YYYY-MM-DD/);
@@ -188,6 +201,40 @@ test("the index is headed in English alone unless the document language is Chine
   assert.match(indexText(chinese), /^# Screen History（畫面歷史）\n/);
   assert.match(indexText(chinese), /\n## Snapshots（畫面紀錄）\n/);
   assert.equal(rowsOf(chinese).length, 1, "a translated header row is not read as a snapshot");
+});
+
+test("a Simplified Chinese project gets Simplified headings, and a bare zh is read as Traditional", () => {
+  const simplified = project("# Decision Log\n\nDocument Language: zh-Hans (简体中文)\n");
+  home(simplified, { image: image(png(390, 844)) });
+  assert.match(indexText(simplified), /^# Screen History（画面历史）\n/);
+  assert.match(indexText(simplified), /\| Change（看得出来的改变） \| Size（尺寸） \| Commit \| File（文件） \|/);
+  assert.equal(rowsOf(simplified).length, 1);
+  const bare = project("# Decision Log\n\nDocument Language: zh\n");
+  home(bare, { image: image(png(390, 844)) });
+  assert.match(indexText(bare), /^# Screen History（畫面歷史）\n/);
+  const japanese = project("# Decision Log\n\nDocument Language: ja (日本語)\n");
+  home(japanese, { image: image(png(390, 844)) });
+  assert.match(indexText(japanese), /^# Screen History\n/);
+});
+
+test("a file name is not given twice after a snapshot's file was deleted", () => {
+  const root = project();
+  home(root, { image: image(png(390, 844, 1)) });
+  home(root, { image: image(png(390, 844, 2)), change: "第二張" });
+  fs.rmSync(history(root, "home", "2026-12-08-2.png"));
+  const result = home(root, { image: image(png(390, 844, 3)), change: "重拍" });
+  assert.equal(result.file, "home/2026-12-08-3.png");
+  assert.deepEqual(check(root).missing.map((row) => row.file), ["home/2026-12-08-2.png"]);
+});
+
+test("a folder that a hand-edited index points outside history/ is refused", () => {
+  const root = project();
+  home(root, { image: image(png(390, 844, 1)) });
+  const file = history(root, "INDEX.md");
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("home/2026-12-08-1.png", "../../src/2026-12-08-1.png"));
+  assert.throws(() => home(root, { image: image(png(390, 844, 2)), change: "第二張" }), /is not a folder inside history\/\. Nothing was kept/);
+  assert.equal(fs.existsSync(path.join(root, "src")), false);
+  assert.equal(rowsOf(root).length, 1);
 });
 
 test("rows written by hand after the table are still read, and the next row is appended after them", () => {
@@ -268,6 +315,13 @@ test("check names a row without its file and a file without a row, and exits wit
   const result = check(root);
   assert.deepEqual(result.missing.map((row) => row.file), ["home/2026-12-08-1.png"]);
   assert.deepEqual(result.unlisted, ["trades/stray.png"]);
+  // A PNG directly under history/, or deeper than a screen's folder, is found as well.
+  const loose = three();
+  fs.writeFileSync(history(loose, "after-P0-1.png"), png(2, 2, 8));
+  fs.mkdirSync(history(loose, "home", "old"));
+  fs.writeFileSync(history(loose, "home", "old", "first.PNG"), png(2, 2, 7));
+  assert.deepEqual(check(loose).unlisted, ["after-P0-1.png", "home/old/first.PNG"]);
+  assert.equal(run(["check", loose]).code, 1);
   const text = run(["check", root]);
   assert.equal(text.code, 1);
   assert.match(text.out, /^missing: history\/home\/2026-12-08-1\.png \(the row of 2026-12-08, 自選股首頁 \[default\]\)\nnot in the index: history\/trades\/stray\.png\nhistory: 5 snapshots of 3 screens, 256 bytes$/);
@@ -286,8 +340,13 @@ test("add prints what was kept, the first-time note, and the totals", () => {
   });
   const again = run(["add", root, "--screen", "自選股首頁", "--image", image(png(390, 844)), "--change", "一樣"]);
   assert.deepEqual(again, { code: 0, out: "unchanged: the image is the same as history/home/2026-12-08-1.png; nothing was kept" });
-  const bigger = run(["add", root, "--screen", "自選股首頁", "--image", image(png(780, 1688, 1, 1_600_000)), "--change", "放大", "--date", "2026-12-08", "--commit", "0d8385b"]);
-  assert.match(bigger.out, /^kept: history\/home\/2026-12-08-2\.png \(780×1688, 1,600,000 bytes\)\nsize-changed: the previous snapshot of this screen and state is 390×844; .+\nlarge: over 1,500,000 bytes; .+\nhistory: 2 snapshots of 1 screen, 1,600,064 bytes$/);
+  const big = ["add", root, "--screen", "自選股首頁", "--image", image(png(780, 1688, 1, 1_600_000)), "--change", "放大", "--date", "2026-12-08", "--commit", "0d8385b"];
+  assert.deepEqual(run(big), {
+    code: 0,
+    out: "size-mismatch: this image is 780×1688 and the previous snapshot of this screen and state (history/home/2026-12-08-1.png) is 390×844; nothing was kept. Render at 390×844 and add again, or add --resized when the viewport was changed on purpose",
+  });
+  const bigger = run([...big, "--resized"]);
+  assert.match(bigger.out, /^kept: history\/home\/2026-12-08-2\.png \(780×1688, 1,600,000 bytes\)\nsize-changed: the previous snapshot of this screen and state is 390×844; kept because --resized was given\nlarge: over 1,500,000 bytes; .+\nhistory: 2 snapshots of 1 screen, 1,600,064 bytes$/);
   assert.equal(JSON.parse(run(["add", root, "--screen", "另一頁", "--image", image(png(2, 2)), "--change", "x", "--json"]).out).outcome, "kept");
 });
 

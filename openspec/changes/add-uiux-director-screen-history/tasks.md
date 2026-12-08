@@ -11,10 +11,10 @@
 
 ## 3. 說明文件
 
-- [ ] 3.1 `uiux-director/README.md`、`docs/skills-usage.md`、根目錄 `README.md` 說明畫面歷史：留在哪裡、什麼時候留、怎麼拒絕、三個指令、圖檔會進專案的 git 與可以自行設定 LFS；說明頁（不在 repo）加上同樣的內容並重新發佈。完成時一致性測試的連結檢查通過，說明頁的新版本在 1280 與 390 寬度各看過一次 [after: 2.3]
+- [x] 3.1 `uiux-director/README.md`、`docs/skills-usage.md`、根目錄 `README.md` 說明畫面歷史：留在哪裡、什麼時候留、怎麼拒絕、三個指令、圖檔會進專案的 git 與可以自行設定 LFS；說明頁（不在 repo）加上同樣的內容並重新發佈。完成時一致性測試的連結檢查通過，說明頁的新版本在 1280 與 390 寬度各看過一次 [after: 2.3]
 
 ## 4. 驗證與交付
 
-- [ ] 4.1 檔案層級檢查：七個測試檔全數通過；`SKILL.md` 行數、字元數、description；`reading-list.mjs --check`；`spectra validate add-uiux-director-screen-history`；其他四個 skill `git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。結果寫進 `openspec/changes/add-uiux-director-screen-history/verification-notes.md` [after: 3.1]
-- [ ] 4.2 全新 agent 的演練，依設計的驗收條件：在已有畫面的專案副本做一個 `build`（預期 `baseline` 與 `build` 各一張、索引兩列、回覆有第一次的那一句）、再改一次面板裡的內容（預期留的是面板打開的狀態）、再說不要留截圖（預期 `DECISION_LOG.md` 有 `Screen history: declined`，之後的請求沒有新的列）；agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo。主 session 核對 `history/` 的檔案、索引與回覆，量每張圖的大小與一個請求留了幾張，把結果、發現與沒驗證到的項目寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 4.1]
-- [ ] 4.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 4.2]
+- [x] 4.1 檔案層級檢查：七個測試檔全數通過；`SKILL.md` 行數、字元數、description；`reading-list.mjs --check`；`spectra validate add-uiux-director-screen-history`；其他四個 skill `git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。結果寫進 `openspec/changes/add-uiux-director-screen-history/verification-notes.md` [after: 3.1]
+- [x] 4.2 全新 agent 的演練，依設計的驗收條件：在已有畫面的專案副本做一個 `build`（預期 `baseline` 與 `build` 各一張、索引兩列、回覆有第一次的那一句）、再改一次面板裡的內容（預期留的是面板打開的狀態）、再說不要留截圖（預期 `DECISION_LOG.md` 有 `Screen history: declined`，之後的請求沒有新的列）；agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo。主 session 核對 `history/` 的檔案、索引與回覆，量每張圖的大小與一個請求留了幾張，把結果、發現與沒驗證到的項目寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 4.1]
+- [x] 4.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 4.2]

@@ -70,15 +70,16 @@ Change 欄是一句話，寫的是觀眾在這張圖上看得到、和上一張�
 
 **`screen-history.mjs`**（Node，無相依套件，不連網，只寫入 `<專案>/product-design/history/`）
 
-- `node screen-history.mjs add <專案根目錄> --screen "<名稱>" --image <PNG 路徑> --change "<一句話>" [--state "<狀態>"] [--feature "<名稱>"] [--mode <模式>] [--folder <英數與連字號>] [--date <YYYY-MM-DD>] [--commit <文字>] [--json]`
+- `node screen-history.mjs add <專案根目錄> --screen "<名稱>" --image <PNG 路徑> --change "<一句話>" [--state "<狀態>"] [--feature "<名稱>"] [--mode <模式>] [--folder <英數與連字號>] [--date <YYYY-MM-DD>] [--commit <文字>] [--resized] [--json]`
   - `--state` 預設 `default`；`--mode` 接受七個模式名稱加 `baseline` 與 `rebuilt`，預設 `build`；`--date` 預設今天；`--commit` 預設讀 git。
-  - 結果三種：`kept`（存了一張並加了一列）、`unchanged`（和同畫面同狀態的最新一張相同，沒有寫入）、`declined`（`DECISION_LOG.md` 有 `Screen history: declined`，沒有寫入）。三種都是結束碼 0。
-  - `kept` 時另外回報：`first`（索引是這次建立的）、`size-changed`（像素尺寸和同畫面同狀態的上一張不同，並寫出上一張的尺寸）、`large`（超過 1,500,000 位元組；預設值，沒有實測依據），以及總計（幾張、幾個畫面、多少位元組）。
-  - 結束碼 1、不寫入任何東西：檔案不是 PNG、缺 `--screen`／`--image`／`--change`、專案沒有 `product-design/`、`--folder` 含英數與連字號以外的字元、`--mode` 不認得、`--date` 格式不對。
-  - 索引不存在時建立：標題、說明註解、表頭；`DECISION_LOG.md` 的 Document Language 是中文時，標題附上括號裡的中文。
+  - 結果四種：`kept`（存了一張並加了一列）、`unchanged`（和同畫面同狀態的最新一張相同，沒有寫入）、`size-mismatch`（像素尺寸和同畫面同狀態的上一張不同，沒有寫入，回報兩個尺寸；帶 `--resized` 表示視窗是刻意改的，才會存）、`declined`（`DECISION_LOG.md` 有 `Screen history: declined`，沒有寫入）。四種都是結束碼 0。原本的設計是先存再回報尺寸不同，審查指出索引的列不能收回，照規則重拍會讓一次修改佔兩列，所以改成存之前就比對。
+  - `kept` 時另外回報：`first`（索引是這次建立的）、`size-changed`（帶 `--resized` 存下不同尺寸時，寫出上一張的尺寸）、`large`（超過 1,500,000 位元組；預設值，沒有實測依據），以及總計（幾張、幾個畫面、多少位元組）。
+  - 結束碼 1、不寫入任何東西：檔案不是 PNG、缺 `--screen`／`--image`／`--change`、專案沒有 `product-design/`、`--folder` 不是小寫英數以單一連字號連接的名稱、索引裡這個畫面上一列的資料夾不是這樣的名稱（索引被手改到 `history/` 外面時不寫入）、`--mode` 不認得、`--date` 格式不對。
+  - 索引不存在時建立：標題、說明註解、表頭；`DECISION_LOG.md` 的 Document Language 是繁體中文（`zh-Hant`、`zh-TW`、`zh-HK`，或只寫 `zh`）或簡體中文（`zh-Hans`、`zh-CN`、`zh-SG`）時，標題與表頭附上括號裡該語言的翻譯（Commit 欄除外），和 `DECISION_LOG.md` 範本的做法一致；其他語言只有英文。
+  - 檔名的序號取「資料夾裡同一天的檔案」與「索引裡同一資料夾同一天的列」兩者最大的號碼加一，檔案被刪掉之後號碼不會重複發。
   - 儲存格裡的 `|` 寫成 `\|`，換行換成空格。
 - `node screen-history.mjs list <專案根目錄> [--screen "<名稱>"] [--feature "<名稱>"] [--json]`：依日期由舊到新（同一天依寫入順序）列出；沒有索引時印 `no screen history yet`，結束碼 0。
-- `node screen-history.mjs check <專案根目錄> [--json]`：列出索引有、檔案不存在的列，與資料夾裡有、索引沒有的 PNG，以及總計；有問題時結束碼 1。
+- `node screen-history.mjs check <專案根目錄> [--json]`：列出索引有、檔案不存在的列，與 `history/` 底下任何一層有、索引沒有的 PNG，以及總計；有問題時結束碼 1。
 - 匯出 `readPng(buffer)`、`parseIndex(text)`、`add(root, options)`、`list(root, filter)`、`check(root)`、`main(argv, io)` 供測試使用。
 
 **索引格式**
@@ -88,7 +89,7 @@ Change 欄是一句話，寫的是觀眾在這張圖上看得到、和上一張�
 
 ## Snapshots（畫面紀錄）
 
-| Date | Screen | State | Feature | Mode | Change | Size | Commit | File |
+| Date（日期） | Screen（畫面） | State（狀態） | Feature（功能） | Mode（模式） | Change（看得出來的改變） | Size（尺寸） | Commit | File（檔案） |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-08 | 自選股首頁 | default | 自選股清單 | baseline | 改動前的樣子 | 390×844 | 0d8385b | home/2026-12-08-1.png |
 ```

@@ -5,7 +5,7 @@
 //
 //   node screen-history.mjs add <project root> --screen "<name>" --image <png> --change "<one sentence>"
 //        [--state "<state>"] [--feature "<name>"] [--mode <mode>] [--folder <name>]
-//        [--date <YYYY-MM-DD>] [--commit <text>] [--json]
+//        [--date <YYYY-MM-DD>] [--commit <text>] [--resized] [--json]
 //   node screen-history.mjs list <project root> [--screen "<name>"] [--feature "<name>"] [--json]
 //   node screen-history.mjs check <project root> [--json]
 //
@@ -26,7 +26,13 @@ export const LARGE_BYTES = 1_500_000;
 
 const COLUMNS = ["date", "screen", "state", "feature", "mode", "change", "size", "commit", "file"];
 const HEADERS = { date: "Date", screen: "Screen", state: "State", feature: "Feature", mode: "Mode", change: "Change", size: "Size", commit: "Commit", file: "File" };
-const TRANSLATED = { date: "日期", screen: "畫面", state: "狀態", feature: "功能", mode: "模式", change: "看得出來的改變", size: "尺寸", file: "檔案" };
+// The headings of the index carry a translation when the document language is Chinese, in the
+// script it names. A bare `zh` is read as Traditional, the language this skill offers first.
+const TRANSLATIONS = {
+  hant: { title: "畫面歷史", snapshots: "畫面紀錄", date: "日期", screen: "畫面", state: "狀態", feature: "功能", mode: "模式", change: "看得出來的改變", size: "尺寸", file: "檔案" },
+  hans: { title: "画面历史", snapshots: "画面记录", date: "日期", screen: "画面", state: "状态", feature: "功能", mode: "模式", change: "看得出来的改变", size: "尺寸", file: "文件" },
+};
+const FOLDER_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const NONE = "—";
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -76,11 +82,17 @@ function readLogText(root) {
   }
 }
 
+function translationFor(logText) {
+  const tag = (logText.match(/^Document Language:\s*([A-Za-z-]+)/im) ?? [])[1] ?? "";
+  if (/^zh-(hans|cn|sg)\b/i.test(tag)) return TRANSLATIONS.hans;
+  return /^zh\b/i.test(tag) ? TRANSLATIONS.hant : {};
+}
+
 function newIndex(logText) {
-  const translate = /^Document Language:\s*zh/im.test(logText);
-  const name = (english, translation) => (translate && translation ? `${english}（${translation}）` : english);
+  const words = translationFor(logText);
+  const name = (english, translation) => (translation ? `${english}（${translation}）` : english);
   return [
-    `# ${name("Screen History", "畫面歷史")}`,
+    `# ${name("Screen History", words.title)}`,
     "",
     "<!--",
     "Written by uiux-director's scripts/screen-history.mjs: one row per screenshot kept after a screen changed. Rows are appended and never rewritten.",
@@ -91,9 +103,9 @@ function newIndex(logText) {
     "- File is relative to this folder. This file is not read before UI work (uiux-director/references/screen-history.md › Reading The History).",
     "-->",
     "",
-    `## ${name("Snapshots", "畫面紀錄")}`,
+    `## ${name("Snapshots", words.snapshots)}`,
     "",
-    `| ${COLUMNS.map((column) => name(HEADERS[column], TRANSLATED[column])).join(" | ")} |`,
+    `| ${COLUMNS.map((column) => name(HEADERS[column], words[column])).join(" | ")} |`,
     `| ${COLUMNS.map(() => "---").join(" | ")} |`,
     "",
   ].join("\n");
@@ -119,7 +131,12 @@ const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^
 // The folder a screen's files go to: the one its earlier rows use, the one asked for, or one made from its name.
 function folderFor(rows, screen, asked) {
   const earlier = rows.filter((row) => row.screen === screen).at(-1);
-  if (earlier) return path.posix.dirname(earlier.file);
+  if (earlier) {
+    // The folder comes from a file a person can edit: it is used only when it is a plain folder name.
+    const folder = path.posix.dirname(earlier.file);
+    if (!FOLDER_NAME.test(folder)) throw new UsageError(`The index places ${screen} in "${folder}" (the row of ${earlier.date}), which is not a folder inside history/. Nothing was kept`);
+    return folder;
+  }
   const taken = new Set(rows.map((row) => path.posix.dirname(row.file)));
   if (asked) {
     if (taken.has(asked)) throw new UsageError(`The folder ${asked} already holds the screenshots of another screen. Give this screen another --folder`);
@@ -170,8 +187,8 @@ export function add(root, options = {}) {
   if (!MODES.includes(mode)) throw new UsageError(`--mode ${mode} is not one of: ${MODES.join(", ")}`);
   const date = options.date ?? today();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isDate(date)) throw new UsageError(`--date ${date} is not a date written as YYYY-MM-DD`);
-  if (options.folder !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(options.folder)) {
-    throw new UsageError(`--folder ${options.folder} may hold only lowercase letters, digits, and hyphens`);
+  if (options.folder !== undefined && !FOLDER_NAME.test(options.folder)) {
+    throw new UsageError(`--folder ${options.folder} is not lowercase letters and digits joined by single hyphens, such as alerts-sheet`);
   }
   let image;
   try {
@@ -188,6 +205,7 @@ export function add(root, options = {}) {
 
   const existing = readIndex(root);
   const rows = existing ?? [];
+  const sizeText = `${size.width}×${size.height}`;
   const previous = byDate(rows.filter((row) => row.screen === screen && row.state === state)).at(-1) ?? null;
   if (previous) {
     try {
@@ -195,16 +213,20 @@ export function add(root, options = {}) {
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
     }
+    // Two sizes of one screen cannot be compared, and a row cannot be taken back: say so before storing.
+    if (previous.size !== sizeText && !options.resized) return { outcome: "size-mismatch", size, previous: previous.size, file: previous.file };
   }
 
   const folder = folderFor(rows, screen, options.folder);
   const target = path.join(historyDir(root), folder);
   fs.mkdirSync(target, { recursive: true });
-  const taken = fs.readdirSync(target).map((name) => name.match(new RegExp(`^${date}-(\\d+)\\.png$`))).filter(Boolean).map((match) => Number(match[1]));
+  // The next number of that date, counted over the files and the rows, so that a deleted file's name is not given again.
+  const numbered = new RegExp(`^${date}-(\\d+)\\.png$`);
+  const names = [...fs.readdirSync(target), ...rows.filter((row) => path.posix.dirname(row.file) === folder).map((row) => path.posix.basename(row.file))];
+  const taken = names.map((name) => name.match(numbered)).filter(Boolean).map((match) => Number(match[1]));
   const file = `${folder}/${date}-${Math.max(0, ...taken) + 1}.png`;
   fs.writeFileSync(path.join(historyDir(root), file), image, { flag: "wx" });
 
-  const sizeText = `${size.width}×${size.height}`;
   const row = { date, screen, state, feature: clean(options.feature), mode, change: clean(options.change), size: sizeText, commit: clean(options.commit ?? readCommit(root)), file };
   const indexFile = path.join(historyDir(root), INDEX_FILE);
   const current = existing === null ? newIndex(logText) : fs.readFileSync(indexFile, "utf8");
@@ -237,12 +259,14 @@ export function check(root) {
   const named = new Set(rows.map((row) => row.file));
   const missing = rows.filter((row) => !fs.existsSync(path.join(dir, row.file)));
   const unlisted = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    for (const name of fs.readdirSync(path.join(dir, entry.name)).sort()) {
-      if (name.toLowerCase().endsWith(".png") && !named.has(`${entry.name}/${name}`)) unlisted.push(`${entry.name}/${name}`);
+  const walk = (folder) => {
+    for (const entry of fs.readdirSync(path.join(dir, folder), { withFileTypes: true })) {
+      const name = folder === "" ? entry.name : `${folder}/${entry.name}`;
+      if (entry.isDirectory()) walk(name);
+      else if (entry.name.toLowerCase().endsWith(".png") && !named.has(name)) unlisted.push(name);
     }
-  }
+  };
+  walk("");
   return { missing, unlisted: unlisted.sort(), totals: totals(root, rows) };
 }
 
@@ -251,9 +275,12 @@ const totalsLine = (sum) => `history: ${number(sum.snapshots)} snapshot${sum.sna
 function formatAdd(result) {
   if (result.outcome === "declined") return "declined: this project keeps no screen history (DECISION_LOG.md, Screen history: declined); nothing was kept";
   if (result.outcome === "unchanged") return `unchanged: the image is the same as history/${result.file}; nothing was kept`;
+  if (result.outcome === "size-mismatch") {
+    return `size-mismatch: this image is ${result.size.width}×${result.size.height} and the previous snapshot of this screen and state (history/${result.file}) is ${result.previous}; nothing was kept. Render at ${result.previous} and add again, or add --resized when the viewport was changed on purpose`;
+  }
   const out = [`kept: history/${result.file} (${result.size.width}×${result.size.height}, ${number(result.bytes)} bytes)`];
   if (result.first) out.push("first: this is the project's first snapshot; say so once (screen-history.md › Saying It Once)");
-  if (result.sizeChanged) out.push(`size-changed: the previous snapshot of this screen and state is ${result.sizeChanged}; render at that size when the two are to be compared`);
+  if (result.sizeChanged) out.push(`size-changed: the previous snapshot of this screen and state is ${result.sizeChanged}; kept because --resized was given`);
   if (result.large) out.push(`large: over ${number(LARGE_BYTES)} bytes; render at the viewport's own size, not a multiple of it`);
   out.push(totalsLine(result.totals));
   return out.join("\n");
@@ -261,7 +288,7 @@ function formatAdd(result) {
 
 const formatRow = (row) => `${row.date}  ${row.screen} [${row.state}]  ${row.mode}  ${row.change}  history/${row.file}  (${row.size}, ${row.commit}${row.feature === NONE ? "" : `, ${row.feature}`})`;
 
-const USAGE = 'Usage: node screen-history.mjs add <project root> --screen "<name>" --image <png> --change "<one sentence>" [--state "<state>"] [--feature "<name>"] [--mode <mode>] [--folder <name>] [--date <YYYY-MM-DD>] [--commit <text>] | list <project root> [--screen "<name>"] [--feature "<name>"] | check <project root>. Add --json for JSON.';
+const USAGE = 'Usage: node screen-history.mjs add <project root> --screen "<name>" --image <png> --change "<one sentence>" [--state "<state>"] [--feature "<name>"] [--mode <mode>] [--folder <name>] [--date <YYYY-MM-DD>] [--commit <text>] [--resized] | list <project root> [--screen "<name>"] [--feature "<name>"] | check <project root>. Add --json for JSON.';
 const VALUE_OPTIONS = ["screen", "image", "change", "state", "feature", "mode", "folder", "date", "commit"];
 
 export function main(argv, { write = (text) => console.log(text) } = {}) {
@@ -272,6 +299,7 @@ export function main(argv, { write = (text) => console.log(text) } = {}) {
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i];
     if (arg === "--json") json = true;
+    else if (arg === "--resized") options.resized = true;
     else if (arg.startsWith("--")) {
       const name = arg.slice(2);
       if (!VALUE_OPTIONS.includes(name)) throw new UsageError(`Unknown option ${arg}`);
