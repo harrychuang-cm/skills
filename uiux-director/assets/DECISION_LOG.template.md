@@ -12,17 +12,19 @@ Written by uiux-director into the target project's product-design/ folder.
 - An Instruction block line exists only after the PM declined an instruction file or had the block removed (uiux-director/references/proactive-use.md › Writing The Block). It sits after the lines above, separated by a blank line: "Instruction block: declined <YYYY-MM-DD>". A missing line means "not asked yet"; with the line present, no session asks again, and enabling the skill for the project removes it.
 - Headings and table headers stay in English. When the Document Language is not English, append the translation in full-width parentheses. Write narrative content in the document language.
 - The Entries table is append only. Never rewrite or delete an earlier entry; a later entry corrects it. Open Questions rows move to Resolved Questions when answered.
+- An entry is two sentences, about 300 characters. Change says what changed and names the document and heading that now hold it; Reason says why. The content itself (copy, sizes, states, motion values, token names) is written in its own file and is not repeated here (uiux-director/references/project-memory.md › Keeping The Log Small).
+- This file stays short. Past 30 entries the oldest move, text unchanged, to product-design/log/<YYYY>.md and the newest 20 stay; past 20 answered questions the newest 10 stay. `node <skill>/scripts/project-memory.mjs rotate <project root>` does the move and keeps the line `Earlier entries: log/2025.md (12), log/2026.md (40)` under the Entries heading (`Earlier answers:` under Resolved Questions). Nothing is rewritten, summarized, or deleted.
 -->
 
 ## Entries
 
 | Date | Mode | Change | Reason | Confirmed by |
 | --- | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check> | <what changed, naming the document and entry> | <why> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM"> |
+| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check> | <one sentence: what changed, naming the document and heading that hold it> | <one sentence: why> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM"> |
 
 ## Open Questions
 
-Every entry marked `unconfirmed` in another document is covered by a row here until it is answered: a row of its own, or one row for the entries a single `build` request added, naming the screen and each entry (uiux-director/references/build-rules.md › What A Build Records). So is everything waiting for engineering (data a control needs and the product does not have), and everything waiting for the designer: the designer check itself, review findings that need the designer's decision, and each change made to an entry the designer had confirmed.
+Every entry marked `unconfirmed` in another document is covered by a row here until it is answered: a row of its own, or one row for the entries a single `build` request added, naming the screen, how many entries wait, and the headings that hold them (uiux-director/references/build-rules.md › What A Build Records). The exception is an `unconfirmed` convention: its Confirmation cell in DESIGN_CONVENTIONS.md is the record and it needs no row. When the PM's rows and the unconfirmed conventions reach eight together, they are offered in one pass (uiux-director/references/project-memory.md › Open Questions In One Pass). So is everything waiting for engineering (data a control needs and the product does not have), and everything waiting for the designer: the designer check itself, review findings that need the designer's decision, and each change made to an entry the designer had confirmed.
 
 | Opened | Question | Document and entry | Owner |
 | --- | --- | --- | --- |

@@ -149,7 +149,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 
 會產出（在目標專案的 `product-design/`）：
 
-- `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`
+- `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`DESIGN_CONVENTIONS.md`（設計慣例：從你說過和糾正過的事累積的產品規則）、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`（最多 30 筆，更早的原文搬到 `log/年份.md`）
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
 - `reviews/` 底下的健檢報告
 
@@ -160,9 +160,10 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 ```bash
 node <cm-skills path>/uiux-director/scripts/color-check.mjs palette --primary "#1F3A68"
 node <cm-skills path>/uiux-director/scripts/reference-measure.mjs product-design/references/bank-home.png
+node <cm-skills path>/uiux-director/scripts/project-memory.mjs status <專案資料夾>
 ```
 
-第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界。
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）。
 
 範例：
 

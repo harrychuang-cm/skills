@@ -1,0 +1,544 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import {
+  BLOCK_END,
+  BLOCK_START,
+  currentBlock,
+  main,
+  planRotation,
+  readBlock,
+  readConventions,
+  readLog,
+  refreshBlock,
+  rotate,
+  status,
+  verifyRotation,
+} from "./project-memory.mjs";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SCRIPT = path.join(HERE, "project-memory.mjs");
+const CONVENTIONS_TEMPLATE = fs.readFileSync(path.join(HERE, "..", "assets", "DESIGN_CONVENTIONS.template.md"), "utf8");
+
+// ---------- Fixtures ----------
+
+function project(files = {}) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "project-memory-"));
+  for (const [name, text] of Object.entries(files)) {
+    const file = path.join(root, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+  }
+  return root;
+}
+
+const entryRow = (date, n) => `| ${date} | build | 第 ${n} 筆：\`EXPERIENCE_MAP.md\` › Screens And States › 畫面 ${n} | PM 要求 | PM in the conversation |`;
+const openRow = (n, owner) => `| 2026-12-0${(n % 9) + 1} | 問題 ${n} | \`EXPERIENCE_MAP.md\` › 畫面 ${n} | ${owner} |`;
+const resolvedRow = (date, n) => `| ${date} | 2026-12-08 | 已回答的問題 ${n} | 可以 | PM in the conversation |`;
+
+// A log in the template's shape. `entries` are dates, oldest first.
+function tableLog({ entries = [], open = [], resolved = [] } = {}) {
+  return [
+    "# Decision Log（決策紀錄）",
+    "",
+    "Document Language: zh-Hant (繁體中文)",
+    "",
+    "Designer: none",
+    "",
+    "<!--",
+    "## A heading inside a comment is not a section",
+    "-->",
+    "",
+    "## Entries（紀錄）",
+    "",
+    "| Date | Mode | Change | Reason | Confirmed by |",
+    "| --- | --- | --- | --- | --- |",
+    ...entries.map((date, index) => entryRow(date, index + 1)),
+    "",
+    "## Open Questions（待確認）",
+    "",
+    "| Opened | Question | Document and entry | Owner |",
+    "| --- | --- | --- | --- |",
+    ...open.map((owner, index) => openRow(index + 1, owner)),
+    "",
+    "## Resolved Questions（已確認）",
+    "",
+    "| Opened | Resolved | Question | Answer | Confirmed by |",
+    "| --- | --- | --- | --- | --- |",
+    ...resolved.map((date, index) => resolvedRow(date, index + 1)),
+    "",
+  ].join("\n");
+}
+
+const dates = (year, count, from = 1) =>
+  Array.from({ length: count }, (_, index) => {
+    const day = from + index;
+    return `${year}-${String(Math.floor((day - 1) / 28) + 1).padStart(2, "0")}-${String(((day - 1) % 28) + 1).padStart(2, "0")}`;
+  });
+
+function conventions(rows = {}, retired = 0) {
+  let text = CONVENTIONS_TEMPLATE;
+  const prefixes = { Layout: "LAY", Wording: "WORD", "Color Use": "COL", "Type Use": "TYPE", "Components And Patterns": "COMP", "States And Feedback": "STATE" };
+  for (const [topic, list] of Object.entries(rows)) {
+    const lines = list.map((confirmation, index) => `| ${prefixes[topic]}-${index + 1} | 慣例 ${index + 1} | 首頁 | — | PM, 2026-12-08 | ${confirmation} | 2026-12-08 |`);
+    const head = `## ${topic}\n\n| ID | Convention | Example | Exceptions | Source | Confirmation | Since |\n| --- | --- | --- | --- | --- | --- | --- |\n`;
+    assert.ok(text.includes(head), `template has the ${topic} table`);
+    text = text.replace(head, head + lines.join("\n") + (lines.length ? "\n" : ""));
+  }
+  for (let n = 1; n <= retired; n++) text += `| WORD-9${n} | 停用的慣例 | 2026-12-08 | 沒有畫面在用 |\n`;
+  return text;
+}
+
+const block = (version) =>
+  [BLOCK_START, ...(version === null ? [] : [`<!-- uiux-director:block ${version} -->`]), "## Product Design Documents", "", "Read `product-design/` before UI work.", BLOCK_END].join("\n");
+const SETUP_BLOCK = [BLOCK_START, "## Product Design Direction", "", "Status: not started", "", "No documents yet.", BLOCK_END].join("\n");
+
+function run(argv, deps = {}) {
+  const out = [];
+  const err = [];
+  const code = main(argv, { out: (text) => out.push(text), err: (text) => err.push(text), ...deps });
+  return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+function snapshot(root) {
+  const seen = {};
+  const walk = (dir) => {
+    for (const name of fs.readdirSync(dir).sort()) {
+      const file = path.join(dir, name);
+      if (name === ".git") continue;
+      if (fs.statSync(file).isDirectory()) walk(file);
+      else seen[path.relative(root, file)] = fs.readFileSync(file, "utf8");
+    }
+  };
+  walk(root);
+  return seen;
+}
+
+function gitRepo(root) {
+  const git = (...args) => execFileSync("git", ["-C", root, ...args], { stdio: "ignore" });
+  git("init", "-q");
+  git("config", "user.name", "test");
+  git("config", "user.email", "test@example.invalid");
+  git("config", "commit.gpgsign", "false");
+  return git;
+}
+
+// ---------- Status ----------
+
+test("status: counts a log in the template's shape", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 8), open: ["PM", "PM", "engineering", "designer (Amy)"], resolved: dates(2026, 3) }),
+    "product-design/DESIGN_DIRECTION.md": "方向".repeat(50),
+  });
+  const report = status(root);
+  assert.equal(report.log.shape, "table");
+  assert.equal(report.log.entries, 8);
+  assert.deepEqual(report.log.openQuestions, { total: 4, byOwner: { pm: 2, engineering: 1, designer: 1 } });
+  assert.equal(report.log.resolved, 3);
+  assert.deepEqual(report.log.archives, []);
+  const direction = report.documents.find((doc) => doc.file === "DESIGN_DIRECTION.md");
+  assert.deepEqual(direction, { file: "DESIGN_DIRECTION.md", exists: true, characters: 100 });
+  assert.equal(report.documents.find((doc) => doc.file === "PRODUCT_BRIEF.md").exists, false);
+  assert.equal(report.conventions.exists, false);
+  assert.deepEqual(report.freshness, { checked: false, reason: "not a git repository" });
+  assert.deepEqual(report.due, []);
+});
+
+test("status: reads a log whose decisions are bullets", () => {
+  const log = [
+    "# Decision Log（決策紀錄）",
+    "",
+    "Document Language: zh-Hant (繁體中文)",
+    "",
+    "## Decisions（決策）",
+    "",
+    "- 2026-11-20：選定方向 B。",
+    "- 2026-11-21：新增「編輯」。",
+    "  - 細節一",
+    "  - 細節二",
+    "- 2026-12-03：做好新增股票面板。",
+    "",
+    "## Open Questions（待確認）",
+    "",
+    "| Opened | Question | Document and entry | Owner |",
+    "| --- | --- | --- | --- |",
+    "| 2026-12-03 | 問題 | `EXPERIENCE_MAP.md` | PM |",
+    "",
+  ].join("\n");
+  const report = status(project({ "product-design/DECISION_LOG.md": log }));
+  assert.equal(report.log.shape, "bullets");
+  assert.equal(report.log.entries, 3);
+  assert.equal(report.log.openQuestions.total, 1);
+});
+
+test("status: a template that was never filled in counts as empty", () => {
+  const template = fs.readFileSync(path.join(HERE, "..", "assets", "DECISION_LOG.template.md"), "utf8");
+  const counted = readLog(template);
+  assert.equal(counted.entries, 0);
+  assert.equal(counted.openQuestions.total, 0);
+  assert.equal(counted.resolved, 0);
+  assert.deepEqual(readConventions(CONVENTIONS_TEMPLATE).byTopic, {
+    Layout: 0,
+    Wording: 0,
+    "Color Use": 0,
+    "Type Use": 0,
+    "Components And Patterns": 0,
+    "States And Feedback": 0,
+  });
+});
+
+test("status: conventions are counted per section, with the unconfirmed and the retired", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    "product-design/DESIGN_CONVENTIONS.md": conventions({ Layout: ["confirmed", "unconfirmed"], Wording: ["confirmed", "confirmed (designer)", "unconfirmed"], "States And Feedback": ["unconfirmed"] }, 2),
+  });
+  const { conventions: counted } = status(root);
+  assert.equal(counted.exists, true);
+  assert.equal(counted.active, 6);
+  assert.equal(counted.unconfirmed, 3);
+  assert.equal(counted.retired, 2);
+  assert.equal(counted.byTopic.Wording, 3);
+  assert.equal(counted.byTopic["Color Use"], 0);
+});
+
+// The spec's "what is due" table, row by row.
+test("due: 31 entries", () => {
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) })).due, ["rotate"]);
+});
+test("due: 30 entries and 21 resolved questions", () => {
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 21) }) })).due, ["rotate"]);
+});
+test("due: 30 entries and 20 resolved questions is within the limits", () => {
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 20) }) })).due, []);
+});
+test("due: 8 open questions owned by the PM", () => {
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ open: Array(8).fill("PM") }) })).due, ["confirm-open-questions"]);
+});
+test("due: 7 owned by the PM and 5 by engineering is not due", () => {
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ open: [...Array(7).fill("PM"), ...Array(5).fill("engineering")] }) })).due, []);
+});
+test("due: 5 owned by the PM and 3 unconfirmed conventions wait together, and 4 and 3 do not", () => {
+  const files = (open) => ({
+    "product-design/DECISION_LOG.md": tableLog({ open: Array(open).fill("PM") }),
+    "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: ["confirmed", "unconfirmed", "confirmed (designer)"], Layout: ["unconfirmed", "unconfirmed"] }),
+  });
+  const report = status(project(files(5)));
+  assert.deepEqual(report.due, ["confirm-open-questions"]);
+  assert.deepEqual(report.waitingForPm, { total: 8, openQuestions: 5, conventions: 3, limit: 8 });
+  assert.deepEqual(status(project(files(4))).due, []);
+});
+test("due: 12 active rows under Wording", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: Array(12).fill("confirmed"), Layout: Array(11).fill("confirmed") }),
+  });
+  assert.deepEqual(status(root).due, ["conventions-full:Wording"]);
+});
+test("due: 10 commits since the documents changed, and 9 is not", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "src/app.js": "0\n" });
+  const git = gitRepo(root);
+  git("add", "-A");
+  git("commit", "-q", "-m", "documents");
+  for (let n = 1; n <= 9; n++) {
+    fs.writeFileSync(path.join(root, "src/app.js"), `${n}\n`);
+    git("commit", "-q", "-am", `change ${n}`);
+  }
+  let report = status(root);
+  assert.equal(report.freshness.checked, true);
+  assert.equal(report.freshness.commitsSince, 9);
+  assert.match(report.freshness.lastChanged, /^\d{4}-\d{2}-\d{2}$/);
+  assert.deepEqual(report.due, []);
+  fs.writeFileSync(path.join(root, "src/app.js"), "10\n");
+  git("commit", "-q", "-am", "change 10");
+  report = status(root);
+  assert.equal(report.freshness.commitsSince, 10);
+  assert.deepEqual(report.due, ["documents-behind"]);
+});
+test("due: core documents of 60,001 characters, and 60,000 is not", () => {
+  const log = tableLog();
+  const fill = (total) => "字".repeat(total - Array.from(log).length);
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60000) })).due, []);
+  const report = status(project({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60001) }));
+  assert.equal(report.coreCharacters, 60001);
+  assert.deepEqual(report.due, ["core-size"]);
+});
+
+test("status: 34 entries, 9 PM questions and a block without a version name three things due", () => {
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 34), open: Array(9).fill("PM") }),
+    "CLAUDE.md": `# Project\n\n${block(null)}\n`,
+  });
+  const { code, out } = run(["status", root]);
+  assert.equal(code, 0);
+  assert.match(out, /34 entries \(limit 30\)/);
+  assert.match(out, /9 open questions \(pm 9\)/);
+  assert.match(out, /waiting for the PM: 9 \(9 open questions, 0 unconfirmed conventions; one pass is offered at 8\)/);
+  assert.match(out, /CLAUDE\.md outdated/);
+  assert.match(out, /AGENTS\.md no-file/);
+  const report = JSON.parse(run(["status", root, "--json"]).out);
+  assert.deepEqual(report.due, ["rotate", "confirm-open-questions", "refresh-block"]);
+  assert.deepEqual(report.instructionBlock, [
+    { file: "AGENTS.md", state: "no-file" },
+    { file: "CLAUDE.md", state: "outdated", version: null, current: currentBlock().version },
+  ]);
+});
+
+// ---------- Rotate ----------
+
+test("rotate: 31 entries across two years keep every line", () => {
+  const all = [...dates(2025, 5), ...dates(2026, 26)];
+  const log = tableLog({ entries: all });
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  const { code, out } = run(["rotate", root]);
+  assert.equal(code, 0);
+  assert.match(out, /moved 11 entries and 0 answered questions/);
+  assert.match(out, /log\/2025\.md: 5 entries/);
+  assert.match(out, /log\/2026\.md: 6 entries/);
+
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  const y2025 = fs.readFileSync(path.join(root, "product-design/log/2025.md"), "utf8");
+  const y2026 = fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8");
+  assert.equal(readLog(after).entries, 20);
+  assert.equal(readLog(y2025).entries, 5);
+  assert.equal(readLog(y2026).entries, 6);
+  all.forEach((date, index) => {
+    const row = entryRow(date, index + 1);
+    const home = index < 5 ? y2025 : index < 11 ? y2026 : after;
+    assert.ok(home.split("\n").includes(row), `row ${index + 1} is unchanged where it belongs`);
+    for (const other of [after, y2025, y2026]) if (other !== home) assert.ok(!other.includes(row), `row ${index + 1} is in one place only`);
+  });
+  assert.ok(after.includes("\nEarlier entries: log/2025.md (5), log/2026.md (6)\n"));
+  assert.match(after, /## Entries（紀錄）\n\nEarlier entries: .*\n\n\| Date \| Mode/);
+  assert.ok(y2026.includes("## Entries（紀錄）\n\n| Date | Mode | Change | Reason | Confirmed by |\n| --- | --- | --- | --- | --- |\n"));
+  assert.ok(after.includes("Document Language: zh-Hant (繁體中文)"));
+  assert.deepEqual(status(root).due, []);
+  assert.deepEqual(status(root).log.archives, [
+    { file: "log/2025.md", entries: 5, resolved: 0 },
+    { file: "log/2026.md", entries: 6, resolved: 0 },
+  ]);
+});
+
+test("rotate: a later rotation appends to the yearly file and updates the line", () => {
+  const first = dates(2026, 31);
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: first }) });
+  assert.equal(run(["rotate", root]).code, 0);
+  const logFile = path.join(root, "product-design/DECISION_LOG.md");
+  const more = dates(2026, 11, 40).map((date, index) => entryRow(date, 100 + index));
+  fs.writeFileSync(logFile, fs.readFileSync(logFile, "utf8").replace("\n\n## Open Questions", `\n${more.join("\n")}\n\n## Open Questions`));
+  assert.equal(readLog(fs.readFileSync(logFile, "utf8")).entries, 31);
+  assert.equal(run(["rotate", root]).code, 0);
+  const after = fs.readFileSync(logFile, "utf8");
+  const archive = fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8");
+  assert.equal(readLog(after).entries, 20);
+  assert.equal(readLog(archive).entries, 22);
+  assert.equal(archive.match(/\| Date \| Mode \|/g).length, 1, "one table, not a second header");
+  assert.equal(after.match(/^Earlier entries:.*$/gm).length, 1);
+  assert.ok(after.includes("Earlier entries: log/2026.md (22)"));
+  assert.ok(after.includes(more[10]));
+});
+
+test("rotate: bullets move with their continuation lines", () => {
+  const bullets = [];
+  dates(2026, 32).forEach((date, index) => {
+    bullets.push(`- ${date}：第 ${index + 1} 個決定。`);
+    if (index === 3) bullets.push("  - 續行一", "  - 續行二");
+  });
+  const log = ["# Decision Log", "", "Document Language: zh-Hant (繁體中文)", "", "## Decisions（決策）", "", ...bullets, "", "## Open Questions", ""].join("\n");
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  assert.equal(run(["rotate", root]).code, 0);
+  const report = status(root);
+  assert.equal(report.log.entries, 20);
+  assert.equal(report.log.shape, "bullets");
+  const archive = fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8");
+  assert.equal(readLog(archive).entries, 12);
+  assert.ok(archive.includes(`${bullets[3]}\n  - 續行一\n  - 續行二\n${bullets[6]}`));
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  assert.ok(!after.includes("續行一"));
+  assert.ok(after.includes("## Decisions（決策）\n\nEarlier entries: log/2026.md (12)\n\n- "));
+});
+
+test("rotate: a log written newest first gives up its last entries", () => {
+  const newestFirst = dates(2026, 31).reverse();
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: newestFirst }) });
+  assert.equal(run(["rotate", root]).code, 0);
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  assert.ok(after.includes(entryRow(newestFirst[0], 1)), "the newest stays");
+  assert.ok(!after.includes(entryRow(newestFirst[30], 31)), "the oldest moved");
+});
+
+test("rotate: answered questions keep the newest ten", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 3), resolved: dates(2026, 25) }) });
+  const { code, out } = run(["rotate", root]);
+  assert.equal(code, 0);
+  assert.match(out, /moved 0 entries and 15 answered questions/);
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  assert.equal(readLog(after).resolved, 10);
+  assert.equal(readLog(after).entries, 3);
+  assert.ok(after.includes("Earlier answers: log/2026.md (15)"));
+  assert.ok(!/^Earlier entries:/m.test(after));
+  const archive = fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8");
+  assert.equal(readLog(archive).resolved, 15);
+  assert.ok(archive.includes("## Resolved Questions（已確認）"));
+});
+
+test("rotate: entries without a date go to log/undated.md", () => {
+  const rows = dates(2026, 31);
+  const log = tableLog({ entries: rows }).replace(entryRow(rows[1], 2), "| | build | 沒有日期的一筆 | 原因 | PM |");
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  assert.equal(run(["rotate", root]).code, 0);
+  assert.equal(readLog(fs.readFileSync(path.join(root, "product-design/log/undated.md"), "utf8")).entries, 1);
+  assert.equal(readLog(fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8")).entries, 10);
+});
+
+test("rotate: nothing to do at 30 entries and 20 answered questions", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 20) }) });
+  const before = snapshot(root);
+  const { code, out } = run(["rotate", root]);
+  assert.equal(code, 0);
+  assert.match(out, /nothing to rotate/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("rotate: --dry-run reports and writes nothing", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) });
+  const before = snapshot(root);
+  const { code, out } = run(["rotate", root, "--dry-run"]);
+  assert.equal(code, 0);
+  assert.match(out, /would move 11 entries/);
+  assert.match(out, /log\/2026\.md: 11 entries/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("rotate: a rotation that does not verify writes nothing and exits with 2", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) });
+  const before = snapshot(root);
+  const { code, out } = run(["rotate", root], { check: () => ["forced failure"] });
+  assert.equal(code, 2);
+  assert.match(out, /nothing was written/);
+  assert.match(out, /forced failure/);
+  assert.deepEqual(snapshot(root), before);
+  const result = rotate(root, { check: () => ["forced failure"] });
+  assert.equal(result.written, false);
+});
+
+test("verifyRotation: passes a sound plan and catches a changed or dropped line", () => {
+  const log = tableLog({ entries: [...dates(2025, 5), ...dates(2026, 26)], resolved: dates(2026, 22) });
+  const plan = planRotation(log, {});
+  assert.equal(plan.moves.length, 11 + 12);
+  assert.deepEqual(verifyRotation(plan), []);
+
+  const moved = plan.moves[0].item.text[0];
+  const changed = { ...plan, archives: { ...plan.archives, "log/2025.md": plan.archives["log/2025.md"].replace(moved, moved.replace("PM 要求", "PM 沒要求")) } };
+  assert.ok(verifyRotation(changed).some((problem) => /missing or changed/.test(problem)));
+
+  const dropped = { ...plan, archives: { ...plan.archives, "log/2025.md": plan.archives["log/2025.md"].replace(`${moved}\n`, "") } };
+  assert.ok(verifyRotation(dropped).length > 0);
+
+  const lost = { ...plan, logText: plan.logText.replace(/\n\| 2026-01-2[0-9] [^\n]*/, "") };
+  assert.ok(verifyRotation(lost).some((problem) => /^entries:/.test(problem)));
+});
+
+// ---------- The instruction block ----------
+
+test("readBlock: the states of a root instruction file", () => {
+  const current = currentBlock().version;
+  assert.equal(readBlock(null, current).state, "no-file");
+  assert.equal(readBlock("# Project\n\nNothing here.\n", current).state, "no-block");
+  assert.equal(readBlock(`# Project\n\n${SETUP_BLOCK}\n`, current).state, "setup");
+  assert.equal(readBlock(`${block(current)}\n`, current).state, "current");
+  assert.deepEqual(
+    (({ state, version }) => ({ state, version }))(readBlock(`${block(null)}\n`, current)),
+    { state: "outdated", version: null },
+  );
+  assert.equal(readBlock(`${block(current - 1)}\n`, current).state, "outdated");
+  assert.equal(readBlock(`${block(current + 1)}\n`, current).state, "newer");
+  assert.equal(readBlock(`${BLOCK_START}\nno end marker\n`, current).state, "broken");
+  assert.equal(readBlock(`${block(current)}\n\n${block(current)}\n`, current).state, "broken");
+});
+
+test("the shipped block carries a version and reads as current", () => {
+  const current = currentBlock();
+  assert.ok(current.version >= 2);
+  assert.ok(current.text.startsWith(`${BLOCK_START}\n<!-- uiux-director:block ${current.version} -->\n`));
+  assert.ok(current.text.endsWith(BLOCK_END));
+  assert.equal(readBlock(`# Project\n\n${current.text}\n`, current.version).state, "current");
+});
+
+test("refresh-block: replaces an outdated block and keeps the rest of the file", () => {
+  const before = "# Project\n\nRun the tests with `npm test`.\n\n";
+  const after = "\n\n## Deploy\n\nAsk first.\n";
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "CLAUDE.md": `${before}${block(null)}${after}` });
+  const first = run(["refresh-block", root]);
+  assert.equal(first.code, 0);
+  assert.match(first.out, /CLAUDE\.md: replaced block without a version with block \d+/);
+  assert.match(first.out, /AGENTS\.md: no such file/);
+  const text = fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8");
+  assert.equal(text, `${before}${currentBlock().text}${after}`);
+  assert.ok(!fs.existsSync(path.join(root, "AGENTS.md")), "no file is created");
+
+  const again = run(["refresh-block", root]);
+  assert.match(again.out, /CLAUDE\.md: block is current/);
+  assert.equal(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8"), text);
+  assert.deepEqual(status(root).due, []);
+});
+
+test("refresh-block: leaves a newer block, a setup block, and a file without a block", () => {
+  const newer = `# Agents\n\n${block(currentBlock().version + 1)}\n`;
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": newer, "CLAUDE.md": "# Project\n\nNo block.\n" });
+  const before = snapshot(root);
+  const { code, out } = run(["refresh-block", root]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: block is newer/);
+  assert.match(out, /installed skill is older/);
+  assert.match(out, /CLAUDE\.md: holds no block; nothing was added/);
+  assert.deepEqual(snapshot(root), before);
+
+  const setup = project({ "product-design/DECISION_LOG.md": tableLog(), "CLAUDE.md": `${SETUP_BLOCK}\n` });
+  const setupBefore = snapshot(setup);
+  assert.match(run(["refresh-block", setup]).out, /setup block; left as it is/);
+  assert.deepEqual(snapshot(setup), setupBefore);
+  assert.deepEqual(refreshBlock(setup).map((entry) => entry.replaced), [false, false]);
+});
+
+test("refresh-block: --dry-run changes nothing", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": `${block(1)}\n` });
+  const before = snapshot(root);
+  assert.match(run(["refresh-block", root, "--dry-run"]).out, /would replace block 1 with block/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+// ---------- Command line ----------
+
+test("every command stops with code 1 when there is no decision log", () => {
+  const root = project({ "CLAUDE.md": `${block(null)}\n`, "product-design/DESIGN_DIRECTION.md": "方向" });
+  const before = snapshot(root);
+  for (const command of ["status", "rotate", "refresh-block"]) {
+    const { code, err } = run([command, root]);
+    assert.equal(code, 1, command);
+    assert.match(err, /No product-design\/DECISION_LOG\.md/);
+  }
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("wrong arguments stop with code 1 and the usage", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog() });
+  for (const argv of [[], ["status"], ["tidy", root], ["status", root, "--force"], ["status", root, "extra"], ["status", root, "--dry-run"]]) {
+    const { code, err } = run(argv);
+    assert.equal(code, 1, argv.join(" "));
+    assert.match(err, /Usage:/);
+  }
+});
+
+test("as a process: status prints JSON and sets the exit code", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 2) }) });
+  const ok = spawnSync(process.execPath, [SCRIPT, "status", root, "--json"], { encoding: "utf8" });
+  assert.equal(ok.status, 0);
+  assert.equal(JSON.parse(ok.stdout).log.entries, 2);
+  const bad = spawnSync(process.execPath, [SCRIPT, "status", path.join(root, "nowhere")], { encoding: "utf8" });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /No product-design\/DECISION_LOG\.md/);
+});

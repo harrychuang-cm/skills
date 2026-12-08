@@ -1,0 +1,177 @@
+// Checks that the skill's own files agree with each other: the limits on SKILL.md, links,
+// "file › Heading" references, the checklist IDs, the Resource Map, and the instruction block's
+// version. Run with: node --test uiux-director/scripts/test_skill_consistency.test.mjs
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (relative) => fs.readFileSync(path.join(SKILL_DIR, relative), "utf8");
+const list = (dir, pattern) =>
+  fs
+    .readdirSync(path.join(SKILL_DIR, dir))
+    .filter((name) => pattern.test(name))
+    .sort()
+    .map((name) => `${dir}/${name}`);
+
+const MARKDOWN = ["SKILL.md", "README.md", ...list("references", /\.md$/), ...list("assets", /\.md$/)];
+
+// Limits the host and the maintainers set on SKILL.md.
+const MAX_LINES = 230;
+const MAX_DESCRIPTION = 1024;
+const REQUIRED_IN_DESCRIPTION = ["without being named", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI"];
+
+// The full instruction block. When its text changes, raise the number on its
+// "uiux-director:block <n>" line and update both values here: projects are brought up to date
+// by comparing that number, so a changed text under an old number never reaches them.
+const BLOCK = { version: 2, sha256: "7bca3aede17572584c5f4a7e3f39c4a29a1d9106bf9efe05a95e177c4160da03" };
+
+// Documents the skill writes into a target project, and the template that gives their headings.
+const PRODUCT_DOCUMENTS = {
+  "PRODUCT_BRIEF.md": "assets/PRODUCT_BRIEF.template.md",
+  "DESIGN_DIRECTION.md": "assets/DESIGN_DIRECTION.template.md",
+  "DESIGN_CONVENTIONS.md": "assets/DESIGN_CONVENTIONS.template.md",
+  "EXPERIENCE_MAP.md": "assets/EXPERIENCE_MAP.template.md",
+  "DECISION_LOG.md": "assets/DECISION_LOG.template.md",
+  "PERSONAS.md": "assets/PERSONAS.template.md",
+};
+
+// Prose only: fenced code is example text, not a reference.
+function prose(text) {
+  return text.replace(/^(```|~~~)[\s\S]*?^\1.*$/gm, "");
+}
+
+// The lines at the top of DECISION_LOG.md that other files point to the same way as a heading.
+const LOG_HEADER_LINES = ["Document Language", "Designer", "Spec rules", "Instruction block"];
+
+// Every heading of a file, including those of a document shown inside a code fence (the review
+// report's structure). A heading "Density Profile: Breathing Room" also answers to the part
+// before its colon.
+function headings(relative) {
+  const names = read(relative)
+    .split("\n")
+    .filter((line) => /^#{1,6}\s+\S/.test(line))
+    .map((line) =>
+      line
+        .replace(/^#{1,6}\s+/, "")
+        .replace(/\s*[（(][^（()）]*[)）]\s*$/, "")
+        .trim(),
+    );
+  const short = names.filter((name) => name.includes(": ")).map((name) => name.split(": ")[0]);
+  return [...names, ...short, ...(relative.endsWith("DECISION_LOG.template.md") ? LOG_HEADER_LINES : [])];
+}
+
+// True when `text` starts with one of the headings, followed by something that ends a name.
+function startsWithHeading(text, names) {
+  return names.some((name) => text.startsWith(name) && !/^[A-Za-z0-9]/.test(text.slice(name.length)));
+}
+
+test("SKILL.md stays within its limits", () => {
+  const text = read("SKILL.md");
+  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  assert.ok(lines <= MAX_LINES, `SKILL.md has ${lines} lines; the limit is ${MAX_LINES}`);
+  const description = text.match(/^description: "(.*)"$/m);
+  assert.ok(description, "the frontmatter holds a one-line description in double quotes");
+  const length = Array.from(description[1]).length;
+  assert.ok(length <= MAX_DESCRIPTION, `the description has ${length} characters; the limit is ${MAX_DESCRIPTION}`);
+  for (const word of REQUIRED_IN_DESCRIPTION) assert.ok(description[1].includes(word), `the description keeps "${word}"`);
+  assert.match(text, /^name: uiux-director$/m);
+});
+
+test("every relative link points to a file that exists", () => {
+  const broken = [];
+  let checked = 0;
+  for (const file of MARKDOWN) {
+    for (const match of prose(read(file)).matchAll(/\[[^\]\n]*\]\(([^)\s]+)\)/g)) {
+      const target = match[1].split("#")[0];
+      if (!target || /^[a-z][a-z0-9+.-]*:/i.test(target) || /[<>]/.test(target)) continue;
+      checked++;
+      if (!fs.existsSync(path.resolve(SKILL_DIR, path.dirname(file), target))) broken.push(`${file}: ${match[0]}`);
+    }
+  }
+  assert.deepEqual(broken, []);
+  assert.ok(checked > 150, `only ${checked} links were found; the scan is probably broken`);
+});
+
+test("every \"file › Heading\" reference names a heading that exists", () => {
+  const skillFiles = new Map([["SKILL.md", "SKILL.md"], ...list("references", /\.md$/).map((file) => [path.basename(file), file])]);
+  const missing = [];
+  let checked = 0;
+  for (const file of MARKDOWN) {
+    const text = prose(read(file));
+    // [name.md](path) › Heading, or a bare name.md › Heading, with or without backticks.
+    const pattern = /(?:\[`?([\w.-]+\.md)`?\]\(([^)\s]+)\)|`?((?:[\w-]+\/)*[\w.-]+\.md)`?) › ([^\n]{1,90})/g;
+    for (const match of text.matchAll(pattern)) {
+      const name = path.basename(match[1] ?? match[3]);
+      let target = null;
+      if (match[2]) target = path.relative(SKILL_DIR, path.resolve(SKILL_DIR, path.dirname(file), match[2].split("#")[0]));
+      else if (skillFiles.has(name)) target = skillFiles.get(name);
+      else if (PRODUCT_DOCUMENTS[name]) target = PRODUCT_DOCUMENTS[name];
+      if (!target || !fs.existsSync(path.join(SKILL_DIR, target)) || !target.endsWith(".md")) continue;
+      checked++;
+      if (!startsWithHeading(match[4], headings(target))) missing.push(`${file}: ${name} › ${match[4].slice(0, 50)}`);
+    }
+  }
+  assert.deepEqual(missing, []);
+  assert.ok(checked > 100, `only ${checked} references were found; the scan is probably broken`);
+});
+
+test("the checklist IDs are each defined once and are not renumbered", () => {
+  const rows = (file, prefix) => [...read(file).matchAll(new RegExp(`^\\| (${prefix}\\d+) \\|`, "gm"))].map((match) => match[1]);
+  const expected = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
+  assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 14));
+  assert.deepEqual(rows("references/motion-design.md", "MO"), expected("MO", 10));
+  assert.deepEqual(rows("references/color-system.md", "C"), expected("C", 9));
+});
+
+test("the Resource Map lists every reference file and every script", () => {
+  const skill = read("SKILL.md");
+  const map = skill.slice(skill.indexOf("## Resource Map"));
+  for (const file of list("references", /\.md$/)) assert.ok(map.includes(`(${file})`), `the Resource Map links ${file}`);
+  for (const file of list("scripts", /\.mjs$/).filter((name) => !/test/.test(name))) assert.ok(skill.includes(`(${file})`), `SKILL.md links ${file}`);
+  for (const template of Object.keys(PRODUCT_DOCUMENTS)) assert.ok(map.includes(`\`${template}\``), `the Resource Map names the template for ${template}`);
+});
+
+test("the modes are the same in the mode table and the log template", () => {
+  const skill = read("SKILL.md");
+  const table = skill.slice(skill.indexOf("| Mode | For | Output |"), skill.indexOf("When no mode is named"));
+  const modes = [...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]);
+  assert.ok(modes.length >= 6);
+  const template = read("assets/DECISION_LOG.template.md");
+  for (const mode of modes) assert.ok(template.includes(mode), `the log template's Mode cell offers ${mode}`);
+});
+
+test("the templates hold the sections the status script reads", () => {
+  const log = headings("assets/DECISION_LOG.template.md");
+  for (const name of ["Entries", "Open Questions", "Resolved Questions"]) assert.ok(log.includes(name), `DECISION_LOG has ${name}`);
+  const conventions = read("assets/DESIGN_CONVENTIONS.template.md");
+  for (const name of ["Layout", "Wording", "Color Use", "Type Use", "Components And Patterns", "States And Feedback"]) {
+    assert.ok(
+      conventions.includes(`## ${name}\n\n| ID | Convention | Example | Exceptions | Source | Confirmation | Since |\n`),
+      `DESIGN_CONVENTIONS has the ${name} table`,
+    );
+  }
+  assert.ok(conventions.includes("## Retired\n\n| ID | Convention | Retired | Reason |\n"));
+  for (const prefix of ["LAY-", "WORD-", "COL-", "TYPE-", "COMP-", "STATE-"]) assert.ok(conventions.includes(prefix), `the template explains ${prefix}`);
+});
+
+test("the instruction block's version goes up whenever its text changes", () => {
+  const text = read("assets/agent-pointer.snippet.md").trimEnd();
+  const lines = text.split("\n");
+  assert.equal(lines[0], "<!-- uiux-director:START -->");
+  assert.equal(lines[1], `<!-- uiux-director:block ${BLOCK.version} -->`);
+  assert.equal(lines[lines.length - 1], "<!-- uiux-director:END -->");
+  const sha256 = crypto.createHash("sha256").update(text).digest("hex");
+  assert.equal(
+    sha256,
+    BLOCK.sha256,
+    "The block's text changed. Raise the number on its uiux-director:block line, then set BLOCK.version and BLOCK.sha256 in this test to the new values.",
+  );
+  assert.ok(text.includes("`DESIGN_CONVENTIONS.md`"), "the block lists the conventions document");
+  const setup = read("assets/agent-pointer.setup.snippet.md");
+  assert.match(setup, /^Status:/m, "the setup block is told apart by its Status line");
+  assert.ok(!/uiux-director:block/.test(setup), "the setup block carries no version");
+});

@@ -77,7 +77,7 @@ The documents and the status are only useful if the next agent reads them. Each 
 | Setup block | [assets/agent-pointer.setup.snippet.md](../assets/agent-pointer.setup.snippet.md) | There is no `product-design/` yet: after enabling, or after any first-touch answer |
 | Full block | [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) | `product-design/` exists |
 
-Both are written so an agent that has not loaded this skill can follow them from the block alone.
+Both are written so an agent that has not loaded this skill can follow them from the block alone. The full block carries its version on the line after the opening marker, `<!-- uiux-director:block <n> -->`; the number goes up whenever the block's text changes.
 
 ### Writing The Block
 
@@ -94,6 +94,7 @@ Do this after creating `product-design/` for the first time, when the documents 
    - **The host cannot ask** (a non-interactive run): do not ask and record nothing.
 4. Writing the setup block again keeps the status already recorded, unless this action is the one changing it. The full block has no `Status:` line and replaces a setup block.
 5. Running this again leaves exactly one block per file.
+   - **A full block from an earlier version of the skill** (a lower number, or no version line) is replaced once per session, the first time a mode runs: `project-memory.mjs refresh-block` does it between the two markers and touches nothing else, and the reply says so in one sentence ([project-memory.md](project-memory.md) › The Status Check). A block with a higher number was written by a newer skill: leave it, and say that the installed skill is older than the project's block. Compare the numbers only, never the text.
 6. At the Pointer step of `discover`, when the project uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, ask about the spec rules now ([spec-changes.md](spec-changes.md) › Adding The Rules).
 
 ## Offers
@@ -102,18 +103,19 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 
 | Order | Moment | Condition | Offer |
 | --- | --- | --- | --- |
-| 1 | Documents out of date | Ten or more commits outside `product-design/` since it last changed | `review` to catch up; this notice keeps the place and wording SKILL.md › Product Design Documents gives it |
+| 1 | Documents out of date | Ten or more commits outside `product-design/` since it last changed | `review` to catch up; this notice keeps the place and wording [project-memory.md](project-memory.md) › The Status Check gives it |
 | 2 | Release, demo, or handoff | The PM mentions one (上線, 發版, 送審, demo, 交接) | `designer-check` when the team has a designer and Designer check is `waiting`; otherwise `review`, unless a report in `product-design/reviews/` is dated within the previous seven days |
 | 3 | Designer check waiting | Three or more screens in `EXPERIENCE_MAP.md` while Designer check is `waiting` | `designer-check` |
 | 4 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
 | 5 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and a request in this session met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
+| 6 | Open questions piling up | The PM's rows under Open Questions and the `unconfirmed` conventions number eight or more together (`confirm-open-questions` in the status check) | Going through them in one pass ([project-memory.md](project-memory.md) › Open Questions In One Pass) |
 
-- **One per reply.** When several are due, make the first one in the table and leave the others for later replies.
+- **One per reply.** When several are due, make the first one in the table and leave the others for later replies, with one exception: row 6 goes before rows 3 to 5. What waits for the PM grows with every request until it is answered, and those three rows would add to it. Whether a row is due is judged when the reply is written, after the work, so a build that adds the fifth screen counts it.
 - **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`. The sentence about missing companion skills ([companion-skills.md](companion-skills.md)) is not an offer and does not count.
 - **Once per session** for each row.
 - **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
-- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 5.
+- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 6.
 
-Five screens and seven days are defaults with no measurement behind them. When use shows they are wrong, change them here and in the two places that repeat them: SKILL.md › Proactive Use And The Instruction Block (the screen count) and the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) (both).
+Five screens, seven days, and eight open questions are defaults with no measurement behind them. When use shows they are wrong, change them here and in the two places that repeat them: SKILL.md › Proactive Use And The Instruction Block (the screen count) and the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) (both).
 
 Two things are not offers and always happen: before adding a feature, state its tier, entry location, and steps ([feature-change.md](feature-change.md)); after making or changing a screen, look at the rendered result (visual-craft.md › Look At The Result).

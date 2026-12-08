@@ -121,7 +121,7 @@ The Basis column says why the finding is a problem beyond one person's taste. Na
 | --- | --- |
 | Depth threshold | Core task: 3 steps, the threshold is 2 (Home → Settings → Add stock) |
 | Wayfinding check | Wayfinding check 4, next step from end states ([experience-review.md](experience-review.md)) |
-| Recorded direction | `DESIGN_DIRECTION.md` › Density: compact, but this list uses 24px row padding |
+| Recorded direction | `DESIGN_DIRECTION.md` › Density Profile: compact, but this list uses 24px row padding |
 | Token check | 23 literal colors in screens; the Token Plan defines `--md-sys-color-*` roles |
 | `anti-ai-style` | Tell ID and its rule |
 | Design principle | `Principle 2 寧可多一步，不要猜`: removing a holding happens at once with no confirmation ([design-principles.md](design-principles.md) › Principles In Review). Say what on the screen goes against it; when the principle is `unconfirmed`, say so and rank the finding P2 |

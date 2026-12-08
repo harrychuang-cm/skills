@@ -8,6 +8,7 @@ The checks that keep users oriented and keep core tasks close. `review` applies 
    In `review`, also keep the screenshot of the screen where each finding shows as `before-<ID>.png` for the report's HTML page, at the viewport you walked with and with sample or test data ([review-report-template.md](review-report-template.md) › The HTML Page).
 2. When nothing can be rendered, read the routes, navigation components, and the screens' entry controls. Say in the report that the paths were derived from source, not walked.
 3. Build the current experience map: routes → screen titles → the control that opens each screen → the depth of each feature. Fill the Feature Registry and the Core Tasks table of `EXPERIENCE_MAP.md`; mark inferred rows `unconfirmed`.
+4. When the project has no `DESIGN_CONVENTIONS.md`, note while walking what the product already does the same way on two or more core-task screens (where the primary action sits, how buttons are worded, how an empty state reads), and record at most eight of them as `unconfirmed` conventions ([project-memory.md](project-memory.md) › When One Is Written). They give later sessions the product's habits from the first day. A habit that a finding asks to change is not recorded.
 
 ## Step Counting
 

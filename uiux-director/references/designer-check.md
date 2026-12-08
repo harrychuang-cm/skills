@@ -16,6 +16,13 @@ With `Designer: none` the PM decides all three and this mode is not offered.
 
 Nobody needs the other's approval to act. What the table fixes is whose answer settles a disagreement, and that a change to the other side's decision is asked about first and logged with a reason.
 
+## The Designer Line
+
+1. Read the `Designer:` line in `DECISION_LOG.md`; it sits after `Document Language:`, separated by a blank line. A name, a role, or `none` is an answer: use it and do not ask.
+2. When the line is missing, ask once, at whichever comes first: after the direction is chosen in `discover`, at the `review` hand-back (not one of its three confirmation questions), or at the start of `designer-check`. Ask 「這個產品有沒有會確認或接手設計的設計師？」; when the request already shows there is one, ask only for the name or role. Record `Designer: <name or role>` or `Designer: none`.
+3. With `none`, the PM's confirmations are final: suggest no designer check, and write `none` in `DESIGN_DIRECTION.md` › Direction Summary › Designer check.
+4. With a designer, the PM's choice makes the direction `confirmed` and usable, and the designer's check settles it. Designer check reads `waiting` until a check happens, `partly <YYYY-MM-DD>` while questions from a check are open, then the date and the designer's name; add the row at the end of the Direction Summary table when it is missing. While it is not settled it is listed under Open Questions with Owner `designer (<name>)`, and it never blocks a mode. Entries the designer decided or reviewed are written `confirmed (designer)`.
+
 ## When To Run It
 
 The skill suggests these moments and never blocks on them:
@@ -27,9 +34,9 @@ The skill suggests these moments and never blocks on them:
 
 ## Prepare
 
-Ask at most one thing before writing the page: the `Designer:` line when it is missing (SKILL.md › The Designer). Everything else that is unknown is written as an assumption on the page and raised in the hand-back, so the PM gets the page in one round.
+Ask at most one thing before writing the page: the `Designer:` line when it is missing (The Designer Line above). Everything else that is unknown is written as an assumption on the page and raised in the hand-back, so the PM gets the page in one round.
 
-1. **Read.** The four documents, the latest `reviews/` report when one exists, the earlier `designer-checks/` pages, and the product's screens: rendered when the host can, otherwise from source. Run the freshness check (SKILL.md › Product Design Documents). With `Designer: none`, say that no designer is on record and ask whether that has changed.
+1. **Read.** The five core documents, the latest `reviews/` report when one exists, the earlier `designer-checks/` pages, and the product's screens: rendered when the host can, otherwise from source. Run the status check ([project-memory.md](project-memory.md) › The Status Check). With `Designer: none`, say that no designer is on record and ask whether that has changed.
 2. **No documents yet.** When the product has UI but no `product-design/`, build the context the way `review` does (its steps 1 and 2) before preparing. When there is neither UI nor documents, there is nothing to check: say so and offer `discover`.
 3. **No review yet.** Prepare anyway. Say in the hand-back that a `review` first would have taken the rule-based problems out of the designer's way, and offer it for next time.
 4. **Collect the questions** from:
@@ -47,7 +54,7 @@ Ask at most one thing before writing the page: the `Designer:` line when it is m
 ## Record
 
 1. **Who is answering.** When the person in the conversation says they are the designer, their answers are the designer's. When the PM relays them, record `designer (<name>), relayed by PM` under Confirmed by in the log. Never infer agreement from silence, and never record the AI's suggestion as the designer's answer.
-2. **Write each answer where it belongs.** Update the entry in the document that owns it and set its Confirmation to `confirmed (designer)`. Mark only what the designer's words cover: rows beneath an entry that they did not mention keep their value. Fill the Answer and Recorded in columns of the page and append one `DECISION_LOG.md` entry per answer, with mode `designer-check`. When the question came from an Open Questions row, move that row to Resolved Questions.
+2. **Write each answer where it belongs.** Update the entry in the document that owns it and set its Confirmation to `confirmed (designer)`. Mark only what the designer's words cover: rows beneath an entry that they did not mention keep their value. Fill the Answer and Recorded in columns of the page and append one `DECISION_LOG.md` entry per answer, with mode `designer-check`. When the question came from an Open Questions row, move that row to Resolved Questions. An answer that is a rule for more than the screen asked about (「卡片之間一律用 12 的間距」) is also written as a `confirmed (designer)` row of `DESIGN_CONVENTIONS.md`, in the designer's words, so later screens follow it ([project-memory.md](project-memory.md) › When One Is Written).
 3. **Open questions stay on the page.** A question with no answer keeps an empty Answer. A "not yet" (「下週給」) is written as `pending: <their words>` and is still open. While any question is open, the page's Status is `partly answered` and the Open Question for the check itself stays.
 4. **Stay within the designer's area.** An answer that would change the audience, the purpose, or the feature set is a suggestion for the PM: add it to Open Questions with the PM as Owner and change nothing.
 5. **Update the direction's status.** In `DESIGN_DIRECTION.md` › Direction Summary, set Designer check to `partly <YYYY-MM-DD>` while questions on the page are open, and to the date and the designer's name once every question on the page is answered; then resolve the Open Question for the check.
