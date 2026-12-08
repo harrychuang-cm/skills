@@ -42,8 +42,10 @@ When all three are present, say nothing about the check.
 3. **Run the installer.** One command, from any folder:
 
    ```sh
-   node <repository>/scripts/install_agent_skills.mjs --agent <agent> --scope user --skill uiux-director --missing-only
+   node <repository>/scripts/install_agent_skills.mjs --agent <agent> --scope user --skill <name> --missing-only
    ```
+
+   For the companions, `<name>` is `uiux-director`: the installer then adds what is registered for it. The same steps install one skill a request needs, with that skill as `<name>` ([skill-routing.md](skill-routing.md) › Installing On Demand). The two uses differ only in when they run: the companions are checked once per session, all three together; a routed skill is looked for when a request needs it, one at a time.
 
    `--missing-only` installs what this skill needs and is not there yet, and leaves every existing copy as it is, this skill's own included. Never add `--force`, and never remove or replace an installed skill. When the host asks the user to approve the command and the user declines, or the command fails, go to When It Cannot Be Added. So does a companion that is still not present after the command, such as a folder left without a `SKILL.md`.
 

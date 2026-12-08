@@ -137,7 +137,7 @@ A person settles what lies in the areas they decide, and nothing else.
 | Role | For Your Role holds |
 | --- | --- |
 | PM | The Feature Registry by status (`active`, `planned`, `parked`), the core tasks with their counted steps against the limits, the trade-offs not yet decided, and what was deliberately not done (Not Doing, non-goals) |
-| Engineer | Where the tokens live in code and which tiers UI may use, the conventions for components and states, the screens and their states with what is not built yet, which files hold sample data, where the logic lock runs (what `build` and `fix` never touch), and the questions that wait for engineering |
+| Engineer | Where the tokens live in code and which tiers UI may use, the conventions for components and states, the screens and their states with what is not built yet, which files hold sample data, where the logic lock runs (what `build` and `fix` never touch), the questions that wait for engineering, and the skills that do the next step, such as production implementation and real data ([skill-routing.md](skill-routing.md) › Building The Product) |
 | Another role | What they said they will be responsible for, drawn from the two rows above |
 
 - **The page is a guide, not a copy.** It points into the documents; it does not restate them. A row that needs more than two lines belongs in its document.

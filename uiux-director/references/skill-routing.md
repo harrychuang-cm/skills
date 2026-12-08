@@ -1,0 +1,122 @@
+# Skill Routing: Which Skill Does The Work
+
+`uiux-director` decides what the product should be for its users and keeps that decision on record. It does not extract a design system, scaffold Storybook, write production code, or wire data: other skills in the same repository (cm-skills) do, and the director's job is to know which one, hand it the right documents, and take the product back when it is done.
+
+This reference lists every skill in cm-skills, says when each one is the right tool, and says when the director may install one.
+
+## When To Read
+
+| Open this file when | Read |
+| --- | --- |
+| A request asks for something the director does not do itself: a design system written down from an existing product, Storybook components, a clickable prototype with handoff documents, production implementation, real data, a comparison against a design file, a presentation | The table that names the skill, then Using A Routed Skill |
+| `discover` or `review` ends and the reply names a next step | On Demand, to name the skill that does that step |
+| `handoff` is written for an engineer or a designer ([roles.md](roles.md) › Handoff) | On Demand, for the skills that person will use next |
+| Someone asks which skill does something, or whether a skill should be installed | The whole file |
+
+Do not open it for a `build`, `fix`, or `review` that needs only the three companions: [companion-skills.md](companion-skills.md) covers those.
+
+## Companions
+
+Installed together with `uiux-director` and checked once per session (companion-skills.md). The director uses them inside its own modes; the person never has to ask for them.
+
+| Skill | Use it when | Hand it | It returns | The director picks up |
+| --- | --- | --- | --- | --- |
+| `anti-ai-style` | Before `build` writes UI (prevent mode) and during `review` and `fix` (review mode) | `DESIGN_DIRECTION.md` as the chosen direction, so that a recorded concept or signature element is not read as a tell | Tell IDs and the decision that replaces each default | Findings go into the review report; with the skill absent, the baseline rules are used and the reply says so |
+| `ds-governance` | Whenever UI, tokens, or shared components are written or reviewed | The Token Plan and the Existing Token Mapping in `DESIGN_DIRECTION.md` | The project's tokens and components to reuse, and its two gates: a token that is missing, a component that should be shared | A gate that asks a question is the reply's one question; an approved addition is recorded in the Token Plan |
+| `storybook-product-prototype` | A clickable prototype in Storybook, or its handoff documents (PRD, flow, data, acceptance), is asked for | `PRODUCT_BRIEF.md`, `EXPERIENCE_MAP.md`, `DESIGN_DIRECTION.md`, and `DESIGN_CONVENTIONS.md`: they answer its PRD workshop questions on the problem, the users, and the core journeys, and the motion plan decides each transition's `motion` field | The prototype stories and `docs/` (`PRD.md`, `FLOW_SPEC.md`, `UI_SPEC.md`, `DATA_SPEC.md`, `PRODUCTION_HANDOFF.md`, `ACCEPTANCE.md`, `IMPLEMENTATION_GUIDE.md`) | `review` can walk the prototype; screens and flows it settled are written back to `EXPERIENCE_MAP.md` |
+
+## On Demand
+
+Not installed with the director. Each row says when the skill is the right tool; how it is used and when it may be installed is in Using A Routed Skill.
+
+### Design System
+
+| Skill | Use it when | Hand it | It returns | The director picks up |
+| --- | --- | --- | --- | --- |
+| `design-system-extractor` | An existing product, a set of screenshots, a Figma file, or a prototype has consistent UI and no written design system, and the request is to write one down (「整理出設計系統」「把現有的 token 整理出來」) | The source (project folder, images, Figma link); `PRODUCT_BRIEF.md` and `DESIGN_DIRECTION.md` when they exist, as the product's stated intent; the project's token file when it has one, so that `tokens/` records those tokens under their names instead of starting a second set (SKILL.md › Stops) | `design-system/` (principles, elements, token architecture, component inventory, evidence map), token files under `tokens/`, and HTML documentation | Reads `design-system/` as design evidence: it fills Existing Token Mapping, and a conflict with a confirmed direction entry is asked about, never settled silently (SKILL.md › Authority) |
+| `design-system-to-storybook` | A design-system package exists and the team wants its foundations and shared components built in Storybook | The `design-system/` package and `tokens/`; the Token Plan when the direction added roles | Storybook foundations, components, and stories, with the plan and queue files in `design-system/` | `build` composes screens from those components; a component the direction needs and the queue lacks is said as advice |
+| `ui-screenshot-to-storybook-product` | A screen is to be built from the team's own mockup or screenshot, components first. Not for a reference the PM likes from another product: that is a direction reference (SKILL.md › Discover) | The image, the target, and `DESIGN_DIRECTION.md` with `DESIGN_CONVENTIONS.md` as the design guidance | Catalog components and the screen composed from them | Checks the result like any build (Build, steps 5 to 7) and records the screen in `EXPERIENCE_MAP.md` |
+| `figma-sync-back` | Components exported to Figma were refined there and the changes should flow back to code | The stories and the Figma file | `design-system/figma-sync-report.md`, with each difference routed | A token difference that changes a value in the Token Plan is a direction change: ask, then record |
+| `storybook-code-layer` | A designer wants to adjust tokens and layout directly on the rendered components in a Vite-based Storybook | The Storybook project | An inspector in Storybook that writes changes to token files and component styles | A token value changed through it that the Token Plan records is updated there, with a log entry |
+| `storybook-tools-install` | The team wants to see which existing components cover a new screen or PRD, or when each component was added | A React and Vite Storybook project | The Component Coverage Analyzer and Component Timeline pages in Storybook | Nothing; coverage gaps can inform `feature-change` |
+
+### Building The Product
+
+| Skill | Use it when | Hand it | It returns | The director picks up |
+| --- | --- | --- | --- | --- |
+| `frontend-product-implementation` | The prototype and its handoff documents are confirmed and the web product is to be implemented for production (「開始正式實作」) | `PRODUCTION_HANDOFF.md` and the other handoff documents; `DESIGN_DIRECTION.md`, `DESIGN_CONVENTIONS.md`, and `EXPERIENCE_MAP.md` as the confirmed design | Production UI behind mock data seams, ready for real data | `review` of the built product before release; `fix` for selected findings |
+| `native-product-implementation` | The same, for an iOS or Android app | The same, with the motion table and the Token Plan for the native token files | Native UI behind mock data seams | The same |
+| `production-data-integration` | Engineering is ready to replace sample or mock data with the real source. The director never does this itself (the logic lock) | The Open Questions owned by `engineering`, and the sample-data files the builds added ([build-rules.md](build-rules.md) › A Control That Needs Missing Data) | Real API, auth, cache, and storage behind the existing seams | Looks again at loading, empty, and error states with real data, and moves the answered engineering rows to Resolved Questions |
+| `platform-parity-handoff` | A feature finished on one platform must be matched on the other (iOS to Android or the reverse) | The merged change on the lead platform | A handoff pack, and an audit of the follower platform | `handoff` for an engineer points to the pack; a declared platform difference is recorded in `EXPERIENCE_MAP.md` |
+| `iphone-duo-adaptation` | An iOS app must adapt to the foldable iPhone's two screens | The app, and the designer for its display-style questions | Layout changes and fold and unfold screenshots | The two-screen layouts are recorded in `EXPERIENCE_MAP.md` › Screens And States |
+
+### Checking Against A Design
+
+| Skill | Use it when | Hand it | It returns | The director picks up |
+| --- | --- | --- | --- | --- |
+| `ui-compare-to-reference` | A built screen should match a design file, an export, or the other platform's implementation, and does not; the mismatches are to be fixed | The reference and the screen | The visual fixes, token-first | Nothing more when the reference is the confirmed design; when the reference disagrees with a confirmed entry, ask which one holds before anything is changed |
+| `ui-pixel-align-report` | The same comparison is wanted as a report with screenshots and no changes, for example before a release or for the designer | The reference and the screen | A screenshot-backed alignment report | The report is not a `review`: it says where the build differs from the design, not whether users can do their task. Offer `review` for that |
+
+### Presenting
+
+| Skill | Use it when | Hand it | It returns | The director picks up |
+| --- | --- | --- | --- | --- |
+| `executive-presentation` | The direction, a review, or a feature proposal has to be presented to managers or stakeholders | `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, the latest report in `product-design/reviews/`, and the research sources | A short, conclusion-first deck | A decision the meeting makes is recorded like any other answer, with who confirmed it |
+| `presentation-review` | A deck already exists and its content is to be checked page by page | The deck | A verdict per page and a list of what to rewrite | Nothing |
+
+## Not In cm-skills
+
+These come from elsewhere. The installer cannot add them, so the director never tries.
+
+| Skill | Use it when | When it is absent |
+| --- | --- | --- |
+| `figma-m3-variables` | The Token Plan is to become Figma Variables (its Workflow B for a new token system), or an existing Figma design is to be bound to tokens (Workflow F) | Say in one sentence that it is installed separately when the designer needs it, and give the designer the Token Plan table |
+| `figma-componentize` | Raw layers in a Figma file are to become components and variants | The same sentence; nothing to hand over |
+
+## Not Routed
+
+These automate or report on the pipeline around the design work. The director does not hand work to them, never suggests them, and never installs one on its own. When someone asks what one of them does, say; when someone asks by name for one to be installed, that is their request, and it is installed as in Installing On Demand.
+
+| Skill | What it does |
+| --- | --- |
+| `agent-automation-orchestrate` | Runs repeatable design-to-engineering automation across repositories with ordered agent runners |
+| `design-automation-hub-install` | Installs the Design Automation Hub Figma plugin and its local coordinator in a project |
+| `pipeline-board` | Renders a read-only board of one project's automation pipeline and what waits for a designer |
+| `portfolio-dashboard` | Gathers the pipeline boards of several projects into one overview page |
+
+## Using A Routed Skill
+
+What to do depends on two things: whether the skill is present (companion-skills.md › Is A Companion Present, with the skill's name), and whether the request asks for exactly what its Use It When cell says.
+
+| The skill is | The request | Do | Say |
+| --- | --- | --- | --- |
+| Present | Asks for what it does | Follow that skill's `SKILL.md`, and give it the documents its Hand It cell names | One sentence: which skill takes this part and what it was given: 「這一段交給 `design-system-extractor`，我把 brief 和設計方向給它當依據。」 |
+| Absent | Asks for exactly what it does (「幫我整理出設計系統」「把這個做成 Storybook 原型」「開始正式實作」) | Install it (Installing On Demand), then read its `SKILL.md` from the skills folder and follow it | One sentence: what was installed and from where |
+| Present or absent | Does not ask for it; it would be a good next step | Nothing | At most one sentence of offer, inside the limit of one offer per reply ([proactive-use.md](proactive-use.md) › Offers). Install only after a yes |
+| Absent and cannot be installed | Asks for what it does | Do the part the director can do, and say what is missing | One sentence naming the skill, with the command (companion-skills.md › When It Cannot Be Added) |
+
+- **The Use It When cell decides,** not a sense that the skill would help. When it is unclear whether the request asks for it, treat it as a next step and offer.
+- **Routed work is no mode.** The reply's first sentence names the skill instead of a mode. The session's status check and companion check still run first, as for the first mode, so that the documents handed over are current.
+- **Hand over the document language** with the documents. When the routed skill asks which language to write in, recommend the one on the `Document Language:` line.
+- **The routed skill's own prerequisites come first.** When it says something must exist before it starts (a finished design-system package), do what it says, in its order, and say so in one sentence.
+- **The director stays responsible for the design.** A routed skill works from the documents it was handed. When its rules disagree with a confirmed entry, the entry holds (SKILL.md › Authority), and the disagreement is said, not settled silently.
+- **Coming back.** When the routed skill is done, do what the last column says before ending the reply: read what it produced, update the document that the result changes, and append one log entry. When it stops partway (a long pass left for later), pick up nothing yet: say where its progress is kept and what comes next; the last column runs when it finishes.
+- **Naming a next step** at the end of `discover` or `review` uses the skill's name and what it would produce, in the reader's terms ([roles.md](roles.md) › Speaking By Area): a PM hears what they would get, an engineer hears the skill and its input.
+
+## Installing On Demand
+
+The steps are the ones in companion-skills.md › Adding What Is Missing, with the routed skill's name in place of `uiux-director`:
+
+```sh
+node <repository>/scripts/install_agent_skills.mjs --agent <agent> --scope user --skill <name> --missing-only
+```
+
+What differs from the companions:
+
+- **When.** Companions are checked once per session, all three together. A routed skill is looked for only when a request needs it, one skill at a time.
+- **What comes with it.** The installer adds what the skill itself registers as needed (for example `ds-governance` with `frontend-product-implementation`). Name those in the same sentence.
+- **Only names from this file.** Install a skill listed under Companions, On Demand, or Not Routed, and nothing else. Never add `--force`, never replace or remove an installed skill, and never run an installer for a skill under Not In cm-skills.
+- **Only at the user scope, and only with a checkout.** A copy inside a project, an unknown location, or no cm-skills checkout means When It Cannot Be Added: give the command and go on.
+- **One sentence, every time something was installed:**
+
+  > 已補裝 `storybook-product-prototype`（來源：`<repository>`），接下來照它的流程做原型。

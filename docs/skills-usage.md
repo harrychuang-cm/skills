@@ -155,7 +155,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
 - `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件
 
-搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。
+搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。
 
 內附腳本：
 

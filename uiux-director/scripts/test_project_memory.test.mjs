@@ -655,3 +655,12 @@ test("as a process: status prints JSON and sets the exit code", () => {
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /No product-design\/DECISION_LOG\.md/);
 });
+
+test("as a process: run through a symbolic link (macOS /tmp), it still prints", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 2) }) });
+  const linked = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pm-link-")), "scripts");
+  fs.symlinkSync(path.dirname(SCRIPT), linked);
+  const out = spawnSync(process.execPath, [path.join(linked, path.basename(SCRIPT)), "status", root, "--json"], { encoding: "utf8" });
+  assert.equal(out.status, 0);
+  assert.equal(JSON.parse(out.stdout).log.entries, 2);
+});

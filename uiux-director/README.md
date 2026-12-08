@@ -493,12 +493,46 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 
 ## 和其他 skill 的關係
 
-安裝 `uiux-director` 時，下面前三個會一起裝好，已經裝過的不會被覆蓋。如果這三個後來少了（例如安裝時加了 `--no-deps`），這一版之後的 `uiux-director` 在每次對話第一次使用時會自己檢查：找得到這台電腦上的 cm-skills 資料夾，就直接補裝並用一句話告訴你；找不到，就給你一行安裝指令，然後先用內建的精簡規則繼續。兩種情況都不會停下來問你。更早以前裝的 `uiux-director` 沒有這個檢查，請重新執行一次安裝指令並加上 `--missing-only`（只補缺的），或加上 `--force`（連 `uiux-director` 自己一起更新）。
+設計總監決定產品該長什麼樣，並把決定記下來。整理設計系統、做 Storybook、寫正式程式、接真實資料，是 cm-skills 裡其他 skill 的工作。它知道每一個 skill 什麼時候該上場、要交給它哪些文件、做完後自己從哪裡接手；完整的對照表在 [references/skill-routing.md](references/skill-routing.md)。
+
+### 一起安裝的三個
+
+安裝 `uiux-director` 時，下面三個會一起裝好，已經裝過的不會被覆蓋。如果這三個後來少了（例如安裝時加了 `--no-deps`），這一版之後的 `uiux-director` 在每次對話第一次使用時會自己檢查：找得到這台電腦上的 cm-skills 資料夾，就直接補裝並用一句話告訴你；找不到，就給你一行安裝指令，然後先用內建的精簡規則繼續。兩種情況都不會停下來問你。更早以前裝的 `uiux-director` 沒有這個檢查，請重新執行一次安裝指令並加上 `--missing-only`（只補缺的），或加上 `--force`（連 `uiux-director` 自己一起更新）。
 
 - `anti-ai-style`：負責判斷畫面像不像 AI 做的。做畫面前預防、健檢時審查。沒安裝時用本 skill 的精簡底線，並會說明。
 - `ds-governance`：負責 token 與共用元件的決定與核准。
 - `storybook-product-prototype`：要做 Storybook 原型與交接文件時，把 `product-design/` 的文件交給它。
+
+### 用到才會出現的
+
+| 你說 | 它會交給 | 做完之後它會 |
+| --- | --- | --- |
+| 「先幫我整理出現有的設計系統」 | `design-system-extractor` | 把整理出來的設計系統當成設計證據，讀進設計方向 |
+| 「把設計系統做成 Storybook 元件」 | `design-system-to-storybook` | 之後做畫面就用這些元件組 |
+| 「照我們這張設計圖把畫面做出來」 | `ui-screenshot-to-storybook-product` | 像一般做畫面一樣檢查，並記進體驗地圖 |
+| 「方向定了，開始正式做 web 版」「做 iOS 和 Android 版」 | `frontend-product-implementation`、`native-product-implementation` | 上線前健檢做出來的產品 |
+| 「把範例資料換成真的 API」 | `production-data-integration` | 用真實資料重看讀取中、沒有資料、出錯的畫面 |
+| 「畫面和 Figma 不一樣，幫我修」「先出一份比對報告」 | `ui-compare-to-reference`、`ui-pixel-align-report` | 設計稿和已確認的紀錄不一致時，先問以哪個為準 |
+| 「把這個方向做成給主管的簡報」 | `executive-presentation` | 把會議上的決定記進紀錄 |
+
+另外還有：Figma 上的修改回流到程式（`figma-sync-back`）、在 Storybook 上直接調 token 和排版（`storybook-code-layer`）、元件涵蓋率與時間軸工具（`storybook-tools-install`）、iOS 與 Android 互相對齊（`platform-parity-handoff`）、摺疊 iPhone 適配（`iphone-duo-adaptation`）、簡報內容審查（`presentation-review`）。
+
+三種情況，三種做法：
+
+- **你要的正是那個 skill 做的事，而且已經裝了**：直接用，並用一句話告訴你交給了誰、給了它哪些文件。
+- **你要的正是那個 skill 做的事，但還沒裝**：它只補裝那一個（連同那個 skill 自己登記需要的），用一句話告訴你裝了什麼、從哪裡裝的，然後接著做。
+- **只是下一步可以考慮**：最多提一句，你說好才裝。
+
+它不會加 `--force`，不會覆蓋或移除已經裝好的 skill，也不會裝對照表以外的東西。skill 裝在專案資料夾裡、或這台電腦找不到 cm-skills 資料夾時，它不會自己裝，只會給你指令。
+
+### 不會主動提的
+
+`agent-automation-orchestrate`、`design-automation-hub-install`、`pipeline-board`、`portfolio-dashboard` 是自動化流程和進度看板，和產品設計本身無關。它不會主動提，也不會自己裝；你問起時會告訴你各自做什麼，你指名要裝才裝。
+
+### 不在 cm-skills 裡的
+
 - `figma-m3-variables`：設計稿在 Figma 時，用它把 token 計畫建成 Figma Variables。它不在 cm-skills 裡，不會自動安裝，設計師需要時另外安裝；有安裝才會用，沒有的話會把 token 計畫表交給設計師。
+- `figma-componentize`：把 Figma 裡還不是元件的圖層做成元件。一樣不在 cm-skills 裡，不會自動安裝。
 
 ## 目前的限制
 
@@ -516,6 +550,7 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 - 回覆的句數上限（結果三句、檢查一句、建議兩句、一個問題）是把原本各項規定加起來的預設值，還沒有實際使用的數據。
 - 設計慣例靠 AI 判斷「這是只改這一頁，還是以後都這樣」，判斷不準時它會記成還沒確認並告訴你，你一句話就能改。既有專案的舊紀錄不會自動整理成慣例；慣例從之後的對話累積，或由健檢觀察產生。每類 12 條、紀錄 30 筆留 20 筆、待確認八個才問，這幾個數字是預設值，還沒有長期專案的使用數據。沒有 Node 的環境不能跑腳本，改由 AI 手動數和搬。
 - 認人靠專案的 git 使用者名稱去對團隊名單。名稱對不上時（換了電腦、名稱不同、幾個人共用一台電腦）會再問一次；它不驗證身分，你說自己負責什麼就照那樣記。交接文件各段的上限（三行、五行、十項）和簡報五到七句是預設值，還沒有實際使用的數據。
+- 其他 skill 的對照表是人工維護的。cm-skills 新增或改版 skill 時，對照表裡「什麼時候用、交給它什麼」要有人更新；測試只檢查每個 skill 都有列進去，不檢查內容對不對。「你要的是不是正好是那個 skill 做的事」由 AI 依對照表判斷，拿不準時只會提一句，不會安裝。
 - 文件落後的提醒只在使用這個 skill 時出現，沒有強制檢查。確認單最多七題、三個畫面時提醒、10 次修改這三個數字都是估計值，可以依團隊狀況調整。
 
 ## 安裝

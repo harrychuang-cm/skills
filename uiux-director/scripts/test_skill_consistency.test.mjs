@@ -135,6 +135,41 @@ test("the Resource Map lists every reference file and every script", () => {
   for (const template of Object.keys(PRODUCT_DOCUMENTS)) assert.ok(map.includes(`\`${template}\``), `the Resource Map names the template for ${template}`);
 });
 
+// The routing table has to name every skill of the repository, so a new skill cannot be left out
+// without someone deciding where it belongs. An installed copy has no repository around it.
+test("the routing table names every skill in the repository", (t) => {
+  const repository = path.join(SKILL_DIR, "..");
+  if (!fs.existsSync(path.join(repository, "scripts", "install_agent_skills.mjs"))) {
+    t.skip("not inside a cm-skills checkout");
+    return;
+  }
+  const folders = fs
+    .readdirSync(repository, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && fs.existsSync(path.join(repository, entry.name, "SKILL.md")))
+    .map((entry) => entry.name)
+    .filter((name) => name !== "uiux-director")
+    .sort();
+  assert.ok(folders.length >= 20, `only ${folders.length} skills were found; the scan is probably broken`);
+
+  const text = read("references/skill-routing.md");
+  const section = (name, next) => text.slice(text.indexOf(`\n## ${name}\n`), text.indexOf(`\n## ${next}\n`));
+  const named = (part) => [...part.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((match) => match[1]);
+  for (const heading of ["Companions", "On Demand", "Not In cm-skills", "Not Routed", "Using A Routed Skill", "Installing On Demand"]) {
+    assert.ok(text.includes(`\n## ${heading}\n`), `skill-routing.md has the ${heading} section`);
+  }
+  const inRepository = [
+    ...named(section("Companions", "On Demand")),
+    ...named(section("On Demand", "Not In cm-skills")),
+    ...named(section("Not Routed", "Using A Routed Skill")),
+  ].sort();
+  assert.deepEqual(inRepository, folders, "each skill folder is named once under Companions, On Demand, or Not Routed, and each name there has a folder");
+  for (const name of named(section("Not In cm-skills", "Not Routed"))) {
+    assert.ok(!folders.includes(name), `${name} is listed as not kept in cm-skills, but has a folder`);
+  }
+  const dependencies = JSON.parse(fs.readFileSync(path.join(repository, "scripts", "skill-dependencies.json"), "utf8")).skills["uiux-director"];
+  assert.deepEqual(named(section("Companions", "On Demand")).sort(), dependencies.map((entry) => entry.name).sort(), "Companions are the skills registered for uiux-director");
+});
+
 test("the modes are the same in the mode table and the log template", () => {
   const skill = read("SKILL.md");
   const table = skill.slice(skill.indexOf("| Mode | For | Output |"), skill.indexOf("When no mode is named"));
