@@ -5,7 +5,7 @@
 // story, and how its sentences are written, is in references/story.md; this script does the
 // mechanical part.
 //
-//   node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>]
+//   node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] [--log]
 //   node story.mjs build <project root> <story.json>
 //   node story.mjs frames <story.html> [--out <folder>] [--chrome <path>]
 //   node story.mjs video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>]
@@ -189,18 +189,26 @@ function slugOf(text) {
   return (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).join("-");
 }
 
+// The mode a log entry starts with, when it names one: "2026-12-04：（build）…", "(fix) …", or a
+// row's cell.
+const ENTRY_MODE = /^(?:\d{4}-\d{2}-\d{2}\s*[：:]\s*)?[（(]?\s*(discover|build|review|fix|feature-change|designer-check|handoff)(?=[\s）)｜,，、:：]|$)/;
+
 // The snapshots of one feature or one screen, oldest first, as the steps of a story file, with
-// the log entries of their dates. Writes product-design/stories/<date>-<slug>.json.
-export function draft(root, { feature, screen, state, name, date = today() } = {}) {
+// the log entries of their dates. A log entry that names the subject on a date without a snapshot
+// of it becomes a step without a picture. Writes product-design/stories/<date>-<slug>.json.
+// Without any snapshot of the subject nothing is written, unless `log` asks for a story told from
+// the log alone.
+export function draft(root, { feature, screen, state, name, log: fromLogAlone = false, date = today() } = {}) {
   const dir = designDir(root);
   if ((feature === undefined) === (screen === undefined)) throw new UsageError("give --feature or --screen, one of the two");
   if (name !== undefined && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) throw new UsageError(`--name ${name} holds something other than lowercase letters, digits, and hyphens`);
+  const subject = (feature ?? screen).trim();
+  const entries = readEntries(dir);
   const all = list(root);
-  if (all === null) return { outcome: "no-history" };
   const wanted = (state ?? "").trim();
   const before = new Map();
   const steps = [];
-  for (const row of all) {
+  for (const row of all ?? []) {
     const key = `${row.screen}\n${row.state}`;
     const image = `history/${row.file}`;
     const chosen = (feature === undefined ? row.screen === screen.trim() : row.feature === feature.trim()) && (wanted === "" || row.state === wanted);
@@ -221,19 +229,57 @@ export function draft(root, { feature, screen, state, name, date = today() } = {
     }
     before.set(key, image);
   }
-  if (steps.length === 0) return { outcome: "no-match" };
+  // An entry is about a step when it names the subject or one of the story's screens. It is a
+  // step of its own only when it names the subject itself, and the state when one was asked for.
+  const names = [...new Set([subject, ...steps.map((step) => step.screen)])];
+  const naming = (entry) => names.some((word) => entry.text.includes(word));
+  const telling = (entry) => entry.text.includes(subject) && (wanted === "" || entry.text.includes(wanted));
+  const pictured = steps.length;
+  const since = pictured > 0 ? steps[0].date : null;
+  const withPicture = new Set(steps.map((step) => step.date));
+  const screens = [...new Set((all ?? []).map((row) => row.screen))];
+  const entryOf = new Map();
+  const told = entries
+    .filter((entry) => telling(entry) && !withPicture.has(entry.date))
+    .map((entry) => ({
+      entry,
+      date: entry.date,
+      mode: (entry.text.match(ENTRY_MODE) ?? [])[1] ?? "",
+      screen: screen !== undefined ? screen.trim() : (screens.find((known) => entry.text.includes(known)) ?? ""),
+      state: "",
+      image: "",
+      before: null,
+      headline: "",
+      why: "",
+      decidedBy: "",
+      status: "",
+      commit: "",
+    }))
+    .map(({ entry, ...step }) => (entryOf.set(step, entry), step));
+  if (pictured === 0 && (!fromLogAlone || told.length === 0)) {
+    const dated = entries.filter(telling).map((entry) => entry.date).sort();
+    return {
+      outcome: all === null ? "no-history" : "no-match",
+      subject,
+      entries: dated.length,
+      first: dated[0] ?? null,
+      last: dated[dated.length - 1] ?? null,
+      keptSince: all && all.length > 0 ? all.map((row) => row.date).sort()[0] : null,
+    };
+  }
+  // Oldest first; the sort is stable, so the steps of one date stay in the order they were found.
+  steps.push(...told);
+  steps.sort((first, second) => (first.date < second.date ? -1 : first.date > second.date ? 1 : 0));
 
-  const names = [...new Set(steps.flatMap((step) => [step.screen]).concat(feature === undefined ? [] : [feature.trim()]))];
   const dates = [...new Set(steps.map((step) => step.date))];
-  const entries = readEntries(dir);
   const log = dates.map((day) => {
     const ofDay = entries.filter((entry) => entry.date === day);
-    const naming = ofDay.filter((entry) => names.some((word) => entry.text.includes(word)));
-    return { date: day, entries: naming.length > 0 ? naming : ofDay, named: naming.length > 0 };
+    const about = ofDay.filter(naming);
+    return { date: day, entries: about.length > 0 ? about : ofDay, named: about.length > 0 };
   });
 
   const language = (readIfPresent(path.join(dir, "DECISION_LOG.md")) ?? "").match(/^Document Language:\s*([A-Za-z-]+)/m);
-  const title = feature === undefined ? screen.trim() : feature.trim();
+  const title = subject;
   const story = {
     title,
     product: "",
@@ -248,11 +294,14 @@ export function draft(root, { feature, screen, state, name, date = today() } = {
   };
   const storiesDir = path.join(dir, "stories");
   fs.mkdirSync(storiesDir, { recursive: true });
-  const base = `${date}-${name ?? (slugOf(title) || steps[0].image.split("/")[1] || "story")}`;
+  const base = `${date}-${name ?? (slugOf(title) || (steps.find((step) => step.image) ?? { image: "" }).image.split("/")[1] || "story")}`;
   let file = path.join(storiesDir, `${base}.json`);
   for (let n = 2; fs.existsSync(file); n++) file = path.join(storiesDir, `${base}-${n}.json`);
   fs.writeFileSync(file, `${JSON.stringify(story, null, 2)}\n`, { flag: "wx" });
-  return { outcome: "drafted", file: relative(root, file), steps, log, long: steps.length > LONG_STORY };
+  const older = since === null ? 0 : told.filter((step) => step.date < since).length;
+  // For each step, the log entry it was made from; null for a step that has a picture.
+  const madeFrom = steps.map((step) => entryOf.get(step) ?? null);
+  return { outcome: "drafted", file: relative(root, file), steps, entries: madeFrom, log, long: steps.length > LONG_STORY, pictured, fromLog: told.length, since, older };
 }
 
 // ---------- build ----------
@@ -556,7 +605,7 @@ export function video(htmlFile, { out, seconds, chrome, ffmpeg, env = process.en
 // ---------- command line ----------
 
 const USAGE =
-  'Usage: node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] | build <project root> <story.json> | frames <story.html> [--out <folder>] [--chrome <path>] | video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>]. Add --json for JSON.';
+  'Usage: node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] [--log] | build <project root> <story.json> | frames <story.html> [--out <folder>] [--chrome <path>] | video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>]. Add --json for JSON.';
 const VALUE_OPTIONS = ["feature", "screen", "state", "name", "out", "chrome", "ffmpeg", "seconds"];
 
 function parse(argv) {
@@ -565,6 +614,7 @@ function parse(argv) {
   for (let i = 0; i < argv.length; i++) {
     const word = argv[i];
     if (word === "--json") options.json = true;
+    else if (word === "--log") options.log = true;
     else if (word.startsWith("--")) {
       const name = word.slice(2);
       if (!VALUE_OPTIONS.includes(name)) throw new UsageError(`unknown option ${word}`);
@@ -592,11 +642,34 @@ export function reportFilm(result) {
   return { code: 2, text: `${result.outcome}: ${result.slide ? `slide ${result.slide}: ` : ""}${result.detail || "no output was written"}` };
 }
 
+// What draft says when no snapshot of the subject is kept and nothing was written.
+function formatNothing(result, askedForLog) {
+  const kept =
+    result.outcome === "no-history"
+      ? "no screen history yet: this project keeps no snapshot"
+      : `no snapshot matches ${result.subject}: ${result.keptSince ? `the project keeps snapshots of other screens since ${result.keptSince}` : "the index holds no row"}`;
+  if (result.entries === 0) return `${kept}, and no log entry names ${result.subject} either, so there is nothing to tell. Check the name against EXPERIENCE_MAP.md; nothing was written`;
+  const span = result.first === result.last ? result.first : `${result.first} to ${result.last}`;
+  const entries = `${result.entries} log ${result.entries === 1 ? "entry names" : "entries name"} ${result.subject} (${span})`;
+  return `${kept}. ${entries}. Nothing was written: ask which way to go (story.md › Without Snapshots)${askedForLog ? "" : ", and draft again with --log for a story told from the log alone"}`;
+}
+
+// The start of a log entry, without its date, enough to tell it from the others of its date.
+const excerpt = (text) => {
+  const words = [...text.replace(/^\d{4}-\d{2}-\d{2}\s*[：:]\s*/, "")];
+  return words.length > 40 ? `${words.slice(0, 40).join("")}…` : words.join("");
+};
+
 function formatDraft(result) {
-  const lines = [`drafted: ${result.file} (${result.steps.length} ${result.steps.length === 1 ? "step" : "steps"})`];
+  const count = (n) => `${n} ${n === 1 ? "step" : "steps"}`;
+  const parts = result.fromLog === 0 ? "" : result.pictured === 0 ? ", all from the log alone" : `: ${result.pictured} with a picture, ${result.fromLog} from the log alone`;
+  const lines = [`drafted: ${result.file} (${count(result.steps.length)}${parts})`];
   result.steps.forEach((step, index) => {
-    lines.push(`${index + 1}. ${step.date}  ${step.mode}  ${step.screen} [${step.state}]  ${step.headline}  ${step.image}${step.before ? `  (before: ${step.before})` : ""}`);
+    if (step.image) lines.push(`${index + 1}. ${step.date}  ${step.mode}  ${step.screen} [${step.state}]  ${step.headline}  ${step.image}${step.before ? `  (before: ${step.before})` : ""}`);
+    else lines.push(`${index + 1}. ${step.date}  ${step.mode || "log"}  ${step.screen || "(screen to fill)"}  no picture; from the entry "${excerpt(result.entries[index].text)}": write its headline from that entry, or leave the step out when the entry did not change what the screen shows`);
   });
+  if (result.fromLog > 0 && result.pictured === 0) lines.push("no picture of this subject is kept: every slide will say so");
+  else if (result.older > 0) lines.push(`pictures start on ${result.since}: the ${count(result.older)} before it ${result.older === 1 ? "is" : "are"} told from the log, and the reply offers to rebuild ${result.older === 1 ? "that screen" : "those screens"} from git (story.md › Without Snapshots)`);
   lines.push("log entries of those dates; the reason of a step is in the entry of its date and mode that names its screen:");
   for (const day of result.log) {
     if (day.entries.length === 0) lines.push(`${day.date}: no entry`);
@@ -606,7 +679,7 @@ function formatDraft(result) {
     }
   }
   if (result.long) lines.push(`long: ${result.steps.length} steps; a talk holds about ${LONG_STORY}, so leave out the steps a viewer would not notice`);
-  lines.push("next: fill title, subtitle, why, decidedBy, status, now, and open in that file from the entries above, then run build (story.md › Writing The Story)");
+  lines.push(`next: fill title, subtitle, why, decidedBy, status, now, and open${result.fromLog > 0 ? ", and the headline of each step without a picture," : ""} in that file from the entries above, then run build (story.md › Writing The Story)`);
   return lines.join("\n");
 }
 
@@ -618,9 +691,8 @@ export function main(argv, { write = (text) => console.log(text) } = {}) {
     if (command === "draft") {
       if (!positional[0]) throw new UsageError(USAGE);
       const result = draft(positional[0], options);
-      if (result.outcome === "no-history") show(result, "no screen history yet: a story needs the snapshots in product-design/history/ (story.md › Without Snapshots)");
-      else if (result.outcome === "no-match") show(result, "no snapshot matches: list what is kept with screen-history.mjs list <project root>");
-      else show(result, formatDraft(result));
+      if (result.outcome === "drafted") show(result, formatDraft(result));
+      else show(result, formatNothing(result, options.log === true));
       return 0;
     }
     if (command === "build") {

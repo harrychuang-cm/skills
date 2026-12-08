@@ -182,12 +182,77 @@ test("the state narrows a screen's story, the name sets the file, and a second d
 
 test("without a history, or without a matching snapshot, nothing is written", () => {
   const root = project();
-  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history" });
+  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history", subject: "自選股首頁", entries: 1, first: "2026-12-04", last: "2026-12-04", keptSince: null });
   assert.equal(fs.existsSync(stories(root)), false);
   const kept = withHistory();
-  assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match" });
+  assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match", subject: "沒有這個功能", entries: 0, first: null, last: null, keptSince: "2026-12-04" });
   assert.equal(fs.existsSync(stories(kept)), false);
-  assert.match(run(["draft", root, "--screen", "自選股首頁"]).out, /^no screen history yet/);
+  const said = run(["draft", root, "--screen", "自選股首頁"]).out;
+  assert.match(said, /^no screen history yet: this project keeps no snapshot\. 1 log entry names 自選股首頁 \(2026-12-04\)\. Nothing was written: ask which way to go/);
+  assert.match(said, /draft again with --log/);
+  assert.match(run(["draft", kept, "--feature", "沒有這個功能"]).out, /^no snapshot matches 沒有這個功能: the project keeps snapshots of other screens since 2026-12-04, and no log entry names 沒有這個功能 either/);
+  assert.match(run(["draft", kept, "--feature", "沒有這個功能", "--log"]).out, /nothing was written$/);
+  assert.equal(fs.existsSync(stories(kept)), false);
+});
+
+const OLDER = LOG.replace("| 2026-12-04 | build | 自選股首頁右上角", "| 2026-11-21 | feature-change | 自選股首頁新增「編輯」，可以移除股票。 | PM 要求。 | PM in the conversation |\n| 2026-12-04 | build | 自選股首頁右上角");
+
+test("a log entry that names the subject on a date without a snapshot becomes a step without a picture", () => {
+  const root = withHistory(project(OLDER));
+  fs.mkdirSync(path.join(root, "product-design", "log"));
+  fs.writeFileSync(path.join(root, "product-design", "log", "2025.md"), "# 2025\n\n## Entries\n\n- 2025-10-02：（build）做好自選股首頁：今日損益放最上面。\n- 2025-10-02：新增股票面板列為 planned。\n");
+  const { result } = drafted(root);
+  const story = readStory(root, "2026-12-10-home.json");
+  assert.deepEqual(
+    story.steps.map((step) => [step.date, step.mode, step.screen, step.image, step.headline === "" ? "" : "set"]),
+    [
+      ["2025-10-02", "build", "自選股首頁", "", ""],
+      ["2026-11-21", "feature-change", "自選股首頁", "", ""],
+      ["2026-12-04", "baseline", "自選股首頁", "history/home/2026-12-04-1.png", "set"],
+      ["2026-12-04", "build", "自選股首頁", "history/home/2026-12-04-2.png", "set"],
+      ["2026-12-09", "build", "自選股首頁", "history/home/2026-12-09-1.png", "set"],
+    ],
+  );
+  assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [3, 2, "2026-12-04", 2]);
+  assert.deepEqual(result.log.map((day) => [day.date, day.entries.length]), [["2025-10-02", 1], ["2026-11-21", 1], ["2026-12-04", 1], ["2026-12-09", 0]]);
+  const said = run(["draft", root, "--screen", "自選股首頁"]).out;
+  assert.match(said, /\(5 steps: 3 with a picture, 2 from the log alone\)/);
+  assert.match(said, /^1\. 2025-10-02  build  自選股首頁  no picture; from the entry "（build）做好自選股首頁：今日損益放最上面。": /m);
+  assert.deepEqual(result.entries.map((entry) => entry && entry.source), ["log/2025.md", "DECISION_LOG.md", null, null, null]);
+  assert.match(said, /^pictures start on 2026-12-04: the 2 steps before it are told from the log, and the reply offers to rebuild those screens from git/m);
+  assert.match(said, /and the headline of each step without a picture,/);
+  // A step without its headline cannot be built, and the page says so once it has one.
+  assert.throws(() => build(root, stories(root, "2026-12-10-home.json")), /step 1: headline is missing\nstep 2: headline is missing/);
+});
+
+test("a feature's story takes a log-only step only from an entry that names the feature, and a state's only from one that names the state", () => {
+  const root = withHistory(project(OLDER.replace("| 2026-12-08 | build |", "| 2026-12-05 | feature-change | 到價提醒列為 planned，入口放在自選股首頁右上。 | PM 決定。 | PM |\n| 2026-12-08 | build |")));
+  const story = (options, name) => (drafted(root, options), readStory(root, name));
+  assert.deepEqual(
+    story({ feature: "到價提醒" }, "2026-12-10-alerts.json").steps.map((step) => [step.date, step.screen, step.image === "" ? "log" : "picture"]),
+    [
+      ["2026-12-05", "自選股首頁", "log"],
+      ["2026-12-08", "到價提醒面板", "picture"],
+      ["2026-12-09", "自選股首頁", "picture"],
+    ],
+  );
+  assert.deepEqual(story({ screen: "到價提醒面板", state: "沒有提醒", name: "empty" }, "2026-12-10-empty.json").steps.map((step) => step.date), ["2026-12-08"]);
+});
+
+test("--log tells a subject without any snapshot from the log alone", () => {
+  const root = project(OLDER);
+  const result = draft(root, { screen: "自選股首頁", log: true, date: "2026-12-10" });
+  assert.deepEqual([result.outcome, result.pictured, result.fromLog, result.since, result.older], ["drafted", 0, 2, null, 0]);
+  const story = JSON.parse(fs.readFileSync(path.join(root, result.file), "utf8"));
+  assert.deepEqual(story.steps.map((step) => [step.date, step.image, step.before]), [["2026-11-21", "", null], ["2026-12-04", "", null]]);
+  assert.match(result.file, /stories\/2026-12-10-story\.json$/);
+  const said = run(["draft", root, "--screen", "自選股首頁", "--log", "--name", "home"]).out;
+  assert.match(said, /\(2 steps, all from the log alone\)/);
+  assert.match(said, /^no picture of this subject is kept: every slide will say so$/m);
+  story.steps.forEach((step) => (step.headline = "寫好的標題"));
+  fs.writeFileSync(path.join(root, result.file), JSON.stringify(story));
+  const built = build(root, path.join(root, result.file));
+  assert.equal(built.notes.filter((note) => note.startsWith("no-picture")).length, 2);
 });
 
 test("draft refuses what it cannot use", () => {
