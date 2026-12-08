@@ -16,6 +16,6 @@
 
 ## 4. 驗證與交付
 
-- [ ] 4.1 檔案層級檢查：所有測試檔通過；`SKILL.md` 行數、字元數、description 字元數與必要的詞；`reading-list.mjs --check` 與 `--sizes`；`spectra validate add-uiux-director-iteration-story`；其他 skill（`anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`executive-presentation`）`git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。結果寫進 `openspec/changes/add-uiux-director-iteration-story/verification-notes.md` [after: 3.1]
+- [x] 4.1 檔案層級檢查：所有測試檔通過；`SKILL.md` 行數、字元數、description 字元數與必要的詞；`reading-list.mjs --check` 與 `--sizes`；`spectra validate add-uiux-director-iteration-story`；其他 skill（`anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`executive-presentation`）`git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。結果寫進 `openspec/changes/add-uiux-director-iteration-story/verification-notes.md` [after: 3.1]
 - [ ] 4.2 實機檢查與演練，依設計的驗收條件：用真的 Chrome 對一份示範故事跑 `frames` 並看過標題頁、一個步驟頁、結尾頁；用機器上現成的 ffmpeg 跑一次 `video` 並確認是 H.264、1920×1080 的 MP4；全新 agent 在留有截圖的專案副本要求把首頁的演變做成簡報，再要求影片（agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo）。主 session 核對 `stories/` 的檔案、每一步的原因對得上哪一筆紀錄、UI 原始碼與決策紀錄沒有變動、沒有 ffmpeg 時的回覆，把結果、發現與沒驗證到的項目（含淡入淡出沒有用真的 ffmpeg 驗證）寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 4.1]
 - [ ] 4.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 4.2]
