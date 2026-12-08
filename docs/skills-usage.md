@@ -163,9 +163,12 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 node <cm-skills path>/uiux-director/scripts/color-check.mjs palette --primary "#1F3A68"
 node <cm-skills path>/uiux-director/scripts/reference-measure.mjs product-design/references/bank-home.png
 node <cm-skills path>/uiux-director/scripts/project-memory.mjs status <專案資料夾>
+node <cm-skills path>/uiux-director/scripts/reading-list.mjs --sizes
 ```
 
-第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）。
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）；第四個列出每一種請求要讀多少規則說明與它的上限。
+
+這個 skill 的規則說明有二十多份，AI 不會每次全讀：決定要做哪一種事之後，執行 `reading-list.mjs <模式>` 只印出那一種需要的段落，遇到特殊情況才多讀一段。同一個做畫面的請求，實測要讀的說明從約 19.8 萬字元降到約 14.6 萬（少 26%）。清單在 `uiux-director/references/reading-list.md`；新增規則段落時要把它放進清單，測試會檢查。
 
 範例：
 
