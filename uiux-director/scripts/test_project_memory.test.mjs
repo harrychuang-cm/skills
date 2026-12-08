@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import test from "node:test";
+import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   BLOCK_END,
@@ -35,8 +35,19 @@ const TEAM = [["Tester", "PM", "product, design", "2026-12-01", ""]];
 
 // ---------- Fixtures ----------
 
+// Every folder a test makes, removed when the file is done.
+const TEMPORARY = [];
+function temporary(prefix) {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  TEMPORARY.push(folder);
+  return folder;
+}
+after(() => {
+  for (const folder of TEMPORARY) fs.rmSync(folder, { recursive: true, force: true });
+});
+
 function project(files = {}) {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), "project-memory-"));
+  const root = temporary("project-memory-");
   for (const [name, text] of Object.entries(files)) {
     const file = path.join(root, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -474,6 +485,23 @@ test("rotate: bullets move with their continuation lines", () => {
   assert.ok(after.includes("## Decisions（決策）\n\nEarlier entries: log/2026.md (12)\n\n- "));
 });
 
+test("rotate: a bullet's paragraph after a blank line moves with it", () => {
+  const bullets = [];
+  dates(2026, 31).forEach((date, index) => {
+    bullets.push(`- ${date}：第 ${index + 1} 個決定。`);
+    if (index === 0) bullets.push("", "  理由：隔了一個空行的續行。");
+  });
+  const log = ["# Decision Log", "", "Document Language: zh-Hant (繁體中文)", "", "## Decisions（決策）", "", ...bullets, "", "## Open Questions", ""].join("\n");
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  assert.equal(readLog(log).entries, 31);
+  assert.equal(run(["rotate", root]).code, 0);
+  const archive = fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8");
+  assert.ok(archive.includes(`${bullets[0]}\n\n  理由：隔了一個空行的續行。\n${bullets[3]}`));
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  assert.ok(!after.includes("理由："), "the paragraph did not stay behind without its bullet");
+  assert.equal(readLog(after).entries, 20);
+});
+
 test("rotate: a log written newest first gives up its last entries", () => {
   const newestFirst = dates(2026, 31).reverse();
   const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: newestFirst }) });
@@ -498,6 +526,32 @@ test("rotate: answered questions keep the newest ten", () => {
   assert.ok(archive.includes("## Resolved Questions（已確認）"));
 });
 
+test("rotate: an old question answered last is among the newest ten", () => {
+  // Rows are appended as questions are answered. The last one was opened before all the others.
+  const answered = dates(2026, 22, 29);
+  const rows = answered.map((date, index) => `| ${index === 21 ? "2026-01-05" : date} | ${date} | 已回答的問題 ${index + 1} | 可以 | PM in the conversation |`);
+  const log = tableLog({ entries: dates(2026, 3) }).replace("| Opened | Resolved | Question | Answer | Confirmed by |\n| --- | --- | --- | --- | --- |\n", (head) => `${head}${rows.join("\n")}\n`);
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  assert.equal(readLog(log).resolved, 22);
+  assert.match(run(["rotate", root]).out, /moved 0 entries and 12 answered questions/);
+  const after = fs.readFileSync(path.join(root, "product-design/DECISION_LOG.md"), "utf8");
+  assert.ok(after.includes(rows[21]), "the question answered last stays");
+  assert.ok(after.includes(rows[12]) && !after.includes(rows[11]), "the ten answered last stay, the twelve answered first moved");
+  assert.ok(!after.includes(rows[0]));
+});
+
+test("rotate: answered questions move even when the log has no Entries heading, and the message says so", () => {
+  const log = tableLog({ resolved: dates(2026, 25) }).replace("## Entries（紀錄）", "## 紀錄");
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  for (const flag of [["--dry-run"], []]) {
+    const { code, out } = run(["rotate", root, ...flag]);
+    assert.equal(code, 0);
+    assert.match(out, /mov(e|ed) 0 entries and 15 answered questions/);
+    assert.doesNotMatch(out, /nothing was moved/);
+  }
+  assert.equal(readLog(fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8")).resolved, 15);
+});
+
 test("rotate: entries without a date go to log/undated.md", () => {
   const rows = dates(2026, 31);
   const log = tableLog({ entries: rows }).replace(entryRow(rows[1], 2), "| | build | 沒有日期的一筆 | 原因 | PM |");
@@ -505,6 +559,16 @@ test("rotate: entries without a date go to log/undated.md", () => {
   assert.equal(run(["rotate", root]).code, 0);
   assert.equal(readLog(fs.readFileSync(path.join(root, "product-design/log/undated.md"), "utf8")).entries, 1);
   assert.equal(readLog(fs.readFileSync(path.join(root, "product-design/log/2026.md"), "utf8")).entries, 10);
+});
+
+test("rotate: a log with no Entries or Decisions heading is left alone, and the message says why", () => {
+  const root = project({ "product-design/DECISION_LOG.md": "# Decision Log\n\nDocument Language: en\n\nSome notes, and no heading the script knows.\n" });
+  const before = snapshot(root);
+  const { code, out } = run(["rotate", root]);
+  assert.equal(code, 0);
+  assert.match(out, /no Entries or Decisions heading/);
+  assert.doesNotMatch(out, /within its limits/);
+  assert.deepEqual(snapshot(root), before);
 });
 
 test("rotate: nothing to do at 30 entries and 20 answered questions", () => {
@@ -658,7 +722,7 @@ test("as a process: status prints JSON and sets the exit code", () => {
 
 test("as a process: run through a symbolic link (macOS /tmp), it still prints", () => {
   const root = project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 2) }) });
-  const linked = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pm-link-")), "scripts");
+  const linked = path.join(temporary("pm-link-"), "scripts");
   fs.symlinkSync(path.dirname(SCRIPT), linked);
   const out = spawnSync(process.execPath, [path.join(linked, path.basename(SCRIPT)), "status", root, "--json"], { encoding: "utf8" });
   assert.equal(out.status, 0);

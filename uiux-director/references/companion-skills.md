@@ -6,7 +6,7 @@ This reference says how to notice that and put it right without the PM doing any
 
 ## When To Check
 
-Once per session, the first time a mode runs. Do not check for the first-touch question, for 「在這個專案啟用 uiux-director」, or for a request with nothing users see ([proactive-use.md](proactive-use.md)). After the check, do not repeat it or its sentence in that session; the statement that baseline rules were used (SKILL.md › Companion Skills) is still made in each output that used them. The check runs in every mode, `review` and `designer-check` included: what those two must not change is the project's UI source, and the installer writes only to the user's skills folder.
+Once per session, the first time a mode runs or a request is routed to another skill (skill-routing.md › Using A Routed Skill). Do not check for the first-touch question, for 「在這個專案啟用 uiux-director」, or for a request with nothing users see ([proactive-use.md](proactive-use.md)). After the check, do not repeat it or its sentence in that session; the statement that baseline rules were used (SKILL.md › Companion Skills) is still made in each output that used them. The check runs in every mode, `review` and `designer-check` included: what those two must not change is the project's UI source, and the installer writes only to the user's skills folder.
 
 ## Is A Companion Present
 

@@ -32,7 +32,7 @@ A role is whatever the person calls themselves. Unless they say otherwise, it gi
 | Role the person gives | `Designer:` line | Decides |
 | --- | --- | --- |
 | PM, product owner, founder who sets the product | `none` | `product, design` |
-| PM, product owner | a designer | `product` |
+| PM, product owner, founder who sets the product | a designer | `product` |
 | Designer | any | `design` |
 | Engineer, developer | any | `engineering` |
 | Does everything (「都自己來」, a solo builder) | any | `product, design, engineering` |
@@ -80,7 +80,7 @@ Resolve the person from the first of these that applies:
 
 The parts and limits of a reply do not change with the reader ([build-rules.md](build-rules.md) › The Reply). What changes is what the sentences hold.
 
-| To a person who decides | Say it like this | The reply may name |
+| To a person who decides | Say it like this | The reply names |
 | --- | --- | --- |
 | `product` | Plain language. Lead with the conclusion and what it means for users. Explain any design term in the same sentence | Screens, what users will see or do, what they have to decide; a principle or a convention only the way [build-rules.md](build-rules.md) › The Reply names one, in parentheses beside the choice it decided |
 | `design` | Design terms are fine. Give the reason and the alternative that was not taken | Entries by document and heading, check IDs (V2, MO5), token names, convention IDs |

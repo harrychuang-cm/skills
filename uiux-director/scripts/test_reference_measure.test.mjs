@@ -318,3 +318,16 @@ test("CLI: prints JSON for a PNG file and exits 2 with a reason otherwise", () =
     fs.rmSync(folder, { recursive: true, force: true });
   }
 });
+
+test("CLI: run through a symbolic link (macOS /tmp), it still answers", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "measure-link-"));
+  try {
+    const linked = path.join(folder, "scripts");
+    fs.symlinkSync(path.dirname(SCRIPT), linked);
+    const none = spawnSync("node", [path.join(linked, path.basename(SCRIPT))], { encoding: "utf8" });
+    assert.equal(none.status, 2, "a script that did not recognize itself as the entry point exits 0 and prints nothing");
+    assert.match(none.stderr, /Usage/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});

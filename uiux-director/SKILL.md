@@ -64,6 +64,7 @@ When no mode is named, resolve it from the request and the target project:
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 | Brief or hand the product over to a new PM, engineer, or other teammate | present | absent or present | `handoff` |
 | Ask why or how something is designed, with no change requested | absent or present | absent or present | None: answer from the documents (roles.md › Answering Design Questions) |
+| State a fact or a constraint, with no change requested | absent or present | absent or present | None: record it (roles.md › Confirming By Area) |
 
 A brief without a confirmed direction counts as absent for `build`: finish the direction step of `discover` first, starting from what the brief already answers. When a request matches no row, ask one question that names the two closest modes. Two things come before this table ([references/proactive-use.md](references/proactive-use.md)): 「在這個專案啟用 uiux-director」 is a setup action that resolves no mode; and when the skill was not named, there is no brief, and the request makes or changes a screen or a feature, the first-touch question is asked first, and after a recorded `deferred` (or `started`: after a first-touch review's hand-back, or in a later session) the request is done without starting `discover`.
 
@@ -171,7 +172,7 @@ Adding, removing, parking, or moving a feature. Follow [references/feature-chang
 
 ## Designer Check
 
-For bringing the team's designer in. `designer-check` changes no UI source files; it writes only to `product-design/`. Follow [references/designer-check.md](references/designer-check.md), which also says who decides what: prepare `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md` from [assets/DESIGNER_CHECK.template.md](assets/DESIGNER_CHECK.template.md) with **at most seven questions**, each a choice among stated options with the AI's suggestion and its reason; ask at most one thing first, the `Designer:` line when it is missing. Say where the page is and what must be sent to a designer outside this repository. Record each answer as `confirmed (designer)` in the entry that owns it, marking only what the designer's words cover, with one `DECISION_LOG.md` entry per answer; an answer that would change the audience, the purpose, or the feature set is a suggestion for the PM. Then list the decisions that need UI changes, with the mode that applies.
+`designer-check` changes no UI source files; it writes only to `product-design/`. Follow [references/designer-check.md](references/designer-check.md): prepare `product-design/designer-checks/<YYYY-MM-DD>-designer-check.md` from [assets/DESIGNER_CHECK.template.md](assets/DESIGNER_CHECK.template.md) with **at most seven questions**, each a choice among stated options with the AI's suggestion and its reason; ask at most one thing first, the `Designer:` line when it is missing. Say where the page is and what must be sent to a designer outside this repository. Record each answer as `confirmed (designer)` in the entry that owns it, marking only what the designer's words cover, with one `DECISION_LOG.md` entry per answer; an answer that would change the audience, the purpose, or the feature set is a suggestion for the PM. Then list the decisions that need UI changes, with the mode that applies.
 
 ## Handoff
 
@@ -187,7 +188,7 @@ For a person who joins the product or takes over a role; handing over to the des
 
 Installing this skill brings these three along (`scripts/skill-dependencies.json` in cm-skills). Once per session, the first time a mode runs, check that they are present, and add the missing ones or give the install command, asking the PM nothing ([references/companion-skills.md](references/companion-skills.md)). `figma-m3-variables` turns the Token Plan into Figma Variables; it is maintained elsewhere, is never installed by this skill, and is used only when the host has it. Without it, give the designer the Token Plan table.
 
-The other skills in cm-skills (a written design system, Storybook, production code, real data, design comparison, presentations) are in [references/skill-routing.md](references/skill-routing.md), with when each is the right tool, what to hand it, and where this skill takes the work back. A request for what one does resolves no mode: that skill takes it, named in one sentence, installed first with `--missing-only` when missing; a skill that would only help next is offered in one sentence and installed after a yes. Never `--force`, and no skill that file does not name.
+The other skills in cm-skills (a written design system, Storybook, production code, real data, design comparison, presentations) are in [references/skill-routing.md](references/skill-routing.md). A request for what one does resolves no mode: that skill takes it, named in one sentence, installed first with `--missing-only` when missing; a skill that would only help next is offered in one sentence and installed after a yes. Never `--force`, and no skill that file does not name.
 
 ## Stops
 

@@ -21,6 +21,9 @@ const MARKDOWN = ["SKILL.md", "README.md", ...list("references", /\.md$/), ...li
 
 // Limits the host and the maintainers set on SKILL.md.
 const MAX_LINES = 230;
+// The maintainers' own guard: the file is read in full on every request, so it does not grow past the
+// size it had before project memory, roles, and routing were added. Move text to a reference instead.
+const MAX_CHARACTERS = 42908;
 const MAX_DESCRIPTION = 1024;
 const REQUIRED_IN_DESCRIPTION = ["without being named", "product managers, designers, and engineers", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI", "交接"];
 
@@ -73,6 +76,8 @@ test("SKILL.md stays within its limits", () => {
   const text = read("SKILL.md");
   const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   assert.ok(lines <= MAX_LINES, `SKILL.md has ${lines} lines; the limit is ${MAX_LINES}`);
+  const characters = Array.from(text).length;
+  assert.ok(characters <= MAX_CHARACTERS, `SKILL.md has ${characters} characters; the limit is ${MAX_CHARACTERS}`);
   const description = text.match(/^description: "(.*)"$/m);
   assert.ok(description, "the frontmatter holds a one-line description in double quotes");
   const length = Array.from(description[1]).length;
@@ -135,6 +140,14 @@ test("the Resource Map lists every reference file and every script", () => {
   for (const template of Object.keys(PRODUCT_DOCUMENTS)) assert.ok(map.includes(`\`${template}\``), `the Resource Map names the template for ${template}`);
 });
 
+// The routing table's sections, and the skill names that start the rows of one.
+function routingTable() {
+  const text = read("references/skill-routing.md");
+  const section = (name, next) => text.slice(text.indexOf(`\n## ${name}\n`), text.indexOf(`\n## ${next}\n`));
+  const named = (part) => [...part.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((match) => match[1]);
+  return { text, section, named };
+}
+
 // The routing table has to name every skill of the repository, so a new skill cannot be left out
 // without someone deciding where it belongs. An installed copy has no repository around it.
 test("the routing table names every skill in the repository", (t) => {
@@ -151,9 +164,7 @@ test("the routing table names every skill in the repository", (t) => {
     .sort();
   assert.ok(folders.length >= 20, `only ${folders.length} skills were found; the scan is probably broken`);
 
-  const text = read("references/skill-routing.md");
-  const section = (name, next) => text.slice(text.indexOf(`\n## ${name}\n`), text.indexOf(`\n## ${next}\n`));
-  const named = (part) => [...part.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((match) => match[1]);
+  const { text, section, named } = routingTable();
   for (const heading of ["Companions", "On Demand", "Not In cm-skills", "Not Routed", "Using A Routed Skill", "Installing On Demand"]) {
     assert.ok(text.includes(`\n## ${heading}\n`), `skill-routing.md has the ${heading} section`);
   }
@@ -168,6 +179,27 @@ test("the routing table names every skill in the repository", (t) => {
   }
   const dependencies = JSON.parse(fs.readFileSync(path.join(repository, "scripts", "skill-dependencies.json"), "utf8")).skills["uiux-director"];
   assert.deepEqual(named(section("Companions", "On Demand")).sort(), dependencies.map((entry) => entry.name).sort(), "Companions are the skills registered for uiux-director");
+});
+
+// The requests the specification gives as examples each name a skill that takes them. This runs in an
+// installed copy too: a row that was renamed or moved to another section would leave an example pointing nowhere.
+test("the skills the routing examples name are routed, and figma-m3-variables is not kept in cm-skills", () => {
+  const { section, named } = routingTable();
+  const routed = [...named(section("Companions", "On Demand")), ...named(section("On Demand", "Not In cm-skills"))];
+  const examples = [
+    "design-system-extractor",
+    "design-system-to-storybook",
+    "storybook-product-prototype",
+    "frontend-product-implementation",
+    "native-product-implementation",
+    "production-data-integration",
+    "ui-compare-to-reference",
+    "executive-presentation",
+    "storybook-code-layer",
+  ];
+  for (const name of examples) assert.ok(routed.includes(name), `${name} is under Companions or On Demand`);
+  assert.ok(named(section("Not In cm-skills", "Not Routed")).includes("figma-m3-variables"), "figma-m3-variables is under Not In cm-skills");
+  assert.ok(!routed.includes("figma-m3-variables"), "figma-m3-variables is never installed by this skill");
 });
 
 test("the modes are the same in the mode table and the log template", () => {

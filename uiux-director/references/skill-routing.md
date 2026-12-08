@@ -93,11 +93,12 @@ What to do depends on two things: whether the skill is present (companion-skills
 | Present | Asks for what it does | Follow that skill's `SKILL.md`, and give it the documents its Hand It cell names | One sentence: which skill takes this part and what it was given: 「這一段交給 `design-system-extractor`，我把 brief 和設計方向給它當依據。」 |
 | Absent | Asks for exactly what it does (「幫我整理出設計系統」「把這個做成 Storybook 原型」「開始正式實作」) | Install it (Installing On Demand), then read its `SKILL.md` from the skills folder and follow it | One sentence: what was installed and from where |
 | Present or absent | Does not ask for it; it would be a good next step | Nothing | At most one sentence of offer, inside the limit of one offer per reply ([proactive-use.md](proactive-use.md) › Offers). Install only after a yes |
-| Absent and cannot be installed | Asks for what it does | Do the part the director can do, and say what is missing | One sentence naming the skill, with the command (companion-skills.md › When It Cannot Be Added) |
+| Absent and cannot be installed | Asks for what it does | Do the part the director can do, and say what is missing | One sentence naming that one skill, and no other absent one, with its command: the one in companion-skills.md › When It Cannot Be Added, with `--skill <name>` in place of `--skill uiux-director` |
 
 - **The Use It When cell decides,** not a sense that the skill would help. When it is unclear whether the request asks for it, treat it as a next step and offer.
 - **Routed work is no mode.** The reply's first sentence names the skill instead of a mode. The session's status check and companion check still run first, as for the first mode, so that the documents handed over are current.
 - **Hand over the document language** with the documents. When the routed skill asks which language to write in, recommend the one on the `Document Language:` line.
+- **A skill that changes screens or tokens is handed the direction too** (`figma-sync-back`, `storybook-code-layer`, `ui-compare-to-reference`): give it `DESIGN_DIRECTION.md` as the recorded direction, whatever its Hand It cell lists.
 - **The routed skill's own prerequisites come first.** When it says something must exist before it starts (a finished design-system package), do what it says, in its order, and say so in one sentence.
 - **The director stays responsible for the design.** A routed skill works from the documents it was handed. When its rules disagree with a confirmed entry, the entry holds (SKILL.md › Authority), and the disagreement is said, not settled silently.
 - **Coming back.** When the routed skill is done, do what the last column says before ending the reply: read what it produced, update the document that the result changes, and append one log entry. When it stops partway (a long pass left for later), pick up nothing yet: say where its progress is kept and what comes next; the last column runs when it finishes.
@@ -114,7 +115,7 @@ node <repository>/scripts/install_agent_skills.mjs --agent <agent> --scope user 
 What differs from the companions:
 
 - **When.** Companions are checked once per session, all three together. A routed skill is looked for only when a request needs it, one skill at a time.
-- **What comes with it.** The installer adds what the skill itself registers as needed (for example `ds-governance` with `frontend-product-implementation`). Name those in the same sentence.
+- **What comes with it.** The installer adds what the skill itself registers as needed (for example `ds-governance` with `frontend-product-implementation`). Name those in the same sentence. A skill under Not Routed can arrive this way (`agent-automation-orchestrate` with `storybook-code-layer`): that is the installer following the register, not a decision to route to it.
 - **Only names from this file.** Install a skill listed under Companions, On Demand, or Not Routed, and nothing else. Never add `--force`, never replace or remove an installed skill, and never run an installer for a skill under Not In cm-skills.
 - **Only at the user scope, and only with a checkout.** A copy inside a project, an unknown location, or no cm-skills checkout means When It Cannot Be Added: give the command and go on.
 - **One sentence, every time something was installed:**

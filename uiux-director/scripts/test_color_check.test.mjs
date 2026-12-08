@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -225,4 +227,16 @@ test("CLI: contrast, cvd, palette, and check run and print JSON", () => {
     }
   })();
   assert.equal(usage, 2);
+});
+
+test("CLI: run through a symbolic link (macOS /tmp), it still prints", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), "color-link-"));
+  try {
+    const linked = path.join(folder, "scripts");
+    fs.symlinkSync(path.dirname(SCRIPT), linked);
+    const out = execFileSync("node", [path.join(linked, path.basename(SCRIPT)), "contrast", "#000000", "#ffffff"], { encoding: "utf8" });
+    assert.match(out, /21:1/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
 });

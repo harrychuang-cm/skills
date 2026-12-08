@@ -29,8 +29,9 @@ Everything else in `product-design/` is read only when the work needs it:
 | File | Read it when |
 | --- | --- |
 | `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision |
-| `reviews/`, the latest report | `review`, `fix`, `designer-check` |
-| `designer-checks/`, the latest page | `designer-check` |
+| `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
+| `designer-checks/`, the latest page | `designer-check`, `handoff` |
+| `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |

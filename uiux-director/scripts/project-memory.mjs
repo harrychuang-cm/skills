@@ -152,7 +152,13 @@ export function sectionItems(lines, section) {
       shape = "table";
     } else if (isBullet(line)) {
       const item = { kind: "bullet", lines: [i], header: null };
-      while (i + 1 < section.end && isContinuation(lines[i + 1])) item.lines.push(++i);
+      for (;;) {
+        // Indented lines belong to the bullet, and so does an indented paragraph after blank lines.
+        let next = i + 1;
+        while (next < section.end && lines[next].trim() === "") next++;
+        if (next >= section.end || !isContinuation(lines[next])) break;
+        while (i < next) item.lines.push(++i);
+      }
       items.push(item);
       if (shape === "empty") shape = "bullets";
     }
@@ -510,17 +516,27 @@ const ARCHIVE_INTRO = (year) =>
   "Entries and answered questions moved here from `../DECISION_LOG.md` by `project-memory.mjs rotate`. " +
   "Their text is unchanged. Read this file only to find why or when something was decided.\n";
 
+// The day an answered question was answered: its Resolved cell. The first date in such a row is
+// the day it was opened, and a question opened long ago can be the one answered last.
+function resolvedDate(item) {
+  if (item.kind !== "row" || !item.header) return item.date;
+  const column = cells(item.header.text).findIndex((name) => /^resolved$/i.test(name.replace(/\s*[（(].*$/, "")));
+  const date = column >= 0 ? (cells(item.text[0])[column] ?? "").match(/\b\d{4}-\d{2}-\d{2}\b/) : null;
+  return date ? date[0] : item.date;
+}
+const DATE_OF = { entries: (item) => item.date, resolved: resolvedDate };
+
 // The oldest items are first when the log is appended to, last when someone writes newest first.
-function oldestFirst(items) {
-  const dated = items.filter((item) => item.date);
+function oldestFirst(items, dateOf) {
+  const dated = items.map(dateOf).filter(Boolean);
   if (dated.length < 2) return true;
-  return dated[0].date <= dated[dated.length - 1].date;
+  return dated[0] <= dated[dated.length - 1];
 }
 
-function pickOldest(items, limit, keep) {
+function pickOldest(items, limit, keep, dateOf) {
   if (items.length <= limit) return [];
   const count = items.length - keep;
-  return oldestFirst(items) ? items.slice(0, count) : items.slice(items.length - count);
+  return oldestFirst(items, dateOf) ? items.slice(0, count) : items.slice(items.length - count);
 }
 
 // Appends items to the section of an archive text that matches `key`, creating the section
@@ -586,7 +602,7 @@ export function planRotation(logText, archiveTexts = {}) {
     const section = findSection(parsed, key);
     if (!section) continue;
     const { items } = sectionItems(parsed.lines, section);
-    for (const item of pickOldest(items, limit, keep)) moves.push({ key, heading: parsed.lines[section.heading], item });
+    for (const item of pickOldest(items, limit, keep, DATE_OF[key])) moves.push({ key, heading: parsed.lines[section.heading], item });
   }
   if (moves.length === 0) return { moves: [], before, logText, archives: {} };
 
@@ -697,6 +713,8 @@ export function rotate(root, { dryRun = false, check = verifyRotation } = {}) {
     resolved: plan.moves.filter((move) => move.key === "resolved" && `log/${move.item.year}.md` === file).length,
   }));
   const result = { moved, files, kept: readLog(plan.logText), written: false, problems: [] };
+  // With nothing to move, a log without an Entries or Decisions heading is reported as that, not as "within its limits".
+  result.shape = result.kept.shape;
   if (plan.moves.length === 0) return result;
   result.problems = check(plan);
   if (result.problems.length > 0 || dryRun) return result;
@@ -706,7 +724,9 @@ export function rotate(root, { dryRun = false, check = verifyRotation } = {}) {
 }
 
 function formatRotate(result, dryRun) {
-  if (result.moved.entries + result.moved.resolved === 0) return "nothing to rotate: the log is within its limits";
+  if (result.moved.entries + result.moved.resolved === 0) {
+    return result.shape === "missing" ? "nothing was moved: DECISION_LOG.md has no Entries or Decisions heading" : "nothing to rotate: the log is within its limits";
+  }
   if (result.problems.length > 0) return ["rotation did not verify; nothing was written:", ...result.problems.map((problem) => `  - ${problem}`)].join("\n");
   const out = [`${dryRun ? "would move" : "moved"} ${result.moved.entries} entries and ${result.moved.resolved} answered questions`];
   for (const archive of result.files) out.push(`  ${archive.file}: ${archive.entries} entries, ${archive.resolved} answered questions`);
