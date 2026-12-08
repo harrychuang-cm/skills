@@ -154,6 +154,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`DESIGN_CONVENTIONS.md`（設計慣例：從你說過和糾正過的事累積的產品規則）、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`（最多 30 筆，更早的原文搬到 `log/年份.md`）
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
 - `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件
+- `history/` 底下每次改到畫面留下的截圖與索引（哪一天、哪個畫面、看得出來改了什麼）；第一次留時會說一句，可以回「不用留」
 
 搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。
 
@@ -164,9 +165,10 @@ node <cm-skills path>/uiux-director/scripts/color-check.mjs palette --primary "#
 node <cm-skills path>/uiux-director/scripts/reference-measure.mjs product-design/references/bank-home.png
 node <cm-skills path>/uiux-director/scripts/project-memory.mjs status <專案資料夾>
 node <cm-skills path>/uiux-director/scripts/reading-list.mjs --sizes
+node <cm-skills path>/uiux-director/scripts/screen-history.mjs list <專案資料夾> --feature "到價提醒"
 ```
 
-第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）；第四個列出每一種請求要讀多少規則說明與它的上限。
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊）；第四個列出每一種請求要讀多少規則說明與它的上限；第五個列出一個功能或畫面每一版的截圖時間軸（另有 `add` 存一張、`check` 核對索引與檔案）。
 
 這個 skill 的規則說明有二十多份，AI 不會每次全讀：決定要做哪一種事之後，執行 `reading-list.mjs <模式>` 只印出那一種需要的段落，遇到特殊情況才多讀一段。同一個做畫面的請求，實測要讀的說明從約 19.8 萬字元降到約 14.6 萬（少 26%）。清單在 `uiux-director/references/reading-list.md`；新增規則段落時要把它放進清單，測試會檢查。
 
