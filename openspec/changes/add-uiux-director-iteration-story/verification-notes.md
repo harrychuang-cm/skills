@@ -121,3 +121,7 @@
 | 影片要等每一頁都拍完才第一次執行 ffmpeg | 已修：先問 ffmpeg 有哪些濾鏡，跑不起來就在拍照之前回報 |
 
 **修正之後重跑的實機檢查。** 在示範故事上，用真的 Chrome 與機器上現成的那個 ffmpeg（只執行、沒有修改，不含 `xfade`）再跑一次修改過的 `build`（從另一個資料夾、用 `draft` 印出的相對路徑）、`frames`、`video`：6 頁、6 張 1920×1080 的 PNG、一支 H.264、1920×1080、36 秒、446,642 位元組的 MP4，回報 `cuts`。淡入淡出仍然沒有用真的 ffmpeg 跑過。
+
+## 安裝副本（任務 4.3）
+
+在 `7cc1047` 用 `--force` 重裝 Claude Code 與 Cursor 的 `uiux-director`，`diff -rq -x .DS_Store` 比對 repo 與兩份安裝副本都是 0 行。Codex 的副本沒有動。
