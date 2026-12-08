@@ -1,0 +1,543 @@
+// Tests for story.mjs: gathering the snapshots and log entries of a screen or a feature into a
+// story file, building the page, and photographing and filming it with a browser and ffmpeg that
+// the tests stand in for.
+// Run with: node --test uiux-director/scripts/test_story.test.mjs
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test, { after } from "node:test";
+import { fileURLToPath } from "node:url";
+import { add } from "./screen-history.mjs";
+import { FADE, LONG_STORY, SECONDS, build, contrast, draft, ffmpegArgs, findChrome, findFfmpeg, frames, main, readEntries, reportFilm, slideCount, validate, video, videoLength } from "./story.mjs";
+
+const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "story.mjs");
+
+// ---------- Temporary projects, images, and stand-in tools ----------
+
+const made = [];
+after(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+function temporary(prefix = "story-") {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  made.push(dir);
+  return dir;
+}
+
+const LOG = [
+  "# Decision Log（決策紀錄）",
+  "",
+  "Document Language: zh-Hant (繁體中文)",
+  "",
+  "## Entries（決策紀錄）",
+  "",
+  "| Date（日期） | Mode（模式） | Change（改了什麼） | Reason（為什麼） | Confirmed by（誰確認） |",
+  "| --- | --- | --- | --- | --- |",
+  "| 2026-12-04 | build | 自選股首頁右上角加上「說明」：`EXPERIENCE_MAP.md` › Screens And States。 | 退休族分不清紅色是漲還是跌。 | PM in the conversation |",
+  "| 2026-12-04 | build | 新增股票面板加上搜尋。 | PM 要求。 | PM in the conversation |",
+  "| 2026-12-08 | build | 到價提醒面板的標題改成「我的提醒」。 | PM 指定。 | PM in the conversation |",
+  "",
+].join("\n");
+
+function project(log = LOG) {
+  const root = temporary();
+  fs.mkdirSync(path.join(root, "product-design"));
+  if (log !== null) fs.writeFileSync(path.join(root, "product-design", "DECISION_LOG.md"), log);
+  return root;
+}
+
+function png(width, height, fill = 0, bytes = 64) {
+  const buffer = Buffer.alloc(Math.max(bytes, 33), fill);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(buffer, 0);
+  buffer.writeUInt32BE(13, 8);
+  buffer.write("IHDR", 12, "latin1");
+  buffer.writeUInt32BE(width, 16);
+  buffer.writeUInt32BE(height, 20);
+  return buffer;
+}
+
+function image(buffer) {
+  const file = path.join(temporary("story-image-"), "shot.png");
+  fs.writeFileSync(file, buffer);
+  return file;
+}
+
+// Three snapshots of the home screen and one of a sheet, as screen-history.mjs keeps them.
+function withHistory(root = project()) {
+  const keep = (options) => add(root, { commit: "0d8385b", ...options });
+  keep({ screen: "自選股首頁", feature: "自選股清單", mode: "baseline", folder: "home", date: "2026-12-04", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
+  keep({ screen: "自選股首頁", feature: "漲跌顏色說明", mode: "build", date: "2026-12-04", image: image(png(390, 844, 2)), change: "右上角多了「說明」。" });
+  keep({ screen: "到價提醒面板", state: "沒有提醒", feature: "到價提醒", mode: "build", folder: "alerts", date: "2026-12-08", image: image(png(390, 844, 3)), change: "空狀態只剩一句話。" });
+  keep({ screen: "自選股首頁", feature: "到價提醒", mode: "build", date: "2026-12-09", image: image(png(390, 844, 4)), change: "右上角多了「提醒」。" });
+  return root;
+}
+
+const stories = (root, ...parts) => path.join(root, "product-design", "stories", ...parts);
+const readStory = (root, name) => JSON.parse(fs.readFileSync(stories(root, name), "utf8"));
+
+function drafted(root, options = { screen: "自選股首頁" }) {
+  const result = draft(root, { date: "2026-12-10", ...options });
+  return { result, file: path.join(root, result.file) };
+}
+
+function run(argv) {
+  const out = [];
+  const code = main(argv, { write: (text) => out.push(text) });
+  return { code, out: out.join("\n") };
+}
+
+// A stand-in for the browser: writes a PNG where --screenshot says. And one for ffmpeg: answers
+// the filter question and writes the file its last argument names.
+function tools({ filters = " ... xfade            VV->V      Cross fade", fail = "" } = {}) {
+  const dir = temporary("story-tools-");
+  const script = (name, body) => {
+    const file = path.join(dir, name);
+    fs.writeFileSync(file, `#!/usr/bin/env node\n${body}\n`, { mode: 0o755 });
+    return file;
+  };
+  const calls = path.join(dir, "calls.jsonl");
+  const note = `require("fs").appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + "\\n");`;
+  return {
+    chrome: script("chrome", `${note}\nconst shot = process.argv.find((word) => word.startsWith("--screenshot="));\nif (${JSON.stringify(fail)} === "chrome") process.exit(1);\nrequire("fs").writeFileSync(shot.slice(13), "png");`),
+    ffmpeg: script("ffmpeg", `${note}\nif (process.argv.includes("-filters")) { console.log(${JSON.stringify(filters)}); process.exit(0); }\nif (${JSON.stringify(fail)} === "ffmpeg") { console.error("Unknown encoder"); process.exit(1); }\nrequire("fs").writeFileSync(process.argv[process.argv.length - 1], "mp4");`),
+    calls: () => (fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []),
+  };
+}
+const posix = process.platform !== "win32";
+
+// ---------- draft ----------
+
+test("a screen's snapshots become the steps of a story file, oldest first, each with the one before it", () => {
+  const root = withHistory();
+  const { result } = drafted(root);
+  assert.equal(result.outcome, "drafted");
+  assert.equal(result.file, "product-design/stories/2026-12-10-home.json");
+  const story = readStory(root, "2026-12-10-home.json");
+  assert.equal(story.title, "自選股首頁");
+  assert.equal(story.language, "zh-Hant");
+  assert.equal(story.seconds, SECONDS);
+  assert.deepEqual(
+    story.steps.map((step) => [step.date, step.mode, step.image, step.before, step.headline]),
+    [
+      ["2026-12-04", "baseline", "history/home/2026-12-04-1.png", null, "改動前的樣子。"],
+      ["2026-12-04", "build", "history/home/2026-12-04-2.png", "history/home/2026-12-04-1.png", "右上角多了「說明」。"],
+      ["2026-12-09", "build", "history/home/2026-12-09-1.png", "history/home/2026-12-04-2.png", "右上角多了「提醒」。"],
+    ],
+  );
+  assert.deepEqual([story.steps[1].why, story.steps[1].decidedBy, story.steps[1].status, story.steps[1].commit], ["", "", "", "0d8385b"]);
+  assert.deepEqual([story.now, story.open], [[], []]);
+});
+
+test("a feature's story takes its rows on every screen, and the picture before comes from the whole history", () => {
+  const root = withHistory();
+  const { result } = drafted(root, { feature: "到價提醒" });
+  assert.equal(result.file, "product-design/stories/2026-12-10-alerts.json");
+  const story = readStory(root, "2026-12-10-alerts.json");
+  assert.equal(story.title, "到價提醒");
+  assert.deepEqual(
+    story.steps.map((step) => [step.screen, step.state, step.before]),
+    [
+      ["到價提醒面板", "沒有提醒", null],
+      ["自選股首頁", "default", "history/home/2026-12-04-2.png"],
+    ],
+  );
+});
+
+test("a draft comes with the log entries of its dates, the ones that name the screen first", () => {
+  const root = withHistory();
+  fs.mkdirSync(path.join(root, "product-design", "log"));
+  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-09：（build）自選股首頁補上「提醒」，照慣例 LAY-1 往左加。\n");
+  const { result } = drafted(root);
+  assert.deepEqual(
+    result.log.map((day) => [day.date, day.named, day.entries.map((entry) => entry.source)]),
+    [
+      ["2026-12-04", true, ["DECISION_LOG.md"]],
+      ["2026-12-09", true, ["log/2026.md"]],
+    ],
+  );
+  assert.match(result.log[0].entries[0].text, /^build｜自選股首頁右上角加上「說明」.*｜退休族分不清紅色是漲還是跌。｜PM in the conversation$/);
+  assert.match(result.log[1].entries[0].text, /照慣例 LAY-1 往左加。$/);
+});
+
+test("a date whose entries do not name the screen gives every entry of that date, and says so", () => {
+  const root = withHistory();
+  const { result } = drafted(root, { screen: "到價提醒面板" });
+  assert.deepEqual(result.log.map((day) => [day.date, day.named, day.entries.length]), [["2026-12-08", true, 1]]);
+  const other = withHistory(project(LOG.replace("到價提醒面板的標題", "面板的標題")));
+  const second = drafted(other, { screen: "到價提醒面板" }).result;
+  assert.deepEqual(second.log.map((day) => [day.named, day.entries.length]), [[false, 1]]);
+  assert.match(run(["draft", withHistory(project(LOG.replace("到價提醒面板的標題", "面板的標題"))), "--screen", "到價提醒面板"]).out, /no entry names the screen or the feature/);
+});
+
+test("the state narrows a screen's story, the name sets the file, and a second draft of a day gets its own file", () => {
+  const root = withHistory();
+  assert.equal(draft(root, { screen: "到價提醒面板", state: "沒有提醒", name: "empty-alerts", date: "2026-12-10" }).file, "product-design/stories/2026-12-10-empty-alerts.json");
+  assert.equal(draft(root, { screen: "到價提醒面板", state: "新增表單" }).outcome, "no-match");
+  assert.equal(drafted(root).result.file, "product-design/stories/2026-12-10-home.json");
+  assert.equal(drafted(root).result.file, "product-design/stories/2026-12-10-home-2.json");
+});
+
+test("without a history, or without a matching snapshot, nothing is written", () => {
+  const root = project();
+  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history" });
+  assert.equal(fs.existsSync(stories(root)), false);
+  const kept = withHistory();
+  assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match" });
+  assert.equal(fs.existsSync(stories(kept)), false);
+  assert.match(run(["draft", root, "--screen", "自選股首頁"]).out, /^no screen history yet/);
+});
+
+test("draft refuses what it cannot use", () => {
+  const root = withHistory();
+  assert.throws(() => draft(root, {}), /--feature or --screen/);
+  assert.throws(() => draft(root, { feature: "a", screen: "b" }), /--feature or --screen/);
+  assert.throws(() => draft(root, { screen: "自選股首頁", name: "Home Page" }), /lowercase letters, digits, and hyphens/);
+  assert.throws(() => draft(temporary(), { screen: "自選股首頁" }), /does not exist/);
+  assert.equal(run(["draft", root]).code, 1);
+});
+
+test("the entries of a log are read from a table and from a list", () => {
+  const root = project("# Decision Log\n\n## Decisions（決策）\n\n- 2026-11-20：PM 選定方向 B。\n- 沒有日期的一行\n\n## Open Questions\n\n| Question | Owner |\n| --- | --- |\n| 2026-11-21 要不要改 | PM |\n");
+  assert.deepEqual(readEntries(path.join(root, "product-design")), [{ date: "2026-11-20", source: "DECISION_LOG.md", text: "2026-11-20：PM 選定方向 B。" }]);
+  assert.equal(readEntries(path.join(project(), "product-design")).length, 3);
+});
+
+// ---------- build ----------
+
+function filledStory(root) {
+  const { file } = drafted(root);
+  const story = JSON.parse(fs.readFileSync(file, "utf8"));
+  story.product = "自選股";
+  story.subtitle = "這一頁怎麼從一個入口長到三個。";
+  story.steps[1].why = "退休族分不清紅色是漲還是跌。";
+  story.steps[1].decidedBy = "PM（對話中）";
+  story.steps[1].status = "confirmed";
+  story.steps[2].status = "unconfirmed";
+  story.now = ["右上角三個入口"];
+  fs.writeFileSync(file, JSON.stringify(story, null, 2));
+  return { file, story };
+}
+
+function pageData(html) {
+  return JSON.parse(html.match(/<script type="application\/json" id="story-data">(.*?)<\/script>/s)[1]);
+}
+
+test("build writes one page next to the story file, with every picture inside it", () => {
+  const root = withHistory();
+  const { file } = filledStory(root);
+  const result = build(root, file);
+  assert.equal(result.outcome, "built");
+  assert.equal(result.file, "product-design/stories/2026-12-10-home.html");
+  assert.equal(result.slides, 5);
+  const html = fs.readFileSync(path.join(root, result.file), "utf8");
+  assert.equal(result.bytes, Buffer.byteLength(html));
+  assert.match(html, /<html lang="zh-Hant">/);
+  assert.match(html, /<title>自選股 · 自選股首頁<\/title>/);
+  assert.match(html, /<meta name="uiux-director-story" content="slides=5;seconds=6">/);
+  assert.doesNotMatch(html, /__[A-Z_]+__/);
+  assert.doesNotMatch(html, /(src|href)="https?:/);
+  const data = pageData(html);
+  assert.deepEqual(Object.keys(data.images), ["history/home/2026-12-04-1.png", "history/home/2026-12-04-2.png", "history/home/2026-12-09-1.png"]);
+  assert.ok(Object.values(data.images).every((source) => source.startsWith("data:image/png;base64,")));
+  assert.deepEqual(
+    data.steps.map((step) => [step.modeLabel, step.start, step.status, step.image, step.before, step.shape, step.headline]),
+    [
+      ["起點", true, "", "history/home/2026-12-04-1.png", null, "tall", "改動前的樣子"],
+      ["做畫面", false, "已確認", "history/home/2026-12-04-2.png", "history/home/2026-12-04-1.png", "tall", "右上角多了「說明」"],
+      ["做畫面", false, "待確認", "history/home/2026-12-09-1.png", "history/home/2026-12-04-2.png", "tall", "右上角多了「提醒」"],
+    ],
+  );
+  assert.deepEqual(data.facts, [
+    { value: "2026-12-04 – 12-09", label: "期間" },
+    { value: "3 張", label: "留下的畫面" },
+    { value: "2 次", label: "有紀錄的改動" },
+  ]);
+  assert.equal(data.labels.why, "為什麼改");
+});
+
+test("build says which steps have no reason or no picture, and the page says so too", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  story.steps.push({ date: "2026-12-10", mode: "build", screen: "自選股首頁", headline: "標題改成「我的自選股」", why: "PM 指定。" });
+  fs.writeFileSync(file, JSON.stringify(story));
+  const result = build(root, file);
+  assert.deepEqual(result.notes, [
+    "no-reason: step 3 (2026-12-09 自選股首頁) has no why; the slide says that the log gives none",
+    "no-picture: step 4 (2026-12-10 自選股首頁) has no image; the slide says so",
+  ]);
+  const data = pageData(fs.readFileSync(path.join(root, result.file), "utf8"));
+  assert.deepEqual([data.steps[2].why, data.steps[3].image, data.steps[3].state], ["", null, "default"]);
+  assert.equal(data.labels.noReason, "紀錄裡沒有寫原因。");
+  const { out } = run(["build", root, file]);
+  assert.match(out, /^built: product-design\/stories\/2026-12-10-home\.html \(6 slides, \d+ bytes\)\nno-reason: step 3/);
+});
+
+test("an English story gets English labels, a light theme, and its accent when it can be seen", () => {
+  const root = withHistory(project(LOG.replace("zh-Hant (繁體中文)", "en (English)")));
+  const { file, story } = filledStory(root);
+  Object.assign(story, { theme: "light", accent: "#1f5c4d", now: [], open: [] });
+  fs.writeFileSync(file, JSON.stringify(story));
+  const result = build(root, file);
+  assert.equal(result.slides, 4);
+  const html = fs.readFileSync(path.join(root, result.file), "utf8");
+  assert.match(html, /<html lang="en">/);
+  assert.match(html, /<body data-theme="light">/);
+  assert.match(html, /--md-sys-color-primary: #1f5c4d;/);
+  const data = pageData(html);
+  assert.deepEqual([data.labels.before, data.steps[0].modeLabel, data.steps[1].status, data.facts[1].value], ["Before", "Start", "Confirmed", "3"]);
+});
+
+test("a Simplified Chinese story gets Simplified labels, and a bare zh is read as Traditional", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  story.language = "zh-Hans";
+  fs.writeFileSync(file, JSON.stringify(story));
+  const simplified = pageData(fs.readFileSync(path.join(root, build(root, file).file), "utf8"));
+  assert.deepEqual([simplified.labels.why, simplified.steps[1].modeLabel, simplified.steps[1].status, simplified.facts[1].label], ["为什么改", "做画面", "已确认", "留下的画面"]);
+  story.language = "zh";
+  fs.writeFileSync(file, JSON.stringify(story));
+  assert.equal(pageData(fs.readFileSync(path.join(root, build(root, file).file), "utf8")).labels.why, "為什麼改");
+  story.language = "ja";
+  fs.writeFileSync(file, JSON.stringify(story));
+  assert.equal(pageData(fs.readFileSync(path.join(root, build(root, file).file), "utf8")).labels.why, "Why");
+});
+
+test("an accent too faint for the page is replaced by the neutral mark, and build says so", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  story.accent = "#24484f";
+  fs.writeFileSync(file, JSON.stringify(story));
+  const result = build(root, file);
+  assert.match(result.notes[0], /^accent: #24484f has a contrast of 1\.\d\d on the page's background, under 3; the neutral mark is used$/);
+  assert.match(fs.readFileSync(path.join(root, result.file), "utf8"), /--md-sys-color-primary: #c0c6cc;/);
+  assert.ok(contrast("#ffffff", "#000000") > 20.9 && contrast("#fff", "#000") > 20.9);
+  assert.equal(contrast("#777777", "#777777"), 1);
+});
+
+test("a story with more steps than a talk holds is built, and reported as long", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  while (story.steps.length <= LONG_STORY) story.steps.push({ ...story.steps[1] });
+  fs.writeFileSync(file, JSON.stringify(story));
+  assert.match(build(root, file).notes.at(-1), new RegExp(`^long: ${LONG_STORY + 1} steps`));
+});
+
+test("text in a story cannot break out of the page", () => {
+  const root = withHistory();
+  const { file, story } = filledStory(root);
+  story.title = "A <b>&</b> B";
+  story.steps[1].why = "</script><script>alert(1)</script>";
+  fs.writeFileSync(file, JSON.stringify(story));
+  const html = fs.readFileSync(path.join(root, build(root, file).file), "utf8");
+  assert.match(html, /<title>自選股 · A &lt;b&gt;&amp;&lt;\/b&gt; B<\/title>/);
+  assert.equal(html.match(/<\/script>/g).length, 2);
+  assert.equal(pageData(html).steps[1].why, "</script><script>alert(1)</script>");
+});
+
+test("build refuses a story file it cannot show, naming every problem, and writes nothing", () => {
+  const root = withHistory();
+  const dir = path.join(root, "product-design");
+  const { file, story } = filledStory(root);
+  fs.writeFileSync(path.join(dir, "notes.png"), "not a png");
+  const broken = {
+    ...story,
+    title: " ",
+    theme: "sepia",
+    accent: "teal",
+    seconds: 90,
+    now: ["ok", ""],
+    steps: [
+      { ...story.steps[0], date: "2026-13-40", headline: "" },
+      { ...story.steps[1], image: "history/home/none.png" },
+      { ...story.steps[1], image: "../../outside.png" },
+      { ...story.steps[1], image: "notes.png" },
+      { ...story.steps[1], image: null },
+    ],
+  };
+  assert.deepEqual(validate(broken, dir), [
+    "title is missing",
+    'theme "sepia" is neither "dark" nor "light"',
+    "accent teal is not a color written as #rgb or #rrggbb",
+    "seconds is not a number from 2 to 30",
+    "now is not a list of sentences",
+    "step 1: date is not written as YYYY-MM-DD",
+    "step 1: headline is missing",
+    "step 2: image history/home/none.png does not exist",
+    "step 3: image ../../outside.png is outside product-design/",
+    "step 4: image notes.png is not a PNG",
+    "step 5: before is given without image",
+  ]);
+  assert.deepEqual(validate({ title: "t", steps: [] }, dir), ["steps holds no step"]);
+  assert.deepEqual(validate([], dir), ["the story file does not hold one JSON object"]);
+  fs.writeFileSync(file, JSON.stringify(broken));
+  assert.throws(() => build(root, file), /title is missing\ntheme/);
+  assert.equal(fs.existsSync(file.replace(/\.json$/, ".html")), false);
+  fs.writeFileSync(file, "{ not json");
+  assert.throws(() => build(root, file), /cannot be read as JSON/);
+  assert.equal(run(["build", root]).code, 1);
+});
+
+test("the number of slides is the title, the steps, and a closing slide when there is something to close with", () => {
+  assert.equal(slideCount({ steps: [1, 2, 3] }), 4);
+  assert.equal(slideCount({ steps: [1, 2, 3], now: [], open: ["a"] }), 5);
+});
+
+// ---------- frames and video ----------
+
+function builtPage() {
+  const root = withHistory();
+  const { file } = filledStory(root);
+  return path.join(root, build(root, file).file);
+}
+
+test("the ffmpeg arguments hold each picture and blend it into the next", () => {
+  const args = ffmpegArgs(["a.png", "b.png", "c.png"], { seconds: 6, out: "film.mp4" });
+  assert.deepEqual(args.slice(0, 11), ["-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-t", "6", "-i", "a.png"]);
+  assert.equal(args[args.indexOf("-filter_complex") + 1], "[0:v][1:v]xfade=transition=fade:duration=0.6:offset=5.4[v1];[v1][2:v]xfade=transition=fade:duration=0.6:offset=10.8[v2];[v2]format=yuv420p[film]");
+  assert.deepEqual(args.slice(-9), ["-map", "[film]", "-r", "30", "-c:v", "libx264", "-movflags", "+faststart", "film.mp4"]);
+  assert.equal(videoLength(3, 6), 16.8);
+  assert.equal(FADE, 0.6);
+});
+
+test("without the blend filter the pictures are joined as they are, and one picture needs no joining", () => {
+  const cut = ffmpegArgs(["a.png", "b.png"], { seconds: 5, blend: false, out: "film.mp4" });
+  assert.equal(cut[cut.indexOf("-filter_complex") + 1], "[0:v][1:v]concat=n=2:v=1:a=0[joined];[joined]format=yuv420p[film]");
+  assert.equal(videoLength(2, 5, FADE, false), 10);
+  const one = ffmpegArgs(["a.png"], { out: "film.mp4" });
+  assert.equal(one[one.indexOf("-filter_complex") + 1], "[0:v]format=yuv420p[film]");
+});
+
+test("the browser and ffmpeg are looked for where they were named, then in the environment, then on the PATH", () => {
+  const dir = temporary();
+  const named = path.join(dir, "my-chrome");
+  fs.writeFileSync(named, "");
+  fs.writeFileSync(path.join(dir, "chromium"), "");
+  fs.writeFileSync(path.join(dir, "ffmpeg"), "");
+  const nowhere = { PATH: "" };
+  assert.equal(findChrome({ chrome: named, env: nowhere }), named);
+  assert.throws(() => findChrome({ chrome: path.join(dir, "missing"), env: nowhere }), /--chrome .* does not exist/);
+  assert.equal(findChrome({ env: { PATH: "", CHROME_PATH: named }, platform: "linux", home: dir }), named);
+  assert.equal(findChrome({ env: { PATH: dir }, platform: "linux", home: dir }), path.join(dir, "chromium"));
+  assert.equal(findChrome({ env: nowhere, platform: "linux", home: dir }), null);
+  assert.equal(findFfmpeg({ env: { PATH: dir } }), path.join(dir, "ffmpeg"));
+  assert.equal(findFfmpeg({ env: { PATH: "", FFMPEG_PATH: named } }), named);
+  assert.equal(findFfmpeg({ env: nowhere }), null);
+  assert.throws(() => findFfmpeg({ ffmpeg: path.join(dir, "missing"), env: nowhere }), /--ffmpeg .* does not exist/);
+});
+
+test("frames photographs every slide at 1920 by 1080 with its own browser profile", { skip: !posix }, () => {
+  const page = builtPage();
+  const stand = tools();
+  const result = frames(page, { chrome: stand.chrome, env: { PATH: process.env.PATH } });
+  assert.equal(result.outcome, "frames");
+  assert.equal(result.folder, page.replace(/\.html$/, "-slides"));
+  assert.deepEqual(result.files.map((file) => path.basename(file)), ["slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png"]);
+  assert.ok(result.files.every((file) => fs.existsSync(file)));
+  const calls = stand.calls();
+  assert.equal(calls.length, 5);
+  assert.ok(calls[0].includes("--window-size=1920,1080") && calls[0].includes("--headless=new"));
+  assert.match(calls[2].at(-1), /^file:\/\/.*2026-12-10-home\.html#still-3$/);
+  const profile = calls[0].find((word) => word.startsWith("--user-data-dir=")).slice(16);
+  assert.equal(fs.existsSync(profile), false);
+});
+
+test("video films the page into an MP4 next to it and leaves no pictures behind", { skip: !posix }, () => {
+  const page = builtPage();
+  const stand = tools();
+  const result = video(page, { chrome: stand.chrome, ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH } });
+  assert.deepEqual([result.outcome, result.file, result.slides, result.length, result.blend], ["video", page.replace(/\.html$/, ".mp4"), 5, videoLength(5, SECONDS), true]);
+  assert.equal(fs.readFileSync(result.file, "utf8"), "mp4");
+  assert.equal(fs.existsSync(page.replace(/\.html$/, "-slides")), false);
+  const encode = stand.calls().at(-1);
+  assert.equal(encode.filter((word) => word === "-i").length, 5);
+  assert.match(encode[encode.indexOf("-filter_complex") + 1], /xfade/);
+  assert.equal(fs.existsSync(path.dirname(encode[encode.indexOf("-i") + 1])), false);
+});
+
+test("an ffmpeg without the blend filter still makes the video, and the answer says the slides cut", { skip: !posix }, () => {
+  const page = builtPage();
+  const stand = tools({ filters: " ... concat           N->N" });
+  const out = path.join(temporary(), "talk", "home.mp4");
+  const { code, out: text } = run(["video", page, "--chrome", stand.chrome, "--ffmpeg", stand.ffmpeg, "--out", out, "--seconds", "4"]);
+  assert.equal(code, 0);
+  assert.match(text, /^video: .*home\.mp4 \(5 slides, 20 seconds, 3 bytes\)\ncuts: this ffmpeg has no xfade filter/);
+  assert.match(stand.calls().at(-1).join(" "), /concat=n=5:v=1:a=0/);
+});
+
+test("without ffmpeg or a browser nothing is made, the answer says what to do, and the exit code is 2", { skip: !posix }, () => {
+  const page = builtPage();
+  const stand = tools();
+  const bare = { PATH: "" };
+  assert.deepEqual(video(page, { chrome: stand.chrome, env: bare }), { outcome: "no-ffmpeg" });
+  assert.equal(stand.calls().length, 0);
+  const env = process.env;
+  const saved = { PATH: env.PATH, FFMPEG_PATH: env.FFMPEG_PATH };
+  try {
+    env.PATH = "";
+    delete env.FFMPEG_PATH;
+    const { code, out } = run(["video", page, "--chrome", stand.chrome]);
+    assert.equal(code, 2);
+    assert.match(out, /^no-ffmpeg: ffmpeg was not found, so no video was made\. The page is ready to present from.*ask before installing ffmpeg\.$/);
+  } finally {
+    env.PATH = saved.PATH;
+    if (saved.FFMPEG_PATH !== undefined) env.FFMPEG_PATH = saved.FFMPEG_PATH;
+  }
+  assert.equal(fs.existsSync(page.replace(/\.html$/, ".mp4")), false);
+  // No browser: nothing is photographed, and ffmpeg is never started.
+  const none = () => null;
+  assert.deepEqual(frames(page, { find: none }), { outcome: "no-chrome" });
+  assert.deepEqual(video(page, { ffmpeg: stand.ffmpeg, env: { PATH: process.env.PATH }, find: none }), { outcome: "no-chrome" });
+  assert.equal(stand.calls().length, 0);
+  const told = reportFilm({ outcome: "no-chrome" });
+  assert.equal(told.code, 2);
+  assert.match(told.text, /^no-chrome: no Chrome, Chromium, Edge, or Brave was found.*install nothing without asking\.$/);
+});
+
+test("a browser or an ffmpeg that fails is reported with what it said, and no half-made video stays", { skip: !posix }, () => {
+  const page = builtPage();
+  const badChrome = tools({ fail: "chrome" });
+  const failed = frames(page, { chrome: badChrome.chrome, env: { PATH: process.env.PATH } });
+  assert.deepEqual([failed.outcome, failed.slide], ["chrome-failed", 1]);
+  assert.deepEqual(reportFilm(failed), { code: 2, text: "chrome-failed: slide 1: no output was written" });
+  const badEncoder = tools({ fail: "ffmpeg" });
+  const result = video(page, { chrome: badEncoder.chrome, ffmpeg: badEncoder.ffmpeg, env: { PATH: process.env.PATH } });
+  assert.deepEqual([result.outcome, result.detail], ["ffmpeg-failed", "Unknown encoder"]);
+  assert.equal(fs.existsSync(page.replace(/\.html$/, ".mp4")), false);
+  assert.equal(run(["video", page, "--chrome", badEncoder.chrome, "--ffmpeg", badEncoder.ffmpeg]).code, 2);
+});
+
+test("frames and video refuse a page that story.mjs did not build, and seconds out of range", () => {
+  const dir = temporary();
+  const other = path.join(dir, "page.html");
+  fs.writeFileSync(other, "<html></html>");
+  assert.throws(() => frames(other), /is not a page that story\.mjs built/);
+  assert.throws(() => frames(path.join(dir, "missing.html")), /does not exist/);
+  assert.throws(() => video(builtPage(), { seconds: 1 }), /--seconds is not a number from 2 to 30/);
+  assert.equal(run(["frames"]).code, 1);
+  assert.equal(run(["film", other]).code, 1);
+  assert.equal(run(["video", other, "--speed", "2"]).code, 1);
+});
+
+// ---------- Command line ----------
+
+test("the command line drafts and builds, and answers in JSON when asked", () => {
+  const root = withHistory();
+  const text = spawnSync(process.execPath, [SCRIPT, "draft", root, "--screen", "自選股首頁", "--name", "home"], { encoding: "utf8" });
+  assert.equal(text.status, 0);
+  const lines = text.stdout.trim().split("\n");
+  assert.match(lines[0], /^drafted: product-design\/stories\/\d{4}-\d{2}-\d{2}-home\.json \(3 steps\)$/);
+  assert.equal(lines[2], "2. 2026-12-04  build  自選股首頁 [default]  右上角多了「說明」。  history/home/2026-12-04-2.png  (before: history/home/2026-12-04-1.png)");
+  assert.match(text.stdout, /\n2026-12-04:\n- \[DECISION_LOG\.md\] build｜自選股首頁右上角加上「說明」/);
+  assert.match(text.stdout, /\n2026-12-09: no entry\n/);
+  assert.match(lines.at(-1), /^next: fill title, subtitle, why, decidedBy, status, now, and open/);
+  const file = path.join(root, lines[0].match(/^drafted: (\S+)/)[1]);
+  const built = spawnSync(process.execPath, [SCRIPT, "build", root, file, "--json"], { encoding: "utf8" });
+  assert.equal(built.status, 0);
+  assert.equal(JSON.parse(built.stdout).slides, 4);
+  const bad = spawnSync(process.execPath, [SCRIPT, "build", root, path.join(root, "missing.json")], { encoding: "utf8" });
+  assert.equal(bad.status, 1);
+  assert.match(bad.stderr, /cannot be read as JSON/);
+});

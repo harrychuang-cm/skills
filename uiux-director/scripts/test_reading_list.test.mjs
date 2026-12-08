@@ -215,6 +215,20 @@ test("the output says how much it holds and gives each case its arguments", () =
   assert.ok(out.includes("- Someone asks why: question --after build"));
 });
 
+test("a case leaves out a section this output or an earlier list already printed, and is not named when nothing is left", () => {
+  const lists = LISTS.replace("| Someone asks why | list: question |", "| Someone asks why | list: question |\n| A row is recorded | rules.md › Records |\n| The log is read | rules.md › Records; checks.md › Fix Log |");
+  const skill = skillOf(lists);
+  const build = format(skill, "build", [], "reading-list.mjs");
+  assert.ok(!build.includes("- A row is recorded"), "build prints Records itself");
+  assert.ok(build.includes('- The log is read: --section "checks.md › Fix Log"'));
+  const handoff = format(skillOf(lists.replace("## handoff\n\nLimit: 100 characters\n", "## handoff\n\nLimit: 200 characters\nIncludes: Every Mode\n")), "handoff", [], "reading-list.mjs");
+  assert.ok(handoff.includes('- A row is recorded: --section "rules.md › Records"'));
+  assert.ok(handoff.includes('- The log is read: --section "rules.md › Records" --section "checks.md › Fix Log"'));
+  const later = format(skillOf(lists.replace("## handoff\n\nLimit: 100 characters\n", "## handoff\n\nLimit: 200 characters\nIncludes: Every Mode\n")), "handoff", ["fix"], "reading-list.mjs");
+  assert.ok(!later.includes("- A row is recorded") && !later.includes("- The log is read"), "fix printed both sections earlier in the session");
+  assert.ok(later.includes("- Someone asks why: question --after fix,handoff"));
+});
+
 test("the output gives the --after value a later mode in the session uses", () => {
   const first = format(skillOf(), "build", [], "reading-list.mjs");
   assert.ok(first.split("\n").slice(0, 5).some((line) => /another mode: run its list with --after build,/.test(line)));

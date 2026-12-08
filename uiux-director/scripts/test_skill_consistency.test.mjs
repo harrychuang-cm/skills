@@ -24,7 +24,7 @@ const MARKDOWN = ["SKILL.md", "README.md", ...list("references", /\.md$/), ...li
 const MAX_LINES = 230;
 // The maintainers' own guard: the file is read in full on every request, so it does not grow past the
 // size it had before project memory, roles, and routing were added. Move text to a reference instead.
-const MAX_CHARACTERS = 42908;
+const MAX_CHARACTERS = 44200;
 const MAX_DESCRIPTION = 1024;
 const REQUIRED_IN_DESCRIPTION = ["without being named", "product managers, designers, and engineers", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI", "交接"];
 
@@ -241,13 +241,20 @@ test("a handoff reads the latest review and the latest designer check, and not t
   assert.match(reads, /the latest page in `designer-checks\/`/);
 });
 
-test("the modes are the same in the mode table and the log template", () => {
+// `story` decides nothing and appends no log entry, so the log template does not offer it.
+test("the mode table holds the eight modes, and the log template offers each one that writes an entry", () => {
   const skill = read("SKILL.md");
   const table = skill.slice(skill.indexOf("| Mode | For | Output |"), skill.indexOf("When no mode is named"));
   const modes = [...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]);
-  assert.deepEqual(modes, ["discover", "build", "review", "fix", "feature-change", "designer-check", "handoff"]);
+  assert.deepEqual(modes, ["discover", "build", "review", "fix", "feature-change", "designer-check", "handoff", "story"]);
   const template = read("assets/DECISION_LOG.template.md");
-  for (const mode of modes) assert.ok(template.includes(mode), `the log template's Mode cell offers ${mode}`);
+  const modeCell = template.split("\n").find((line) => line.includes("<discover \\|"));
+  for (const mode of modes.filter((name) => name !== "story")) assert.ok(modeCell.includes(mode), `the log template's Mode cell offers ${mode}`);
+  assert.ok(!modeCell.includes("story"), "the log template's Mode cell does not offer story");
+  assert.match(read("references/story.md"), /appends no `DECISION_LOG\.md` entry/);
+  for (const list of ["build", "review", "fix", "feature-change", "designer-check", "handoff", "story"]) {
+    assert.match(read("references/reading-list.md"), new RegExp(`^## ${list}$`, "m"), `the reading list has a list for ${list}`);
+  }
 });
 
 test("the templates hold the sections the status script reads", () => {

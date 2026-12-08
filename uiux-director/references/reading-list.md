@@ -18,7 +18,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 ## Every Mode
 
-What each of the seven modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
+What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
 Limit: 24,000 characters
 
@@ -270,6 +270,20 @@ Includes: Every Mode
 | When | Read |
 | --- | --- |
 | The person taking over is the designer | list: designer-check |
+
+## story
+
+Limit: 32,000 characters
+Includes: Every Mode
+
+- story.md › Making A Story
+- screen-history.md › Reading The History
+
+| When | Read |
+| --- | --- |
+| No snapshot of the subject is kept, or the snapshots start later than the feature did | story.md › Without Snapshots |
+| The older screens are to be rebuilt from git | screen-history.md › Keeping A Snapshot |
+| A video or pictures of the slides are asked for, or the offer of a video is accepted | story.md › The Video |
 
 ## question
 

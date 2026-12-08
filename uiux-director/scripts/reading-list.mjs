@@ -212,7 +212,16 @@ export function collect(skill, name, after = []) {
     sections.push(without(skill, section, inside));
   }
   const list = findList(skill, name);
-  const cases = [...list.cases, ...list.includes.flatMap((included) => findList(skill, included).cases)];
+  // A case names only what is still to read: a section printed here or by an `after` list is left
+  // out of it, and a case with nothing left is not named.
+  const held = (need) => {
+    if (need.list) return false;
+    const section = resolveEntry(skill, need);
+    return (taken.get(section.file) ?? []).some((range) => range.start <= section.start && section.end <= range.end);
+  };
+  const cases = [...list.cases, ...list.includes.flatMap((included) => findList(skill, included).cases)]
+    .map((item) => ({ ...item, needs: item.needs.filter((need) => !held(need)) }))
+    .filter((item) => item.needs.length > 0);
   return { list, sections, skipped, cases, characters: sections.reduce((sum, section) => sum + count(section.text), 0) };
 }
 

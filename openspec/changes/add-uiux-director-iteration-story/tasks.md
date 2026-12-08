@@ -1,0 +1,20 @@
+## 1. 腳本與版型
+
+- [x] 1.1 `uiux-director/scripts/story.mjs` 的 `draft` 與 `build`，以及 `uiux-director/assets/story.template.html`，對應規格 Story script，依設計決定「故事檔是 JSON，AI 填內容，腳本組頁面」「原因只取自決策紀錄，沒有就留空，頁面上明說」「一步的『之前』取自整份索引的同畫面同狀態上一張」「頁面是單一 HTML，固定 1920×1080 的舞台，圖片內嵌」：`draft` 給功能或畫面名稱就寫出 `product-design/stories/<日期>-<名稱>.json`（每張截圖一步，由舊到新，帶上一張）並印出步驟日期的決策紀錄，沒有索引或沒有符合的列時不寫入並說明；`build` 檢查故事檔、逐項列出問題，通過時寫出同名 `.html`（圖片內嵌、不連網、`#still-<n>` 不播動效也不顯示按鍵提示、標籤依語言為繁體中文／簡體中文／英文），並回報頁數與 `no-reason`、`no-picture`、`accent`、`long`。`uiux-director/scripts/test_story.test.mjs` 以暫存專案涵蓋情境 A draft of one screen、A draft without a history、A page that holds its pictures、A story file that cannot be shown、A step without a reason，並在結束時刪除暫存資料夾。完成時 `node --test uiux-director/scripts/test_story.test.mjs` 通過
+- [x] 1.2 `story.mjs` 的 `frames` 與 `video`，對應規格 Story script，依設計決定「影片是每一頁拍一張再接起來，只用機器上已有的工具」：`frames` 用找到的 Chromium 瀏覽器把每一頁拍成 1920×1080 的 PNG；`video` 用找到的 ffmpeg 接成 MP4，有 `xfade` 時淡入淡出、沒有時直接切換並回報 `cuts`；找不到工具回報 `no-chrome`／`no-ffmpeg`、工具失敗回報 `chrome-failed`／`ffmpeg-failed`，都是結束碼 2 且不留半成品。測試以替身程式代替瀏覽器與 ffmpeg，涵蓋情境 A video without ffmpeg、An ffmpeg without the blend filter 與規格範例「what video and frames report」的七列。完成時同一個測試檔通過 [after: 1.1]
+
+## 2. 規則
+
+- [x] 2.1 `uiux-director/references/story.md` 對應規格 Story mode，依設計決定「story 是第八個模式，不寫決策紀錄」「原因只取自決策紀錄，沒有就留空，頁面上明說」「沒有截圖的舊功能：說明缺什麼，讓使用者選」「影片是每一頁拍一張再接起來，只用機器上已有的工具」寫出四個段落：When To Read、Making A Story（含 Writing The Story：每個欄位從哪裡來、不能補寫原因、步驟可以刪不能併、最多約十二步）、Without Snapshots（兩條路、用 `git archive` 匯出到專案外重建、不在工作目錄 checkout、不安裝、不重畫）、The Video（需要什麼、缺的時候先問、`cuts`、影片沒有被看過、檔案大小）。完成時對照規格 Story mode 的五個情境，每一個都找得到對應的規則句子 [after: 1.2]
+- [x] 2.2 把規則接進流程，對應規格 Reading list by mode：`uiux-director/references/reading-list.md` 新增 `story` 清單（含每個模式都要的段落、`story.md › Making A Story`、`screen-history.md › Reading The History`，以及 Without Snapshots 與 The Video 兩個情況），「七個模式」的說明改為八個；`uiux-director/references/screen-history.md` › Reading The History 指到 `story`；`uiux-director/references/skill-routing.md` 寫明功能演變的簡報是 `story`、提案簡報是 `executive-presentation`；`uiux-director/scripts/test_skill_consistency.test.mjs` 的模式檢查改為模式表八個、會寫決策紀錄的七個都在範本裡。完成時 `node uiux-director/scripts/reading-list.mjs --check` 通過、`--sizes` 顯示每個清單在上限內、`node uiux-director/scripts/reading-list.mjs story` 印出規格情境 A story prints the story rules and not the build rules 描述的內容 [after: 2.1]
+- [x] 2.3 `uiux-director/SKILL.md`，對應規格 Mode resolution 與設計決定「SKILL.md 的字元上限由 42,908 調到 44,200」「description 加入 story，拿掉兩個重複的英文觸發詞」：模式表與判斷表各加 `story` 一列、新增 `## Story` 一段、Stops 第一條加上 `story` 並補一句「故事只放紀錄與截圖裡有的」、Resource Map 列出 `references/story.md`、`scripts/story.mjs` 與版型；description 加入這個能力與 迭代、演變、演化。完成時 `SKILL.md` 不超過 230 行與 44,200 字元，description 不超過 1024 字元並保留「without being named」與 設計方向、UX 健檢、TA、使用者會迷路、功能藏太深、做畫面、加頁面、改 UI、交接，一致性測試（上限已同步改為 44,200）通過 [after: 2.2]
+
+## 3. 說明文件
+
+- [x] 3.1 `uiux-director/README.md`、`docs/skills-usage.md`、根目錄 `README.md` 改為八個模式並說明 `story`：一句話怎麼叫出來、產出在哪裡、怎麼放映、影片需要 ffmpeg 而且不會自動安裝、沒有截圖的舊功能怎麼辦；說明頁（不在 repo）加上同樣的內容並重新發佈。完成時一致性測試的連結檢查通過，說明頁的新版本在 1280 與 390 寬度各看過一次 [after: 2.3]
+
+## 4. 驗證與交付
+
+- [ ] 4.1 檔案層級檢查：所有測試檔通過；`SKILL.md` 行數、字元數、description 字元數與必要的詞；`reading-list.mjs --check` 與 `--sizes`；`spectra validate add-uiux-director-iteration-story`；其他 skill（`anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`executive-presentation`）`git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。結果寫進 `openspec/changes/add-uiux-director-iteration-story/verification-notes.md` [after: 3.1]
+- [ ] 4.2 實機檢查與演練，依設計的驗收條件：用真的 Chrome 對一份示範故事跑 `frames` 並看過標題頁、一個步驟頁、結尾頁；用機器上現成的 ffmpeg 跑一次 `video` 並確認是 H.264、1920×1080 的 MP4；全新 agent 在留有截圖的專案副本要求把首頁的演變做成簡報，再要求影片（agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo）。主 session 核對 `stories/` 的檔案、每一步的原因對得上哪一筆紀錄、UI 原始碼與決策紀錄沒有變動、沒有 ffmpeg 時的回覆，把結果、發現與沒驗證到的項目（含淡入淡出沒有用真的 ffmpeg 驗證）寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 4.1]
+- [ ] 4.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 4.2]

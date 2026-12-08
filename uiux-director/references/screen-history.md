@@ -59,4 +59,4 @@ Never say it again in that project.
 node <this skill's folder>/scripts/screen-history.mjs list <project root> --feature "<feature>"
 ```
 
-Open the images the answer needs, and take the reason for each step from the `DECISION_LOG.md` entry of the same date and mode that names the screen, looking in `log/<YYYY>.md` for dates the log no longer holds. A step without a snapshot is told from its log entry alone, and said to have no picture. `check <project root>` reports a row without its file and a file without a row.
+Open the images the answer needs, and take the reason for each step from the `DECISION_LOG.md` entry of the same date and mode that names the screen, looking in `log/<YYYY>.md` for dates the log no longer holds. A step without a snapshot is told from its log entry alone, and said to have no picture. `check <project root>` reports a row without its file and a file without a row. A request to present or film that history is the mode `story` ([story.md](story.md)).

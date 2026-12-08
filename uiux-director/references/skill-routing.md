@@ -61,7 +61,7 @@ Not installed with the director. Each row says when the skill is the right tool;
 
 | Skill | Use it when | Hand it | It returns | The director picks up |
 | --- | --- | --- | --- | --- |
-| `executive-presentation` | The direction, a review, or a feature proposal has to be presented to managers or stakeholders | `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, the latest report in `product-design/reviews/`, and the research sources | A short, conclusion-first deck | A decision the meeting makes is recorded like any other answer, with who confirmed it |
+| `executive-presentation` | The direction, a review, or a feature proposal has to be presented to managers or stakeholders. How a screen or a feature came to look the way it does is this skill's own `story` mode, not a deck | `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, the latest report in `product-design/reviews/`, and the research sources | A short, conclusion-first deck | A decision the meeting makes is recorded like any other answer, with who confirmed it |
 | `presentation-review` | A deck already exists and its content is to be checked page by page | The deck | A verdict per page and a list of what to rewrite | Nothing |
 
 ## Not In cm-skills

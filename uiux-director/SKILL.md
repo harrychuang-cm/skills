@@ -1,6 +1,6 @@
 ---
 name: uiux-director
-description: "UI/UX and motion design director for a product team: product managers, designers, and engineers. Use it without being named whenever a request makes or changes product UI: a screen, page, component, flow, navigation, or feature entry. Clarify the audience, research comparable products, and record a design direction (concept, principles, signature, density, color, type, motion, Material Design 3 tokens), its conventions, and an experience map in product-design/. Review vibe-coded products so users do not get lost and core features are not buried, optionally with AI personas; fix selected findings without touching logic; build screens within the direction, with motion; add or remove features, checking navigation depth; record a designer check; brief a new teammate; answer design questions; route work to cm-skills skills. Triggers: 做畫面, 加頁面, 改 UI, 新增功能, 刪除功能, 設計總監, 設計方向, 設計原則, TA, 目標客群, 呼吸感, 設計風格, 美感, 設計感, 質感, 動效, 動畫, 轉場, 配色, 字體, UX 健檢, persona, 使用者會迷路, 功能藏太深, 設計師確認, 交接, 接手, design direction, motion design."
+description: "UI/UX and motion design director for a product team: product managers, designers, and engineers. Use it without being named whenever a request makes or changes product UI: a screen, page, component, flow, navigation, or feature entry. Clarify the audience, research comparable products, and record a design direction (concept, principles, density, color, type, motion, Material Design 3 tokens), its conventions, and an experience map in product-design/. Review vibe-coded products so users do not get lost and core features are not buried; fix selected findings without touching logic; build screens within the direction, with motion; add or remove features, checking navigation depth; record a designer check; brief a new teammate; present how a screen or feature evolved, as slides or a video; answer design questions; route work to cm-skills skills. Triggers: 做畫面, 加頁面, 改 UI, 新增功能, 刪除功能, 設計總監, 設計方向, 設計原則, TA, 目標客群, 呼吸感, 設計風格, 美感, 設計感, 質感, 動效, 動畫, 轉場, 配色, 字體, UX 健檢, persona, 使用者會迷路, 功能藏太深, 設計師確認, 交接, 接手, 迭代, 演變, 演化."
 ---
 
 # UI/UX Director
@@ -50,6 +50,7 @@ Resolve exactly one mode per request and name it in the first sentence of the re
 | `feature-change` | Adding, removing, or moving a feature | An impact check, then the change and updated documents |
 | `designer-check` | Bringing the team's designer in: preparing a 30-minute check, recording what they decide | A dated check page and the designer's decisions written into the documents; no UI source changes |
 | `handoff` | Briefing a person who joins the product or takes over a role | A dated handoff page and a short briefing; no UI source changes |
+| `story` | Showing a team how a screen or a feature came to look the way it does | A page of slides to present from, and a video when asked; no UI source changes |
 
 When no mode is named, resolve it from the request and the target project:
 
@@ -64,6 +65,7 @@ When no mode is named, resolve it from the request and the target project:
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 | Brief or hand the product over to a new PM, engineer, or other teammate | present | absent or present | `handoff` |
+| Present, show, or film how a screen or a feature came to look the way it does | absent or present | present | `story` |
 | Ask why or how something is designed, with no change requested | absent or present | absent or present | None: answer from the documents (roles.md › Answering Design Questions) |
 | State a fact or a constraint, with no change requested | absent or present | absent or present | None: record it (roles.md › Confirming By Area) |
 
@@ -180,6 +182,10 @@ Adding, removing, parking, or moving a feature. Follow [references/feature-chang
 
 For a person who joins the product or takes over a role; handing over to the designer is `designer-check`. `handoff` changes no UI source files and writes only to `product-design/`. Follow [references/roles.md](references/roles.md) › Handoff: ask at most who takes over and in which role, write `product-design/handoffs/<YYYY-MM-DD>-<role>.md` from [assets/HANDOFF.template.md](assets/HANDOFF.template.md), give the briefing in the reply when the reader is the one taking over, and update the Team section once they confirm. Without a brief there is nothing to hand over: offer `review` or `discover`.
 
+## Story
+
+For showing people who were not in the conversations how a screen or a feature came to look the way it does. `story` changes no UI source files and no design document, appends no log entry, and writes only to `product-design/stories/`. Follow [references/story.md](references/story.md): draft the steps from the kept snapshots with `scripts/story.mjs draft`, write each step's reason from the log entry of its date and never a likely one, build the page, look at it, and say where it is and how to present from it. Make the video when asked; when the browser or ffmpeg it needs is missing, ask before installing. Without snapshots of the subject, say so and offer the two ways in story.md › Without Snapshots.
+
 ## Companion Skills
 
 | Skill | What it takes over | What to hand it | Without it |
@@ -194,12 +200,12 @@ The other skills in cm-skills (a written design system, Storybook, production co
 
 ## Stops
 
-- `review`, `designer-check`, and `handoff` change no UI source files. They write only to `product-design/`.
+- `review`, `designer-check`, `handoff`, and `story` change no UI source files. They write only to `product-design/`.
 - Do not record a decision as `confirmed` for a person outside the areas they decide, and never write an email address into the Team section.
 - Do not mark an entry `confirmed (designer)` unless the designer said so in the conversation or the PM relays a specific decision, and do not change such an entry without asking, a logged reason, and an Open Question for the designer.
 - `fix` and `build` never change data structures, state management, API calls, or event-handler logic. A change that needs one is marked as needing engineering confirmation and left unapplied. Motion never delays the effect of an action or blocks input, nothing moves without one of the five jobs, and no animation dependency, font file, font package, or font service link is added without asking.
 - Do not write a `product-design/` document before the document language is recorded, and do not record interview or research content before the PM confirms the summary.
-- Do not invent products, sources, metrics, quotes, or customers. Mark what could not be verified. Do not invent design principles in order to decide or to check, and do not mark one `confirmed` that the PM did not answer about.
+- Do not invent products, sources, metrics, quotes, or customers. Mark what could not be verified. A story holds only the reasons the log gives and the pictures the history keeps. Do not invent design principles in order to decide or to check, and do not mark one `confirmed` that the PM did not answer about.
 - Do not overwrite a confirmed entry without the PM's answer and a `DECISION_LOG.md` entry. Never rewrite or delete a log entry or a convention: entries move unchanged to `log/`, conventions are retired.
 - Do not create token files or new shared components before the `ds-governance` gates approve them, and do not build a token system parallel to an existing one.
 - The first-touch question waits for one reply, and any reply lets the request go on; an offer never waits. `off` is respected until the PM names the skill. Do not act on work with nothing users see.
@@ -216,8 +222,8 @@ What each mode reads is in [references/reading-list.md](references/reading-list.
 - [references/md3-token-method.md](references/md3-token-method.md) and [references/color-system.md](references/color-system.md): the token method; colors, checked with [scripts/color-check.mjs](scripts/color-check.mjs).
 - [references/experience-review.md](references/experience-review.md): wayfinding checks, step counting, depth thresholds. [references/review-report-template.md](references/review-report-template.md): the review report.
 - [references/feature-change.md](references/feature-change.md): impact checks for feature changes. [references/build-rules.md](references/build-rules.md): the `build` reply, what a build records, open cases.
-- [references/project-memory.md](references/project-memory.md): what to read, the status check with [scripts/project-memory.mjs](scripts/project-memory.mjs), conventions, the decision log. [references/screen-history.md](references/screen-history.md): keeping each changed screen, with [scripts/screen-history.mjs](scripts/screen-history.mjs).
+- [references/project-memory.md](references/project-memory.md): what to read, the status check with [scripts/project-memory.mjs](scripts/project-memory.mjs), conventions, the decision log. [references/screen-history.md](references/screen-history.md): keeping each changed screen, with [scripts/screen-history.mjs](scripts/screen-history.mjs). [references/story.md](references/story.md): presenting how a screen or a feature evolved, with [scripts/story.mjs](scripts/story.mjs).
 - [references/proactive-use.md](references/proactive-use.md): first touch, enabling the skill, the instruction blocks, offers. [references/spec-changes.md](references/spec-changes.md): projects with change proposals.
 - [references/companion-skills.md](references/companion-skills.md): checking and adding companions. [references/skill-routing.md](references/skill-routing.md): every cm-skills skill and when it takes the work.
 - [references/designer-check.md](references/designer-check.md): who decides what, the designer check. [references/roles.md](references/roles.md): areas, the Team section, speaking and confirming by area, `handoff`, design questions. [references/persona-walkthrough.md](references/persona-walkthrough.md): persona walkthroughs.
-- [assets/](assets/): templates for `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, `DESIGN_CONVENTIONS.md`, `EXPERIENCE_MAP.md`, `DECISION_LOG.md`, `PERSONAS.md`, the designer check, handoff, comparison, color system, and review report pages, the instruction blocks, and the spec rules.
+- [assets/](assets/): templates for `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, `DESIGN_CONVENTIONS.md`, `EXPERIENCE_MAP.md`, `DECISION_LOG.md`, `PERSONAS.md`, the designer check, handoff, comparison, color system, review report, and story pages, the instruction blocks, and the spec rules.
