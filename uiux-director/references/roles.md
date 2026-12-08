@@ -40,7 +40,7 @@ A role is whatever the person calls themselves. Unless they say otherwise, it gi
 
 ## The Team Section
 
-`DECISION_LOG.md` holds the team after its header lines and before Entries:
+`DECISION_LOG.md` holds the team under the heading `## Team`, after its header lines and before Entries:
 
 | Who | Role | Decides | Since | Until |
 | --- | --- | --- | --- | --- |

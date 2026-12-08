@@ -7,7 +7,7 @@ node <this skill's folder>/scripts/reading-list.mjs <list>
 ```
 
 - **Run it once, after the mode is resolved,** with the mode's name. Its output is all the reference text the request needs: do not open the files it came from as well. `SKILL.md` and the project's `product-design/` documents are read as always.
-- **A second mode in the same session** adds `--after` with the lists already run (`fix --after review`), so that nothing is printed twice.
+- **A second mode in the same session** adds `--after` with the lists already run (`fix --after review`), so that nothing is printed twice. The output of each run gives the `--after` value to use next.
 - **A case** in a list's table needs more. Run the command the output gives for it, and only when the case arises.
 - **`discover` loads in three steps:** `discover` for the interview and the research, `direction` when the direction step starts, `map` for the experience map and what follows it.
 - **A request that resolves no mode** has its own list: `question`, `route`, `first-touch`, `enable`.
@@ -47,7 +47,7 @@ Limit: 24,000 characters
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
-| An instruction block is missing, out of date, or asked for | proactive-use.md › The Block In The Instruction Files |
+| The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
 
 ## discover
 
@@ -127,6 +127,8 @@ Includes: Every Mode
 - experience-review.md › Step Counting
 - experience-review.md › Depth Thresholds
 - proactive-use.md › The Block In The Instruction Files
+
+No cases of its own.
 
 ## build
 
@@ -296,6 +298,8 @@ Limit: 30,000 characters
 - project-memory.md › The Status Check
 - roles.md › Speaking By Area
 
+No cases of its own.
+
 ## first-touch
 
 A UI request arrives in a project without a brief, and the skill was not named.
@@ -305,6 +309,8 @@ Limit: 7,000 characters
 - proactive-use.md › What Counts As UI Work
 - proactive-use.md › First Touch
 
+No cases of its own.
+
 ## enable
 
 「在這個專案啟用 uiux-director」.
@@ -313,3 +319,5 @@ Limit: 7,000 characters
 
 - proactive-use.md › Enabling The Skill For A Project
 - proactive-use.md › The Block In The Instruction Files
+
+No cases of its own.

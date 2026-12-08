@@ -184,6 +184,24 @@ test("an unknown list, a missing section, and no argument are usage errors", () 
 test("a section is printed once, also when a list names it and the section that holds it", () => {
   const result = collect(skillOf(LISTS.replace("- rules.md › The Reply\n- rules.md › Records", "- rules.md › The Reply\n- rules.md › Left Out\n- rules.md")), "build");
   assert.deepEqual(labels(result), ["roles.md › Speaking By Area", "rules.md › The Reply", "rules.md"]);
+  const whole = result.sections[2].text;
+  assert.equal(whole, ["# Rules", "", "Opening lines.", "", "## When To Read", "", "Always.", "", "(already printed: rules.md › The Reply)", "", "## Records", "", "One row."].join("\n"));
+  assert.equal(result.characters, [...result.sections].reduce((sum, section) => sum + Array.from(section.text).length, 0));
+});
+
+test("--after: a list that names a whole file leaves out the parts an earlier list printed, and names them", () => {
+  const skill = skillOf(`${LISTS}\n## audit\n\nLimit: 400 characters\n\n- rules.md\n- roles.md › Handoff\n`);
+  const result = collect(skill, "audit", ["build"]);
+  assert.deepEqual(labels(result), ["rules.md", "roles.md › Handoff"]);
+  assert.equal(
+    result.sections[0].text,
+    ["# Rules", "", "Opening lines.", "", "## When To Read", "", "Always.", "", "(already printed: rules.md › The Reply)", "", "(already printed: rules.md › Records)"].join("\n"),
+  );
+  assert.deepEqual(result.skipped, ["rules.md › The Reply", "rules.md › Records"]);
+  const out = run(["audit", "--after", "build"], skill);
+  assert.ok(!out.includes("Four parts.") && !out.includes("No recap.") && !out.includes("One row."));
+  assert.match(out, /Already printed for build and not repeated: rules\.md › The Reply; rules\.md › Records\./);
+  assert.equal(collect(skill, "audit").sections[0].text, FILES["rules.md"].replace(/\n+$/, ""));
 });
 
 test("the output says how much it holds and gives each case its arguments", () => {
@@ -195,6 +213,14 @@ test("the output says how much it holds and gives each case its arguments", () =
   assert.ok(out.includes('Each line ends with the arguments for: node "/skills/uiux-director/scripts/reading-list.mjs"'));
   assert.ok(out.includes('- A density question: --section "checks.md › Density Profile" --section "checks.md › quoted-name"'));
   assert.ok(out.includes("- Someone asks why: question --after build"));
+});
+
+test("the output gives the --after value a later mode in the session uses", () => {
+  const first = format(skillOf(), "build", [], "reading-list.mjs");
+  assert.ok(first.split("\n").slice(0, 5).some((line) => /another mode: run its list with --after build,/.test(line)));
+  const second = format(skillOf(), "fix", ["build"], "reading-list.mjs");
+  assert.ok(second.includes("run its list with --after build,fix,"));
+  assert.ok(format(skillOf(), "question", [], "reading-list.mjs").includes("run its list with --after question,"));
 });
 
 test("--sizes gives each list its sections, characters, whole files, and limit", () => {

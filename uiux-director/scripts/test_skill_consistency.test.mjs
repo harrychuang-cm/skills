@@ -222,6 +222,23 @@ test("SKILL.md tells a session to load references through the reading list, and 
   assert.match(skill, /scripts\/reading-list\.mjs <mode>/);
   assert.match(skill, /reading list `direction`/);
   assert.match(skill, /reading list `map`/);
+  assert.match(skill, /A later mode in the session adds `--after/);
+});
+
+test("a host that cannot run the script is told to read the sections the list names", () => {
+  assert.match(read("SKILL.md"), /Without Node, read the sections the list names\./);
+  assert.match(read("references/reading-list.md"), /\*\*When the host cannot run the script,\*\* read the sections this file names for Every Mode and for the list/);
+});
+
+test("a handoff reads the latest review and the latest designer check, and not the earlier handoff pages", () => {
+  const memory = read("references/project-memory.md");
+  const row = (name) => memory.split("\n").find((line) => line.startsWith(`| \`${name}`)) ?? "";
+  assert.match(row("reviews/"), /`handoff`/);
+  assert.match(row("designer-checks/"), /`handoff`/);
+  assert.ok(!/`handoff`/.test(row("handoffs/")), "handoffs/ pages are read only when someone asks what was handed over");
+  const reads = read("references/roles.md").split("\n").find((line) => line.startsWith("- **Read** the five core documents")) ?? "";
+  assert.match(reads, /the latest report in `reviews\/`/);
+  assert.match(reads, /the latest page in `designer-checks\/`/);
 });
 
 test("the modes are the same in the mode table and the log template", () => {

@@ -165,26 +165,51 @@ function entriesOf(skill, name, seen = new Set()) {
   return [...list.includes.flatMap((included) => entriesOf(skill, included, seen)), ...list.entries];
 }
 
-// Adds a section unless lines already taken hold all of it.
+// Adds a section unless lines already taken hold all of it. Returns the sections already taken
+// that lie inside it, or null when it was not added.
 function take(taken, section) {
   const ranges = taken.get(section.file) ?? [];
-  if (ranges.some((range) => range.start <= section.start && section.end <= range.end)) return false;
-  ranges.push({ start: section.start, end: section.end });
+  if (ranges.some((range) => range.start <= section.start && section.end <= range.end)) return null;
+  const inside = ranges.filter((range) => section.start <= range.start && range.end <= section.end);
+  ranges.push({ start: section.start, end: section.end, label: section.label });
   taken.set(section.file, ranges);
-  return true;
+  return inside;
+}
+
+// A section without the parts printed before it: one line names each part that was left out.
+function without(skill, section, inside) {
+  if (inside.length === 0) return section;
+  const lines = skill.read(section.file).split("\n");
+  const kept = [];
+  let at = section.start;
+  for (const range of [...inside].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (range.start < at) continue;
+    kept.push(...lines.slice(at, range.start), `(already printed: ${range.label})`, "");
+    at = range.end;
+  }
+  kept.push(...lines.slice(at, section.end));
+  while (kept.length > 0 && kept[kept.length - 1].trim() === "") kept.pop();
+  return { ...section, text: kept.join("\n") };
 }
 
 // What a list prints: its sections, each once, without those the `after` lists already printed.
+// A section that holds one printed before it is printed without that part.
 export function collect(skill, name, after = []) {
   const taken = new Map();
   const skipped = [];
   for (const earlier of after) for (const entry of entriesOf(skill, earlier)) take(taken, resolveEntry(skill, entry));
-  const before = new Map([...taken].map(([file, ranges]) => [file, ranges.map((range) => ({ ...range }))]));
+  const before = new Set([...taken.values()].flat());
   const sections = [];
   for (const entry of entriesOf(skill, name)) {
     const section = resolveEntry(skill, entry);
-    if (take(taken, section)) sections.push(section);
-    else if ((before.get(section.file) ?? []).some((range) => range.start <= section.start && section.end <= range.end)) skipped.push(section.label);
+    const inside = take(taken, section);
+    if (inside === null) {
+      const holder = taken.get(section.file).find((range) => range.start <= section.start && section.end <= range.end);
+      if (before.has(holder)) skipped.push(section.label);
+      continue;
+    }
+    for (const range of inside) if (before.has(range)) skipped.push(range.label);
+    sections.push(without(skill, section, inside));
   }
   const list = findList(skill, name);
   const cases = [...list.cases, ...list.includes.flatMap((included) => findList(skill, included).cases)];
@@ -257,6 +282,7 @@ export function problems(skill) {
 
 const number = (value) => value.toLocaleString("en-US");
 const quote = (value) => `"${value}"`;
+const plural = (value, noun) => `${number(value)} ${noun}${value === 1 ? "" : "s"}`;
 
 
 export function format(skill, name, after, script) {
@@ -264,13 +290,14 @@ export function format(skill, name, after, script) {
   const files = new Set(result.sections.map((section) => section.file)).size;
   const out = [
     `uiux-director reading list: ${result.list.name}`,
-    `${result.sections.length} sections from ${files} reference files, ${number(result.characters)} characters.`,
+    `${plural(result.sections.length, "section")} from ${plural(files, "reference file")}, ${number(result.characters)} characters.`,
     `This is all the reference text this request needs: do not open these files as well. SKILL.md and the project's product-design/ documents are read as usual.`,
   ];
   if (result.skipped.length > 0) out.push(`Already printed for ${after.join(", ")} and not repeated: ${result.skipped.join("; ")}.`);
+  const ran = [...after, result.list.name].join(",");
+  out.push(`A later request in this session that resolves another mode: run its list with --after ${ran}, so that nothing here is printed twice.`);
   if (result.cases.length > 0) {
     out.push("", `Read more only when one of these happens. Each line ends with the arguments for: node ${quote(script)}`);
-    const ran = [...after, result.list.name].join(",");
     for (const item of result.cases) {
       const sections = item.needs.filter((need) => !need.list);
       const commands = item.needs.filter((need) => need.list).map((need) => `${need.list} --after ${ran}`);
