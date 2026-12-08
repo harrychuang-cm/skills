@@ -88,3 +88,28 @@
 - 交接給工程師（For Your Role 的工程版本）、設計師以外的其他角色、`relay`（「這次我幫設計師 Amy 轉達」）、一人團隊「都自己來」：沒有演練。
 - 已有 Team 段落的新 session 認出人、不再問角色：只有腳本測試。
 - 交接頁各段上限與簡報五到七句是預設值，只有這一次演練的資料。
+
+## `/spectra-verify` 之後的修正（2026-12-08）
+
+驗證沒有必須先修的問題。修了這幾處：
+
+| 發現 | 修在哪裡 |
+| --- | --- |
+| 「說明一項事實不對應任何模式」只寫在 `roles.md`，`SKILL.md` 的模式判斷表沒有對得上的列，AI 會反問要用哪個模式 | 判斷表加一列（State a fact or a constraint → None: record it）；規格的範例表同步加一列。為了不超過字元上限，刪掉 `SKILL.md` 裡三處和別處重複的說明 |
+| `confirmed (engineering)` 沒有出現在任何模板 | `EXPERIENCE_MAP.template.md` 與 `DECISION_LOG.template.md` 的註解各補一句 |
+| 預設表只在「沒有設計師」那一列列了創辦人 | 有設計師那一列也列，和 PM 相同 |
+| 對設計師的說法寫「may name」，規格是「SHALL name」 | `roles.md` 的欄名與 `build-rules.md` 改成 names |
+| `handoff` 要讀 `reviews/` 與 `designer-checks/`，`project-memory.md` 的「何時讀」沒有列；`handoffs/` 不在清單 | 兩列補上 `handoff`，新增 `handoffs/` 一列 |
+| `design.md` 三處沒跟上演練後的規格（`ask-role` 的條件、`Designer:` 那一行寫誰、`status` JSON 少 `matches`） | 照現在的規格改 |
+| `SKILL.md` 的字元上限沒有測試 | 一致性測試加上 42,908 字元的檢查 |
+
+| 檢查（2026-12-08，修正後在主 session 執行） | 結果 |
+| --- | --- |
+| `node --test scripts/test_install_agent_skills.mjs` | 58 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_color_check.test.mjs` | 19 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_reference_measure.test.mjs` | 21 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_project_memory.test.mjs` | 48 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_skill_consistency.test.mjs` | 10 通過、0 失敗 |
+| `uiux-director/SKILL.md` | 222 行（上限 230）、42,886 字元（上限 42,908，現在由一致性測試檢查） |
+
+沒有處理：18 個只能靠演練驗證的情境裡，11 個沒有演練過（轉達、工程師要求刪掉已確認的功能、新工程師要求簡報、交接給設計師、問舊決定、沒有文件時的交接、設計師自我介紹、一人團隊、名字和 git 名稱不同時的寫入、開始 `discover` 時一併問角色）。下一個 change 驗證時會再演練，一併涵蓋。

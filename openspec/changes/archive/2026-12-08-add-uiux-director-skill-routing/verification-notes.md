@@ -81,3 +81,32 @@
 - 不能安裝的情況（沒有 cm-skills 資料夾、裝在專案裡、使用者拒絕執行）、Cursor 與 Codex 的安裝路徑：只有規則，沒有演練。
 - 「只是下一步的建議」：請求 3 沒有出現適合建議其他 skill 的時機，所以只驗證了「沒安裝」，沒驗證那一句建議的寫法。
 - 對照表裡每一列「什麼時候用」寫得對不對：寫的時候讀過各 skill 的 `SKILL.md`，但只有測試檢查 skill 的增減。
+
+## `/spectra-verify` 之後的修正（2026-12-08）
+
+驗證沒有必須先修的問題。修了這幾處：
+
+| 發現 | 修在哪裡 |
+| --- | --- |
+| 不能安裝時照 `companion-skills.md` 給指令，會給出安裝 `uiux-director` 的指令，或把所有沒裝的 skill 都列出來 | `skill-routing.md` › Using A Routed Skill 那一列寫明：只說這一個 skill，指令把 `--skill uiux-director` 換成 `--skill <name>` |
+| 規格的兩張範例表沒有任何測試 | 一致性測試新增一項：範例提到的九個 skill 都在 Companions 或 On Demand，`figma-m3-variables` 在 Not In cm-skills；在安裝後的副本也會跑 |
+| 規格把「Storybook 原型」配上 `storybook-code-layer` | 情境與範例改成它實際做的事（設計師在 Storybook 上直接調 token） |
+| 會改畫面或 token 的三個 skill，交給它的文件沒有列設計方向 | `skill-routing.md` 加一條：一律帶上 `DESIGN_DIRECTION.md` |
+| 搭配 skill 的檢查寫「第一次跑模式時」，交給其他 skill 的工作不算模式 | `companion-skills.md` › When To Check 補上「或第一次把請求交給其他 skill」 |
+| 補裝 `storybook-code-layer` 會一起裝上屬於「不調度」的 `agent-automation-orchestrate` | `skill-routing.md` › Installing On Demand 點明這個例子 |
+| 接點的位置和 `design.md` 寫的不同 | `design.md` 寫明實際位置與原因；任務 2.1 下方加註 |
+| proposal 的檔案清單少了三支腳本、測試與 `docs/skills-guide.html` | 補上 |
+| 三支腳本都改成用實際路徑判斷是否直接執行，只有一支有測試 | `test_color_check.test.mjs` 與 `test_reference_measure.test.mjs` 各加一項經由捷徑路徑執行的測試 |
+
+任務 3.3（安裝副本和 repo 一致）：修正後重裝 Claude Code 與 Cursor，再用 `diff -rq` 比對，結果記在 commit 訊息。
+
+| 檢查（2026-12-08，修正後在主 session 執行） | 結果 |
+| --- | --- |
+| `node --test scripts/test_install_agent_skills.mjs` | 58 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_color_check.test.mjs` | 19 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_reference_measure.test.mjs` | 21 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_project_memory.test.mjs` | 48 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_skill_consistency.test.mjs` | 10 通過、0 失敗 |
+| `uiux-director/SKILL.md` | 222 行（上限 230）、42,886 字元（上限 42,908，現在由一致性測試檢查） |
+
+沒有處理：三個情境沒有演練證據（要先完成前一步的 skill、不能安裝、只是下一步的建議那一句）。下一個 change 驗證時會再演練，一併涵蓋。

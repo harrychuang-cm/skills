@@ -209,6 +209,7 @@ The skill SHALL operate in exactly one of seven modes per request: `discover`, `
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
 | Brief or hand the product over to a new product manager, engineer, or other team member | present | absent or present | `handoff` |
 | Ask why or how something is designed, with no change requested | absent or present | absent or present | none: answered directly |
+| State a fact or a constraint, with no change requested | absent or present | absent or present | none: recorded directly |
 
 #### Scenario: Enabling the skill resolves no mode
 

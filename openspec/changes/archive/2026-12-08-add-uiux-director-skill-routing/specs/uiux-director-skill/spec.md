@@ -47,7 +47,7 @@ When a routed skill would only help with a next step, the skill SHALL NOT instal
 
 #### Scenario: A skill that would only help next
 
-- **WHEN** `build` finishes a third screen and a Storybook prototype would be a sensible next step, while `storybook-code-layer` is not installed
+- **WHEN** `build` finishes a third screen and letting the designer adjust tokens directly in Storybook would be a sensible next step, while `storybook-code-layer` is not installed
 - **THEN** no installer runs, and the reply holds at most one sentence that names a next step
 
 #### Scenario: Installing is not possible
@@ -61,5 +61,5 @@ When a routed skill would only help with a next step, the skill SHALL NOT instal
 | --- | --- | --- | --- |
 | 「幫我整理出這個產品的設計系統」 | `design-system-extractor`, missing | Needed | Yes, for that one skill |
 | 「做一個設定頁」 | `storybook-product-prototype`, installed | Not involved | No |
-| 「做一個設定頁」, and a prototype would help later | `storybook-code-layer`, missing | Suggestion | No |
+| 「做一個設定頁」, and adjusting tokens in Storybook would help later | `storybook-code-layer`, missing | Suggestion | No |
 | 「幫我建 Figma Variables」 | `figma-m3-variables`, missing | Not kept in cm-skills | No |

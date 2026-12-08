@@ -8,7 +8,7 @@ Define a portable skill for Claude Code, Codex, and Cursor that acts as a UI/UX 
 
 ### Requirement: Installable skill identity
 
-The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `name: uiux-director`, matching the folder name. Its description SHALL be written in English, SHALL state that the skill applies without being named whenever a request makes or changes product UI, SHALL include Traditional Chinese trigger phrases that product managers use, including 設計方向, UX 健檢, TA, 使用者會迷路, 功能藏太深, 做畫面, 加頁面, and 改 UI, and SHALL NOT exceed 1024 characters. The repository installer SHALL enumerate the skill without error.
+The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `name: uiux-director`, matching the folder name. Its description SHALL be written in English, SHALL present the skill as the design director for a product team of product managers, designers, and engineers, SHALL state that the skill applies without being named whenever a request makes or changes product UI, SHALL include Traditional Chinese trigger phrases that the team uses, including 設計方向, UX 健檢, TA, 使用者會迷路, 功能藏太深, 做畫面, 加頁面, 改 UI, and 交接, and SHALL NOT exceed 1024 characters. The repository installer SHALL enumerate the skill without error.
 
 #### Scenario: Installer enumerates the skill
 
@@ -23,60 +23,56 @@ The skill SHALL live in the `uiux-director/` folder with SKILL.md frontmatter `n
 #### Scenario: Description covers everyday UI requests within the length limit
 
 - **WHEN** the `description` value in the frontmatter of `uiux-director/SKILL.md` is read
-- **THEN** it contains 做畫面, 加頁面, and 改 UI, it says the skill is used without being named for requests that make or change product UI, and its length is at most 1024 characters
+- **THEN** it contains 做畫面, 加頁面, 改 UI, and 交接, it names product managers, designers, and engineers, it says the skill is used without being named for requests that make or change product UI, and its length is at most 1024 characters
 
 
 <!-- @trace
-source: add-uiux-director-proactive-spectra-bridge
-updated: 2026-12-03
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
 code:
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/bun.lock
-  - uiux-director/README.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/index.ts
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - uiux-director/references/md3-token-method.md
-  - anti-ai-style-explainer/README.md
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - scripts/install_agent_skills.mjs
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/design-direction.md
-  - anti-ai-style-explainer/src/theme.ts
-  - uiux-director/assets/agent-pointer.snippet.md
-  - anti-ai-style-explainer/package.json
-  - uiux-director/references/visual-craft.md
-  - uiux-director/assets/agent-pointer.setup.snippet.md
-  - docs/skills-usage.md
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/remotion.config.ts
   - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - uiux-director/references/discovery-interview.md
-  - uiux-director/references/product-research.md
-  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
   - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - README.md
-  - uiux-director/assets/spec-rules.snippet.yaml
-  - uiux-director/references/companion-skills.md
-  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
   - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
   - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
 tests:
-  - scripts/test_install_agent_skills.mjs
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
 -->
 
 ---
 ### Requirement: Mode resolution
 
-The skill SHALL operate in exactly one of six modes per request: `discover`, `build`, `review`, `fix`, `feature-change`, and `designer-check`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply. A request that only enables the skill for a project SHALL be handled as a setup action that resolves no mode. When the skill was not named, the target has no `product-design/PRODUCT_BRIEF.md`, and the request makes or changes a screen or adds, removes, or moves a feature, the first-touch offer SHALL come before mode resolution; after a recorded first-touch answer of `deferred`, or of `started` in a later session, such a request SHALL be done under the `build` or `feature-change` rules that need no recorded direction, and SHALL NOT start `discover`.
+The skill SHALL operate in exactly one of seven modes per request: `discover`, `build`, `review`, `fix`, `feature-change`, `designer-check`, and `handoff`. An explicit mode named by the user SHALL take precedence. When no mode is named, the skill SHALL resolve the mode from the request and the target project state as shown in the example table, and SHALL state the resolved mode in its first reply. A request that only enables the skill for a project SHALL be handled as a setup action that resolves no mode, and a design question that asks for no change SHALL be answered without resolving a mode. When the skill was not named, the target has no `product-design/PRODUCT_BRIEF.md`, and the request makes or changes a screen or adds, removes, or moves a feature, the first-touch offer SHALL come before mode resolution; after a recorded first-touch answer of `deferred`, or of `started` in a later session, such a request SHALL be done under the `build` or `feature-change` rules that need no recorded direction, and SHALL NOT start `discover`.
 
 #### Scenario: Mode resolved from request and project state
 
@@ -95,6 +91,9 @@ The skill SHALL operate in exactly one of six modes per request: `discover`, `bu
 | Make or change a screen | absent | absent or present | `discover` before `build` |
 | Change a recorded direction decision (density, color, type, navigation) | present with a confirmed direction | absent or present | `build`, as a direction change (Authority) |
 | Prepare or record a check with the team's designer, or hand the product over to the designer | absent or present | absent or present | `designer-check` |
+| Brief or hand the product over to a new product manager, engineer, or other team member | present | absent or present | `handoff` |
+| Ask why or how something is designed, with no change requested | absent or present | absent or present | none: answered directly |
+| State a fact or a constraint, with no change requested | absent or present | absent or present | none: recorded directly |
 
 #### Scenario: Enabling the skill resolves no mode
 
@@ -106,111 +105,120 @@ The skill SHALL operate in exactly one of six modes per request: `discover`, `bu
 - **WHEN** a product manager asks for a settings page without naming the skill in a project that has no brief and whose managed block reads `Status: deferred 2026-12-03`
 - **THEN** the page is made following the target's existing tokens and components and the baseline rules, no `product-design/` document is written, and `discover` does not start
 
+#### Scenario: A handoff without documents
+
+- **WHEN** a person asks to hand the product over to a new engineer in a project that has no `product-design/PRODUCT_BRIEF.md`
+- **THEN** the skill says there are no design documents to hand over yet and offers `review` when the project has UI, or `discover` when it has none
+
 
 <!-- @trace
-source: add-uiux-director-proactive-spectra-bridge
-updated: 2026-12-03
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
 code:
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/bun.lock
-  - uiux-director/README.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/index.ts
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - uiux-director/references/md3-token-method.md
-  - anti-ai-style-explainer/README.md
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - scripts/install_agent_skills.mjs
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/design-direction.md
-  - anti-ai-style-explainer/src/theme.ts
-  - uiux-director/assets/agent-pointer.snippet.md
-  - anti-ai-style-explainer/package.json
-  - uiux-director/references/visual-craft.md
-  - uiux-director/assets/agent-pointer.setup.snippet.md
-  - docs/skills-usage.md
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/remotion.config.ts
   - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - uiux-director/references/discovery-interview.md
-  - uiux-director/references/product-research.md
-  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
   - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - README.md
-  - uiux-director/assets/spec-rules.snippet.yaml
-  - uiux-director/references/companion-skills.md
-  - uiux-director/references/spec-changes.md
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
   - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
   - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
 tests:
-  - scripts/test_install_agent_skills.mjs
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
 -->
 
 ---
 ### Requirement: Durable product-design documents
 
-The skill SHALL record its decisions in the target project's `product-design/` folder as four documents created from the skill's templates: `PRODUCT_BRIEF.md` (target audience, context of use, device, expertise, product purpose, success measures, non-goals, research summary with sources), `DESIGN_DIRECTION.md` (the eight design decisions, the density profile, the Material Design 3 token plan, and the not-doing list), `EXPERIENCE_MAP.md` (core tasks, feature registry, navigation model, depth thresholds), and `DECISION_LOG.md` (the document language, the team's designer, and dated entries recording what changed, why, and who confirmed it). Before UI work in any mode, the skill SHALL read the existing documents and treat confirmed entries as the authority for the product. The skill SHALL NOT keep decisions only in conversation memory.
+The skill SHALL record its decisions in the target project's `product-design/` folder as five documents created from the skill's templates: `PRODUCT_BRIEF.md` (target audience, context of use, device, expertise, product purpose, success measures, non-goals, research summary with sources), `DESIGN_DIRECTION.md` (the eight design decisions, the density profile, the Material Design 3 token plan, and the not-doing list), `DESIGN_CONVENTIONS.md` (the product's own rules for repeated choices of layout, wording, color use, type use, components, and states), `EXPERIENCE_MAP.md` (core tasks, feature registry, navigation model, depth thresholds), and `DECISION_LOG.md` (the document language, the team's designer, and dated entries recording what changed, why, and who confirmed it, with older entries kept unchanged in `product-design/log/`). Before UI work in any mode, the skill SHALL read these five documents and treat confirmed entries as the authority for the product. The skill SHALL NOT keep decisions only in conversation memory.
 
 #### Scenario: Later session continues from the documents
 
-- **WHEN** a new AI session runs `build` in a project whose `product-design/` folder holds a confirmed brief, direction, and experience map
-- **THEN** the session reads the four documents before generating UI and does not re-ask questions those documents already answer
+- **WHEN** a new AI session runs `build` in a project whose `product-design/` folder holds a confirmed brief, direction, conventions, and experience map
+- **THEN** the session reads the five documents before generating UI and does not re-ask questions those documents already answer
 
 #### Scenario: Unconfirmed content is labeled
 
 - **WHEN** the skill writes an inferred or assumed answer the product manager has not confirmed
-- **THEN** the entry is marked as unconfirmed in the document and is listed as an open question in `DECISION_LOG.md`
+- **THEN** the entry is marked as unconfirmed in the document and is listed as an open question in `DECISION_LOG.md`, except an `unconfirmed` convention, whose Confirmation cell is its record
 
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-project-memory
+updated: 2026-12-08
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
   - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
   - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
-  - anti-ai-style-explainer/tsconfig.json
   - anti-ai-style-explainer/src/Explainer.tsx
   - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
 tests:
   - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
 -->
 
 ---
 ### Requirement: Agent instruction pointer
 
-After it first creates `product-design/`, or when the documents exist and an instruction file at the target project root has no block, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. The block SHALL also instruct agents, including when the skill is not invoked, to update `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry in the same change whenever they add, remove, or move a feature or change what a confirmed entry describes, and to ask and record a reason before changing an entry marked `confirmed (designer)`. The block SHALL instruct agents to use the skill in the matching mode, without being asked, for any request that makes or changes something users see (`build` for a screen, `feature-change` for adding, removing, or moving a feature), to leave requests with nothing users see unaffected, to state a feature's tier, entry location, and steps before adding it, to look at a rendered screen after making or changing it, and, when the skill is not installed, to follow the block's own rules and say that the skill's checks were not run. Re-running SHALL replace the managed block rather than duplicate it, SHALL replace a setup block written earlier by project activation, and SHALL NOT modify content outside the markers. When neither file exists, the skill SHALL ask the user which file to create before writing one.
+After it first creates `product-design/`, or when the documents exist and an instruction file at the target project root has no block, the skill SHALL add a managed block delimited by `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->` to each existing `AGENTS.md` and `CLAUDE.md` at the target project root, instructing agents to read the `product-design/` documents before UI work. The block SHALL also instruct agents, including when the skill is not invoked, to update `EXPERIENCE_MAP.md` and append a `DECISION_LOG.md` entry in the same change whenever they add, remove, or move a feature or change what a confirmed entry describes, and to ask and record a reason before changing an entry marked `confirmed (designer)`. The block SHALL instruct agents to use the skill in the matching mode, without being asked, for any request that makes or changes something users see (`build` for a screen, `feature-change` for adding, removing, or moving a feature), to leave requests with nothing users see unaffected, to state a feature's tier, entry location, and steps before adding it, to look at a rendered screen after making or changing it, and, when the skill is not installed, to follow the block's own rules and say that the skill's checks were not run. The block SHALL list `DESIGN_CONVENTIONS.md`, SHALL instruct agents to follow its conventions, and SHALL instruct them to add a row when the user states a rule or corrects something that will come up again.
+
+The block SHALL carry a version line after its opening marker. Re-running SHALL replace the managed block rather than duplicate it, SHALL replace a setup block written earlier by project activation, and SHALL NOT modify content outside the markers. Once per session, the first time a mode runs, the skill SHALL replace a full block whose version is lower than its own or absent and SHALL say so in one sentence; it SHALL leave a block whose version is higher and SHALL say that the installed skill is older than the project's block. When neither file exists, the skill SHALL ask the user which file to create before writing one.
 
 #### Scenario: Pointer added idempotently
 
@@ -232,52 +240,58 @@ After it first creates `product-design/`, or when the documents exist and an ins
 - **WHEN** `discover` creates `product-design/` in a project whose `CLAUDE.md` holds a setup block with `Status: not started`
 - **THEN** `CLAUDE.md` contains exactly one uiux-director block, it is the block that points to the `product-design/` documents, and it has no `Status:` line
 
+#### Scenario: A block written by an earlier version is brought up to date
+
+- **WHEN** a mode first runs in a session, in a project whose `CLAUDE.md` holds a full block without a version line
+- **THEN** the block between the markers is replaced with the current one, the rest of `CLAUDE.md` is unchanged, and the reply says in one sentence that the block was updated
+
+#### Scenario: A block written by a later version is kept
+
+- **WHEN** a mode first runs in a session, in a project whose block carries a version line one number higher than the installed skill's block
+- **THEN** the block is unchanged and the reply says that the installed skill is older than the project's block
+
 
 <!-- @trace
-source: add-uiux-director-proactive-spectra-bridge
-updated: 2026-12-03
+source: add-uiux-director-project-memory
+updated: 2026-12-08
 code:
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/bun.lock
-  - uiux-director/README.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/index.ts
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - uiux-director/references/md3-token-method.md
-  - anti-ai-style-explainer/README.md
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/Page.tsx
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - scripts/install_agent_skills.mjs
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/design-direction.md
-  - anti-ai-style-explainer/src/theme.ts
-  - uiux-director/assets/agent-pointer.snippet.md
-  - anti-ai-style-explainer/package.json
-  - uiux-director/references/visual-craft.md
-  - uiux-director/assets/agent-pointer.setup.snippet.md
-  - docs/skills-usage.md
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - uiux-director/references/discovery-interview.md
-  - uiux-director/references/product-research.md
-  - uiux-director/references/proactive-use.md
-  - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - README.md
-  - uiux-director/assets/spec-rules.snippet.yaml
-  - uiux-director/references/companion-skills.md
-  - uiux-director/references/spec-changes.md
-  - uiux-director/SKILL.md
+  - uiux-director/references/design-principles.md
   - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
 tests:
-  - scripts/test_install_agent_skills.mjs
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
 -->
 
 ---
@@ -1066,6 +1080,8 @@ tests:
 
 `DECISION_LOG.md` SHALL carry a `Designer:` line after the `Document Language:` line, holding the name or role of the team's designer, or `none`. When the line is missing, the skill SHALL ask once whether the team has a designer who will confirm or take over the design, at the first of these moments: after the direction is chosen in `discover`, at the `review` hand-back, or at the start of `designer-check`. When the request itself shows that the team has a designer, the skill SHALL ask only for the designer's name or role. It SHALL record the answer and SHALL NOT ask again while a value exists. The question at the `review` hand-back SHALL NOT count toward the three confirmation questions. With `Designer: none` the skill SHALL treat the product manager's confirmations as final and SHALL NOT suggest a designer check. With a designer on record, the Direction Summary of `DESIGN_DIRECTION.md` SHALL show a `Designer check` value of `waiting` before any check, `partly` with the date of the last check while questions from it are open, or the date and name of the completed check. The skill SHALL add the row when an existing document lacks it. A check that is not complete SHALL be listed as an open question owned by the designer and SHALL NOT block any mode.
 
+The `Designer:` line SHALL stay the record of whether the team has a designer. When a person whose role is designer is added to the Team section, the skill SHALL write their name on the line; when a person answers the role question as the designer, the skill SHALL NOT ask the designer question again.
+
 #### Scenario: Designer is asked about once
 
 - **WHEN** the product manager chooses a direction in `discover` in a project whose `DECISION_LOG.md` has no `Designer:` line
@@ -1076,42 +1092,53 @@ tests:
 - **WHEN** `DECISION_LOG.md` contains `Designer: none` and `build` adds a fourth screen
 - **THEN** the skill gives no designer check advice and treats the product manager's confirmed direction as final
 
+#### Scenario: A designer who introduces themselves fills the line
+
+- **WHEN** a person answers the role question with 「設計」 in a project whose `DECISION_LOG.md` has no `Designer:` line, and the git user name is `Amy`
+- **THEN** the Team section gains a row for `Amy` with Decides `design`, the line reads `Designer: Amy`, and the designer question is not asked
+
 
 <!-- @trace
-source: add-uiux-director-skill
-updated: 2026-12-02
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
 code:
-  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
-  - anti-ai-style-explainer/package.json
-  - uiux-director/SKILL.md
-  - uiux-director/assets/direction-comparison.template.html
-  - anti-ai-style-explainer/src/theme.ts
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
-  - anti-ai-style-explainer/bun.lock
-  - anti-ai-style-explainer/.prettierrc
-  - anti-ai-style-explainer/src/Root.tsx
-  - anti-ai-style-explainer/eslint.config.mjs
-  - uiux-director/assets/review-report.template.html
-  - uiux-director/references/review-report-template.md
-  - uiux-director/references/persona-walkthrough.md
-  - anti-ai-style-explainer/tsconfig.json
-  - anti-ai-style-explainer/src/Explainer.tsx
-  - anti-ai-style-explainer/src/Page.tsx
   - anti-ai-style-explainer/src/BeforeScreen.tsx
-  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
-  - anti-ai-style-explainer/remotion.config.ts
-  - anti-ai-style-explainer/src/AfterScreen.tsx
-  - uiux-director/references/color-system.md
-  - uiux-director/scripts/color-check.mjs
-  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
-  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
-  - anti-ai-style-explainer/src/changes.ts
-  - anti-ai-style-explainer/src/fonts.ts
   - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
   - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
 tests:
   - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
 -->
 
 ---
@@ -3787,4 +3814,1092 @@ code:
   - anti-ai-style-explainer/bun.lock
 tests:
   - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Design conventions document
+
+The skill SHALL keep the product's own rules for repeated design choices in `product-design/DESIGN_CONVENTIONS.md`, created from the skill's template the first time a convention is recorded. The document SHALL hold six sections, Layout, Wording, Color Use, Type Use, Components And Patterns, and States And Feedback, each a table with one row per convention, followed by a Retired section. Each row SHALL carry an ID made of its section's prefix (`LAY-`, `WORD-`, `COL-`, `TYPE-`, `COMP-`, `STATE-`) and a number that is never reused, the convention in one sentence, an example screen, the screens the product manager excepted, the source, the confirmation, and the date it was recorded.
+
+A section SHALL hold at most twelve active rows. Before adding a thirteenth, the skill SHALL merge two rows that say the same thing, move one to the token, shared component, or direction decision that can hold it, or retire one that no screen follows. A retired row SHALL move to the Retired section with the date and the reason and SHALL NOT be deleted. A choice that changes how the whole product looks SHALL be recorded as a direction decision in `DESIGN_DIRECTION.md` and SHALL NOT be recorded as a convention.
+
+#### Scenario: The first convention creates the document
+
+- **WHEN** a convention is recorded in a project whose `product-design/` folder has no `DESIGN_CONVENTIONS.md`
+- **THEN** the file is created from the template with the six sections and the Retired section, and the convention is the first row of its section with the ID ending in `-1`
+
+#### Scenario: A full section is tidied before it grows
+
+- **WHEN** the Wording section holds twelve active rows and a new wording convention is to be recorded
+- **THEN** one existing row is merged, moved, or retired first, the Wording section still holds at most twelve active rows, and any retired row appears under Retired with a date and a reason
+
+##### Example: row shape
+
+| ID | Convention | Example | Exceptions | Source | Confirmation | Since |
+| --- | --- | --- | --- | --- | --- | --- |
+| WORD-1 | 按鈕用動詞開頭，四個字以內 | 新增股票面板 | — | PM 在對話中說的，2026-12-08 | confirmed | 2026-12-08 |
+| LAY-1 | 主要操作固定在畫面底部，一個區域只有一個 | 自選股首頁 | 設定 | 自選股首頁、新增股票面板，2026-12-08 | unconfirmed | 2026-12-08 |
+
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Conventions learned from the conversation
+
+The skill SHALL record a convention when one of the following happens, and SHALL NOT wait to be asked.
+
+- When the product manager states a rule that applies beyond the screen at hand, the skill SHALL record it in the product manager's words as `confirmed` and SHALL say in one sentence of the reply which convention was recorded.
+- When the product manager corrects a result and the same situation will occur on other screens, the skill SHALL record the correction as an `unconfirmed` convention and SHALL say in one sentence that later screens will follow it unless the product manager limits it to this screen.
+- When the agent makes, on a second screen or for a second element of the same kind, the same choice it made earlier, the skill SHALL record that choice once as an `unconfirmed` convention whose source names both screens, and SHALL NOT record it again for each screen.
+- When the product manager explicitly accepts a screen, the conventions first recorded from that screen that the rendered screen shows SHALL become `confirmed`.
+- When the designer's answer in a designer check is a rule, the skill SHALL record it as `confirmed (designer)`. When `fix` resolves a selected finding at a layer shared by several screens, the skill SHALL record the resulting rule as `confirmed` with the finding ID as its source.
+
+An `unconfirmed` convention SHALL NOT have a row under Open Questions: its Confirmation value is the record. The sentence that states a convention SHALL NOT be rewritten to say something else: when the rule changes, the skill SHALL retire the row with the new row's ID as the reason and SHALL write the new rule as a new row under the next number. Recording or replacing a convention SHALL NOT change screens outside the request; the screens known to do it another way SHALL be named in one row under Open Questions owned by the product manager, and the reply's sentence SHALL give their count.
+
+A correction that applies to one screen only SHALL be recorded in that screen's entry and SHALL NOT become a convention. When `review` runs in a project that has no `DESIGN_CONVENTIONS.md`, the skill SHALL record at most eight practices that the product already follows on two or more core-task screens as `unconfirmed` conventions whose source names the review and the screens.
+
+#### Scenario: The product manager states a rule
+
+- **WHEN** the product manager writes 「以後按鈕都用動詞開頭」 during `build`
+- **THEN** the Wording section gains a `confirmed` row in those words, and the reply says in one sentence that it was recorded as a convention and that later screens follow it
+
+#### Scenario: A correction that will come up again
+
+- **WHEN** the product manager writes 「這個空狀態太囉嗦，一句話就好」 about one screen and the product has other screens with empty states
+- **THEN** the screen is changed, the States And Feedback section gains an `unconfirmed` row, and the reply says in one sentence that later screens will do the same unless the product manager says it is only for this screen
+
+#### Scenario: A correction replaces a convention
+
+- **WHEN** `STATE-1` is `unconfirmed` as an empty state of a bold line and a sentence, two screens follow it, and the product manager says about a third screen that one sentence is enough
+- **THEN** the third screen is changed, `STATE-1` moves to Retired with `STATE-2` named in its reason, `STATE-2` is added as `unconfirmed`, the two earlier screens are not changed, and one row under Open Questions names them and asks whether to change them too
+
+#### Scenario: A correction for one screen only
+
+- **WHEN** the product manager writes 「這一頁的標題改成『我的清單』」
+- **THEN** the title is changed and recorded in that screen's entry, and `DESIGN_CONVENTIONS.md` gains no row
+
+#### Scenario: The agent repeats its own choice
+
+- **WHEN** `build` places the primary action at the bottom of a second screen, as it did on an earlier screen, and no convention covers it
+- **THEN** the Layout section gains one `unconfirmed` row whose source names both screens, and neither screen's entry records the placement separately
+
+#### Scenario: First review of an existing product
+
+- **WHEN** `review` runs in a product with twelve screens and no `DESIGN_CONVENTIONS.md`
+- **THEN** `DESIGN_CONVENTIONS.md` is created with at most eight `unconfirmed` rows, each naming at least two screens where the practice shows
+
+##### Example: confirmation by source
+
+| What happened | Recorded as | Reply |
+| --- | --- | --- |
+| PM: 「金額一律顯示到小數點後兩位」 | `confirmed`, Wording | One sentence naming the convention |
+| PM: 「這個表格太擠」 on a screen, and the product has four tables | `unconfirmed`, Layout | One sentence: later tables follow it unless told otherwise |
+| PM: 「這一頁的按鈕改成藍色」 | The screen's own entry, no convention | No convention sentence |
+| The agent writes a second empty state in the same pattern as the first | `unconfirmed`, States And Feedback | No sentence, and no row under Open Questions |
+| Designer: 「卡片之間一律用 12 的間距」 | `confirmed (designer)`, Layout | Recorded with the designer check |
+
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Deciding with conventions
+
+When the documents leave a choice about what users see open, the skill SHALL decide it from the first of these that speaks to it: a `confirmed` entry about that screen or element, a recorded convention, the recorded design principles in their order, and then the audience and the design evidence. A `confirmed` convention SHALL be treated as a confirmed entry. An `unconfirmed` convention SHALL be followed for consistency, SHALL give way to a confirmed entry or a design principle that disagrees with it, and SHALL then be retired with what it gave way to as the reason.
+
+A choice that follows a recorded convention SHALL NOT be recorded again in the screen's entry and SHALL NOT open a row under Open Questions. When the reply describes a choice that a convention decided, that sentence SHALL name the convention's ID; conventions that decided details the reply does not describe SHALL NOT be listed. Wording or placement that a document recorded before a `confirmed` convention existed, and that the record does not attribute to the product manager, SHALL follow the convention when it is built, and the reply SHALL say what changed; what is already built SHALL be left as it is.
+
+When a request goes against a `confirmed` convention, the skill SHALL do what was asked, SHALL say in one sentence within the director advice limit which convention it differs from, and SHALL ask whether this is an exception for this screen or a change of the rule. Without an answer, the skill SHALL record the screen's entry as `confirmed` and add the screen to the convention's Exceptions. When the product manager says it is the new rule, the skill SHALL retire the row and record the new rule as a `confirmed` row. When a convention reaches three exceptions, the skill SHALL ask once whether it is still the rule. A request that goes against a `confirmed (designer)` convention SHALL follow the rule for designer-confirmed entries.
+
+#### Scenario: A later session follows the conventions
+
+- **WHEN** a new session runs `build` for a new screen in a project whose `DESIGN_CONVENTIONS.md` holds a wording convention for buttons and a layout convention for the primary action
+- **THEN** the new screen follows both without the product manager repeating them, a sentence of the reply that describes the button or the primary action names its convention ID, and `DECISION_LOG.md` gains no Open Question about button wording or the primary action's place
+
+#### Scenario: A request that departs from a convention
+
+- **WHEN** `LAY-1` is `confirmed` as 「主要操作固定在畫面底部」 and the product manager asks for the settings screen's save button at the top
+- **THEN** the button is placed at the top, the reply says in one sentence that this differs from `LAY-1` and asks whether it is an exception or the new rule, and after no answer the settings screen is listed under the Exceptions of `LAY-1`
+
+#### Scenario: A convention with three exceptions
+
+- **WHEN** `LAY-1` already lists 設定 and 匯出 under Exceptions and the product manager asks for the button on a third screen, 個人資料, to go at the top
+- **THEN** 個人資料 is added to the Exceptions of `LAY-1` and the reply asks once whether `LAY-1` is still the rule
+
+#### Scenario: An unconfirmed convention against a principle
+
+- **WHEN** an `unconfirmed` convention says empty states show an illustration and a confirmed design principle says content comes before decoration
+- **THEN** the screen follows the principle and the convention row moves to Retired with the principle named in its reason
+
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Bounded decision log
+
+Each entry the skill appends to `DECISION_LOG.md` SHALL state in one sentence what changed, naming the document and the heading that now hold the content, and in one sentence why, written to fit in about 300 characters. The content itself, such as copy, sizes, states, and token names, SHALL be written in the file that owns it and SHALL NOT be repeated in the entry, and the entry SHALL NOT list what was left unchanged or how the result was checked.
+
+The unconfirmed entries one request adds SHALL share one row under Open Questions that names the screen, how many entries wait, and the documents and headings that hold them, and SHALL NOT repeat what the entries say.
+
+When the Entries section holds more than 30 entries, the skill SHALL move the oldest entries to `product-design/log/<YYYY>.md`, by the year of each entry's date, so that the newest 20 remain. When Resolved Questions holds more than 20 rows, the skill SHALL move the oldest to the same yearly files so that the newest 10 remain. A moved entry SHALL keep its text unchanged, and no entry SHALL be rewritten, summarized, or deleted. `DECISION_LOG.md` SHALL keep a line under each of the two headings that names the yearly files and how many rows each holds.
+
+When the rows under Open Questions owned by the product manager and the `unconfirmed` conventions number eight or more together, the skill SHALL offer once per session, in one sentence after the result, to go through them in one pass. When other offers are due in the same reply, this offer SHALL be made before the ones that propose further work (a designer check for waiting screens, a first review, drafting design principles). After a yes it SHALL list them numbered in one message, the `unconfirmed` conventions first, each by its sentence, then every such row with what the agent currently does about it; SHALL mark the conventions and entries the product manager answers `confirmed`; and SHALL move the answered rows to Resolved Questions. Before listing, a row whose entry no longer exists SHALL be moved to Resolved Questions with the answer `no longer applies` and the reason.
+
+#### Scenario: An entry points to the document instead of repeating it
+
+- **WHEN** `build` makes an empty state with new copy and two motion rows
+- **THEN** the `DECISION_LOG.md` entry names the screen and the documents and headings changed and gives the reason in one sentence, and the copy and the motion values appear only in `EXPERIENCE_MAP.md` and `DESIGN_DIRECTION.md`
+
+##### Example: one entry
+
+| Date | Mode | Change | Reason | Confirmed by |
+| --- | --- | --- | --- | --- |
+| 2026-12-08 | build | 自選股首頁新增空狀態：`EXPERIENCE_MAP.md` › Screens And States › 自選股；`DESIGN_DIRECTION.md` › Motion 兩列 | PM 要求沒有自選股時也要有畫面 | PM in the conversation (the screen); unconfirmed (copy, motion) |
+
+#### Scenario: Old entries move out when the log passes its limit
+
+- **WHEN** the Entries section holds 31 entries, 5 dated 2025 and 26 dated 2026
+- **THEN** the 11 oldest are moved, `product-design/log/2025.md` holds 5 and `product-design/log/2026.md` holds 6 with their text unchanged, `DECISION_LOG.md` keeps the newest 20, and the line under the Entries heading names both files with those counts
+
+#### Scenario: Open questions are offered in one pass
+
+- **WHEN** a `build` reply is due in a project whose Open Questions holds six rows owned by the product manager and whose `DESIGN_CONVENTIONS.md` holds three `unconfirmed` rows
+- **THEN** the reply ends with one sentence offering to go through the nine in one pass, and the offer is not repeated in that session
+
+#### Scenario: The pass is offered before a first review
+
+- **WHEN** a `build` reply is due in a project where eighteen things wait for the product manager and the build has just added the fifth screen with no review recorded
+- **THEN** the reply offers the one pass and does not offer the review, which is left for a later reply
+
+#### Scenario: A planned label gives way to a later convention
+
+- **WHEN** the Feature Registry records a planned feature's entry as 「紀錄」 without saying who chose the word, `WORD-1` is `confirmed` as buttons starting with a verb, and `build` makes that feature
+- **THEN** the entry is built as 「看紀錄」, the Result says the label changed and names `WORD-1`, and the entries already built on that bar are not changed
+
+#### Scenario: The pass lists conventions first
+
+- **WHEN** the product manager accepts the offer in that project
+- **THEN** one message lists nine numbered lines, the three conventions first and each by its sentence, and after the answer 「都可以」 the three conventions read `confirmed` and the six rows are under Resolved Questions
+
+#### Scenario: A question about a screen that was removed
+
+- **WHEN** the pass is prepared and one row names a screen that the Feature Registry marks `removed`
+- **THEN** that row is moved to Resolved Questions with the answer `no longer applies` and the reason, and it is not listed for the product manager
+
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Reading the documents by need
+
+Before UI work in any mode, the skill SHALL read five core documents: `PRODUCT_BRIEF.md`, `DESIGN_DIRECTION.md`, `DESIGN_CONVENTIONS.md`, `EXPERIENCE_MAP.md`, and `DECISION_LOG.md`. It SHALL read the other files in `product-design/` only when the work needs them: the yearly files in `log/` when someone asks why or when something was decided or when a current entry appears to contradict an earlier decision; the latest report in `reviews/` in `review`, `fix`, and `designer-check`; the latest page in `designer-checks/` in `designer-check`; `PERSONAS.md` for a persona walkthrough; `direction-comparison.html` and `color-system.html` when the direction or the colors change; and the screenshots in `references/` for a reference study.
+
+#### Scenario: A build does not read the history
+
+- **WHEN** `build` runs in a project that holds the five core documents, three review reports, and two yearly log files
+- **THEN** the session reads the five core documents and does not read the review reports or the yearly log files
+
+#### Scenario: A question about why
+
+- **WHEN** the product manager asks 「為什麼當初選綠色表示上漲？」 and `DECISION_LOG.md` no longer holds that entry
+- **THEN** the session reads the yearly files in `product-design/log/` and answers from the entry it finds, with its date
+
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Project memory status script
+
+The skill SHALL ship `scripts/project-memory.mjs`, runnable with Node and no installation or network access, with three commands that take the target project's root.
+
+`status` SHALL report the size in characters of each core document and their total; the number of entries, open questions by owner, and resolved questions in `DECISION_LOG.md`, with the yearly files and their counts; the number of active, unconfirmed, and retired conventions and the active count per section; how many decisions wait for the product manager, as the sum of their open questions and the unconfirmed conventions; the number of non-merge commits outside `product-design/` since the documents last changed and that date, or that the check was skipped and why; for `AGENTS.md` and `CLAUDE.md` at the project root, whether the file is absent, has no block, holds a setup block, holds a full block that is current, outdated, or newer than the skill's, or holds markers that are not one pair; and the list of what is due. It SHALL read a log whose decisions are bullets instead of table rows and report that shape. `--json` SHALL print the same as JSON.
+
+`rotate` SHALL carry out the move the Bounded decision log requirement describes. It SHALL verify before writing that the rows kept and the rows moved add up to the rows before and that each moved line appears unchanged in its yearly file; when that fails it SHALL write nothing and exit with code 2. When no limit is passed it SHALL write nothing and say so. `--dry-run` SHALL report what would move and write nothing.
+
+`refresh-block` SHALL replace, in each root instruction file that holds a full block whose version is lower than the skill's or absent, the text between and including the two markers with the skill's current block, and SHALL change nothing outside the markers. It SHALL NOT create a file, add a block to a file that has none, replace a setup block, replace a block whose version is higher, or touch a file whose markers are not one pair.
+
+The script SHALL write only `product-design/DECISION_LOG.md`, files in `product-design/log/`, and root instruction files that already hold a block. It SHALL exit with code 1 when `product-design/DECISION_LOG.md` is missing or the arguments are wrong.
+
+#### Scenario: Status names what is due
+
+- **WHEN** `status` runs on a project with 34 entries, 9 open questions owned by the product manager, and a `CLAUDE.md` whose block has no version line
+- **THEN** the output lists the three counts, reports `CLAUDE.md` as outdated, and lists `rotate`, `confirm-open-questions`, and `refresh-block` as due
+
+##### Example: what is due
+
+| Condition | Due value |
+| --- | --- |
+| 31 entries | `rotate` |
+| 30 entries, 21 resolved questions | `rotate` |
+| 30 entries, 20 resolved questions | (not due) |
+| 8 open questions owned by the product manager | `confirm-open-questions` |
+| 7 owned by the product manager, 5 by engineering | (not due) |
+| 5 open questions owned by the product manager, 3 unconfirmed conventions | `confirm-open-questions` |
+| 4 open questions owned by the product manager, 3 unconfirmed conventions | (not due) |
+| 12 active rows under Wording | `conventions-full:Wording` |
+| 10 commits since the documents changed | `documents-behind` |
+| Core documents total 60,001 characters | `core-size` |
+
+#### Scenario: Rotation keeps every line
+
+- **WHEN** `rotate` runs on a log with 31 table-row entries, 5 dated 2025 and 26 dated 2026
+- **THEN** `DECISION_LOG.md` holds the newest 20, `log/2025.md` holds 5 and `log/2026.md` holds 6, each moved line is identical to its original, and the exit code is 0
+
+#### Scenario: Rotation of a log written as bullets
+
+- **WHEN** `rotate` runs on a log whose 32 decisions are top-level bullets, one of them with two indented continuation lines
+- **THEN** the 12 oldest bullets move with their continuation lines, and `status` afterwards reports 20 entries in the `bullets` shape
+
+#### Scenario: Nothing to rotate
+
+- **WHEN** `rotate` runs on a log with 30 entries and 20 resolved questions
+- **THEN** no file is written, the output says there is nothing to rotate, and the exit code is 0
+
+#### Scenario: An outdated block is replaced and the rest of the file is kept
+
+- **WHEN** `refresh-block` runs on a project whose `CLAUDE.md` holds project instructions before and after a full block without a version line
+- **THEN** the text between the markers equals the skill's current block, the instructions before and after are unchanged byte for byte, and a second run changes nothing
+
+#### Scenario: A newer block is left alone
+
+- **WHEN** `refresh-block` runs on a project whose `AGENTS.md` block carries a version higher than the skill's
+- **THEN** `AGENTS.md` is unchanged and the output reports the block as newer
+
+#### Scenario: No decision log
+
+- **WHEN** any command runs on a folder without `product-design/DECISION_LOG.md`
+- **THEN** nothing is written, the error names the missing file, and the exit code is 1
+
+<!-- @trace
+source: add-uiux-director-project-memory
+updated: 2026-12-08
+code:
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/companion-skills.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/references/build-rules.md
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+-->
+
+---
+### Requirement: Team and decision areas
+
+`DECISION_LOG.md` SHALL hold a Team section, after its header lines and before the entries, with one row per person: who they are, their role, the areas they decide, the date they joined, and the date they left when they have. The areas SHALL be `product` (audience, purpose, features, and flows), `design` (the look and feel: the direction and the conventions), and `engineering` (technical constraints, where data comes from, and logic). A person MAY decide more than one area. Without another statement from the person, a product manager SHALL decide `product`, and `design` as well when the team has no designer; a designer SHALL decide `design`; an engineer SHALL decide `engineering`; a person who does everything SHALL decide all three; and any other role SHALL decide none. The section SHALL NOT record an email address. A person who leaves SHALL keep their row with the date they left.
+
+In a project whose `DECISION_LOG.md` has no Team section, the skill SHALL treat the person in the conversation as deciding `product` and SHALL add the section the first time a role is recorded.
+
+#### Scenario: A solo builder decides every area
+
+- **WHEN** the person answers the role question with 「都自己來」
+- **THEN** the Team section gains one row for them with Decides `product, design, engineering`, and their confirmations in all three areas are recorded as `confirmed`
+
+#### Scenario: A project from before the Team section
+
+- **WHEN** `build` runs in a project whose `DECISION_LOG.md` has a `Designer: none` line and no Team section, and the person does not say who they are
+- **THEN** the request is carried out as for a person who decides `product`, in plain language
+
+##### Example: default areas by role
+
+| Role the person gives | `Designer:` line | Decides |
+| --- | --- | --- |
+| PM | `none` | `product, design` |
+| PM | `Amy` | `product` |
+| designer | any | `design` |
+| engineer | any | `engineering` |
+| 都自己來 | any | `product, design, engineering` |
+| 行銷 | any | — |
+
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Knowing who is in the conversation
+
+The skill SHALL resolve who is in the conversation from the first of these that applies: what the person says about their role in this conversation; the Team row whose name, or the git user name written in parentheses after it, equals the git user name configured for the project, compared without regard to case (when no git user name is configured, the only row of a team of one); otherwise the person is unknown. The skill SHALL ask an unknown person once what they are mainly responsible for in the product, offering product, design, engineering, and all of them, and SHALL record the answer in the Team section so that the person is not asked again. When the name the person gives differs from the git user name and the git user name is theirs, the row SHALL hold the git user name in parentheses after the name; when the git user name is another person's name or another current row already holds it, the row SHALL NOT hold it. A row whose leaving date is filled in SHALL match nobody. When the answer shows that a request this session recorded as `confirmed` lies outside the person's areas, the skill SHALL correct those records to `unconfirmed` in place and open the question for the area's decider.
+
+In `discover` the role question SHALL be asked with the document language question, before any other question. In every other mode the skill SHALL carry out the request first and ask after the result, as the one question of that reply. The first-touch question SHALL be asked alone, and the role question SHALL follow in the next reply. When the role question and the offer to go through open questions in one pass are both due, the role question SHALL come first, and that offer SHALL be made only to a person who decides `product`. When the host cannot ask or the person does not answer, the skill SHALL treat the person as deciding `product` and SHALL record nothing.
+
+#### Scenario: Role is confirmed at the start of discover
+
+- **WHEN** `discover` starts in a project with no `product-design/` folder
+- **THEN** the first message asks the document language and what the person is mainly responsible for, and no interview question comes before both are answered
+
+#### Scenario: A known person is not asked
+
+- **WHEN** a session starts in a project whose Team section holds a row for `Harry` and the git user name is `Harry`
+- **THEN** the skill uses that row's areas and asks no role question
+
+#### Scenario: An unknown person in build
+
+- **WHEN** `build` is requested by a person no Team row matches and who has not said who they are
+- **THEN** the screen is made first, and the reply ends with the role question as its one question
+
+#### Scenario: A name that differs from the git user name
+
+- **WHEN** a person answers the role question with 「我是 PM，叫我 Harry」 and the git user name is `harrychuang`
+- **THEN** the Team row reads `Harry (harrychuang)`, and a later session with the same git user name asks no role question
+
+#### Scenario: A shared machine
+
+- **WHEN** a person answers the role question with 「工程，我是 Ray」 and the git user name is `Harry Chuang`
+- **THEN** the Team row reads `Ray` without the git user name, and a later session with git user name `Harry Chuang` is not taken for Ray
+
+#### Scenario: Someone who left is not recognized
+
+- **WHEN** the Team row that matches the git user name has its leaving date filled in
+- **THEN** the person is treated as unknown and is asked the role question after the result
+
+#### Scenario: What the person says wins over the recorded row
+
+- **WHEN** the Team row for the git user says `PM` and the person writes 「這次我幫設計師 Amy 轉達她的決定」
+- **THEN** the decisions in that message are recorded as the designer's, relayed by the product manager
+
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Status reports the team and the person
+
+The `status` command of `scripts/project-memory.mjs` SHALL report the Team section: whether it exists, how many people it lists who have not left, and who decides each of `product`, `design`, and `engineering`. It SHALL report the person at the keyboard: the configured git user name, whether a Team row matches it, and that row's name, role, and areas. When more than one current row matches, the person SHALL be reported as not known, with the rows that match. It SHALL list `ask-role` as due, after every other due value, when no single row matches. It SHALL NOT write the Team section.
+
+#### Scenario: A known person
+
+- **WHEN** `status` runs with git user name `Tester` on a project whose Team section lists `Tester` as PM deciding `product` and `Amy` as designer deciding `design`
+- **THEN** it reports two people, `Tester` under `product` and `Amy` under `design`, the person as known with role `PM`, and `ask-role` is not due
+
+#### Scenario: An unknown person
+
+- **WHEN** `status` runs on a project whose `DECISION_LOG.md` has no Team section
+- **THEN** it reports that there is no Team section, the person as not known, and `ask-role` as due
+
+##### Example: who is recognized
+
+| Team rows (Who, Until) | Git user name | Known | `ask-role` |
+| --- | --- | --- | --- |
+| `Tester`, — | `Tester` | yes | not due |
+| `Harry (tester)`, — | `Tester` | yes | not due |
+| `Amy`, — | `Tester` | no | due |
+| `Tester`, 2026-12-05 | `Tester` | no | due |
+| `Mia`, — | none | yes (team of one) | not due |
+| `Mia`, — and `Amy`, — | none | no | due |
+| `Ray (Tester)`, — and `小陳 (tester)`, — | `Tester` | no | due |
+
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Speaking and recording by area
+
+The skill SHALL fit what it says to the person it is talking to. To a person who decides `product` it SHALL use plain language, lead with the conclusion and what it means for users, and explain any design term in the same sentence. To a person who decides `design` it MAY use design terms and SHALL name the entries, check IDs, tokens, and conventions concerned. To a person who decides `engineering` it SHALL say what was made, in which files and components, with which tokens and states, which logic was left untouched, and what data is still missing. The parts and limits of a `build` reply SHALL stay the same for every role.
+
+A person SHALL confirm only within the areas they decide. A request outside those areas SHALL still be carried out, SHALL be recorded as `unconfirmed` with who asked for it, and SHALL be covered by an Open Question owned by the area's decider. When such a request would change a `confirmed` entry, the skill SHALL name the entry and who decides it and SHALL ask whether that person agreed; without that agreement it SHALL change the screen only when the person says to go ahead, SHALL leave the entry unchanged, and SHALL open a question for the decider that names the screen that now differs. A question that blocks the work SHALL be put only to a person who decides its area; otherwise the skill SHALL take the option that stays within the recorded limits and record the trade-off as an Open Question.
+
+A technical constraint stated by a person who decides `engineering`, or their answer to an Open Question owned by engineering, SHALL be recorded as `confirmed (engineering)` without resolving a mode. When it answers part of an Open Question, that part SHALL move to Resolved Questions; when it leaves a choice in another area open, the skill SHALL open that question for the area's decider.
+
+#### Scenario: An engineer asks for a visual change
+
+- **WHEN** a person who decides only `engineering` asks to move the primary button of a screen to the top, against no confirmed entry
+- **THEN** the button is moved, the placement is recorded as `unconfirmed` with the engineer named as the one who asked, and an Open Question owned by the product manager or the designer covers it
+
+#### Scenario: An engineer's request would change a confirmed entry
+
+- **WHEN** a person who decides only `engineering` asks to remove a feature that the Feature Registry lists as `active` and confirmed
+- **THEN** the reply names the entry and says the product manager decides it, asks whether the product manager agreed, and the registry row is unchanged until that answer exists
+
+#### Scenario: An engineering constraint is recorded
+
+- **WHEN** a person who decides `engineering` writes 「這個清單 API 一次最多回 50 筆」
+- **THEN** the screen's entry records the limit as `confirmed (engineering)` and the Open Question about it, when one exists, moves to Resolved Questions
+
+##### Example: the same result, said to three people
+
+| To | The result sentence |
+| --- | --- |
+| A person who decides `product` | 「到價提醒的面板做好了，從首頁右上的『提醒』打開；沒有提醒時會看到一句說明和『新增提醒』。」 |
+| A person who decides `design` | 「到價提醒面板做好了：沿用底部面板（COMP-1），空狀態一句話（STATE-1），目標價用 title-large；V4 的間距在 390px 調過一次。」 |
+| A person who decides `engineering` | 「到價提醒面板在 `index.html` 的 `#alerts-sheet`，樣式在 `styles/app.css`，只用 `--md-sys-*` token；提醒清單讀 `sample-alerts.js` 的範例資料，沒有動 `app.js` 既有的函式，真實資料需要一支列出提醒的 API。」 |
+
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Handoff mode
+
+In `handoff` mode the skill SHALL prepare a page for a person who joins the product or takes over a role other than the designer's, and SHALL NOT modify UI source. It SHALL ask at most one question first, who takes over and in which role, when the request does not say. It SHALL write `product-design/handoffs/<YYYY-MM-DD>-<role>.md` from the skill's template, in the document language, with these sections: the product in at most three lines; the direction in at most five lines; who decides what; what waits for this person, at most ten rows, each with what the agent currently does; what is settled in this person's areas, at most ten rows; the ten most recent changes; what matters for this role; which documents to read first; and how to work with the skill. For a product manager the role section SHALL cover the feature registry by status, the core tasks with their counted steps, and the trade-offs not yet decided. For an engineer it SHALL cover where the tokens live in code, the conventions for components and states, the screens and their states, which files hold sample data, the limits of the logic lock, and the questions that wait for engineering.
+
+After the person confirms, the skill SHALL add them to the Team section and, when the request says someone leaves, SHALL fill that person's leaving date with the day the decisions pass on, adding a row for them when they have none. When the person in the conversation is the one taking over, the reply SHALL give the briefing in five to seven sentences before naming the page. A handoff to the designer SHALL be handled by `designer-check`.
+
+#### Scenario: A new product manager takes over
+
+- **WHEN** the product manager writes 「我下週離開，交接給新的 PM 小陳」
+- **THEN** `product-design/handoffs/<today>-pm.md` exists with the nine sections, its Waiting For You section lists at most ten Open Questions owned by the product manager, no UI source file has changed, and the Team section gains a row for 小陳 after the answer and an Until date for the leaving product manager
+
+#### Scenario: A new engineer asks to be briefed
+
+- **WHEN** a person no Team row matches writes 「我是新來的工程師，幫我了解這個產品的設計」
+- **THEN** the reply gives a briefing of five to seven sentences that names where the tokens are and which files hold sample data, then the path of `product-design/handoffs/<today>-engineer.md`, and the Team section gains a row for them with Decides `engineering`
+
+#### Scenario: Handing over to the designer
+
+- **WHEN** the product manager writes 「把這個產品交接給設計師」
+- **THEN** the skill resolves `designer-check` and writes no file under `product-design/handoffs/`
+
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Answering design questions
+
+When a person asks why something is designed as it is, how a state or element should be done, or which of two options fits the product, and asks for no change, the skill SHALL answer directly, SHALL NOT resolve or name a mode, and SHALL NOT ask which mode is meant. It SHALL answer from the `product-design/` documents and SHALL name the document and heading, or the convention ID, that the answer rests on, reading the yearly log files when the answer is there. When the documents do not answer, it SHALL give a recommendation decided in the order that applies while building, a confirmed entry about that screen, a convention, the design principles, then the audience and the evidence, and SHALL say that it is not yet a recorded decision. A question alone SHALL NOT change any document. When the person, within the areas they decide, says the recommendation stands, the skill SHALL record it as their decision.
+
+#### Scenario: A question the documents answer
+
+- **WHEN** an engineer asks 「停用的按鈕要用什麼顏色？」 and a convention `COL-2` covers disabled controls
+- **THEN** the reply answers from `COL-2`, names it, names no mode, and no document changes
+
+#### Scenario: A question about an old decision
+
+- **WHEN** a person asks 「為什麼上漲用紅色？」 and the entry that decided it is in `product-design/log/2025.md`
+- **THEN** the reply gives the reason from that entry with its date
+
+#### Scenario: A question the documents do not answer
+
+- **WHEN** a person asks 「匯出失敗時要用對話框還是提示條？」 and no entry or convention covers it
+- **THEN** the reply recommends one, names the principle or audience reason behind it, says it is not yet recorded, and writes nothing until the person asks for it to be built or, deciding that area, says it stands
+
+<!-- @trace
+source: add-uiux-director-team-roles-and-handoff
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/theme.ts
+  - uiux-director/references/roles.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/skill-routing.md
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/project-memory.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/bun.lock
+  - uiux-director/scripts/project-memory.mjs
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/companion-skills.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+tests:
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Routing to repository skills
+
+The skill SHALL hold a routing table in `references/skill-routing.md` that names every skill of the cm-skills repository that has a `SKILL.md`, and for each one states when it is used, what the skill hands to it, what it returns, and where this skill picks the work up again. The table SHALL mark each skill as a companion, as used on demand, or as not routed, and SHALL list separately the skills it uses that are not kept in cm-skills.
+
+When a request asks for what a routed skill does and that skill is installed, the skill SHALL say in one sentence which skill takes the work and what it is given, and SHALL follow that skill's `SKILL.md`. It SHALL hand over the `product-design/` documents the table names, with `DESIGN_DIRECTION.md` as the recorded direction. Routed work SHALL resolve no mode: the reply SHALL name the skill instead, and the session's status and companion checks SHALL still run first. The skill SHALL hand over the document language with the documents and SHALL recommend it when the routed skill asks which language to write in. When the routed skill requires something to exist before it starts, the skill SHALL follow that skill's order and say so in one sentence. When the routed skill stops partway, the skill SHALL say where its progress is kept and what comes next, and SHALL pick the work up only when it finishes. When a routed skill's rules disagree with a confirmed entry, the confirmed entry SHALL win. The skill SHALL NOT offer a skill the table marks as not routed and SHALL NOT install one on its own initiative; it MAY say what such a skill is for when asked, and MAY install one when the person asks for that skill by name.
+
+#### Scenario: An existing product has no written design system
+
+- **WHEN** a product manager writes 「這個產品已經有畫面了，先幫我整理出設計系統」 and `design-system-extractor` is installed
+- **THEN** the reply says in one sentence that the work goes to `design-system-extractor`, the extraction follows that skill's instructions, and afterwards the `design-system/` package is read as design evidence for the direction
+
+#### Scenario: A routed skill that needs an earlier step first
+
+- **WHEN** a product manager whose documents are in 繁體中文 asks for the design system to become a Storybook library, and the `design-system/` package was only started
+- **THEN** the reply names `design-system-to-storybook`, says that the design-system package has to be finished first, recommends 繁體中文 when the extractor asks for a language, and records no pick-up yet
+
+#### Scenario: Every repository skill is in the table
+
+- **WHEN** the consistency test runs inside the cm-skills repository
+- **THEN** it passes only when each folder with a `SKILL.md` is named in `references/skill-routing.md` and each skill the table marks as kept in cm-skills has a folder
+
+##### Example: situations and the skill that takes them
+
+| The request | Skill |
+| --- | --- |
+| 「先幫我整理出現有的設計系統」 | `design-system-extractor` |
+| 「把設計系統做成 Storybook 元件」 | `design-system-to-storybook` |
+| 「做一個可以點的原型和交接文件」 | `storybook-product-prototype` |
+| 「方向定了，開始正式做 web 版」 | `frontend-product-implementation` |
+| 「做 iOS 和 Android 版」 | `native-product-implementation` |
+| 「把範例資料換成真的 API」 | `production-data-integration` |
+| 「畫面和 Figma 不一樣，幫我修」 | `ui-compare-to-reference` |
+| 「幫我把這個方向做成給主管的簡報」 | `executive-presentation` |
+
+
+<!-- @trace
+source: add-uiux-director-skill-routing
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/README.md
+  - uiux-director/references/skill-routing.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/changes.ts
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - uiux-director/references/build-rules.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/project-memory.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/roles.md
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
+-->
+
+---
+### Requirement: Installing a routed skill on demand
+
+When a request asks for what a skill marked as used on demand does and that skill is not installed, and this skill's own copy is installed at user scope with a cm-skills checkout found, the skill SHALL run that checkout's `scripts/install_agent_skills.mjs` with `--skill <name> --missing-only` for that one skill, SHALL say in one sentence what was installed and from where, and SHALL then read the installed `SKILL.md` and use it in the same session. It SHALL NOT pass `--force`, SHALL NOT remove or replace an installed skill, and SHALL NOT install a name the routing table does not hold.
+
+When a routed skill would only help with a next step, the skill SHALL NOT install it; it SHALL say in at most one sentence, within the limit of one offer per reply, what the skill would do, and SHALL install it only after the person agrees. When installing is not possible, because no checkout is found, the copy sits inside a project, the host cannot run commands, or the command fails or is declined, the skill SHALL give the install command in one sentence and SHALL continue with what it can do itself. A skill that is not kept in cm-skills SHALL never be installed by this skill.
+
+#### Scenario: A needed skill is missing
+
+- **WHEN** a product manager asks for the existing product's design system to be extracted, `design-system-extractor` is not installed, and `uiux-director` is installed in `~/.claude/skills` with a recorded checkout
+- **THEN** the installer runs once with `--skill design-system-extractor --missing-only`, the reply says in one sentence that `design-system-extractor` was installed and from which folder, and the extraction proceeds in the same session
+
+#### Scenario: A skill that would only help next
+
+- **WHEN** `build` finishes a third screen and letting the designer adjust tokens directly in Storybook would be a sensible next step, while `storybook-code-layer` is not installed
+- **THEN** no installer runs, and the reply holds at most one sentence that names a next step
+
+#### Scenario: Installing is not possible
+
+- **WHEN** a routed skill is needed, it is not installed, and no cm-skills checkout is found
+- **THEN** no installer runs, the reply names the missing skill with the command to install it, and the work continues with what this skill does itself
+
+##### Example: need or suggestion
+
+| The request | Skill in question | Treated as | Installer runs |
+| --- | --- | --- | --- |
+| 「幫我整理出這個產品的設計系統」 | `design-system-extractor`, missing | Needed | Yes, for that one skill |
+| 「做一個設定頁」 | `storybook-product-prototype`, installed | Not involved | No |
+| 「做一個設定頁」, and adjusting tokens in Storybook would help later | `storybook-code-layer`, missing | Suggestion | No |
+| 「幫我建 Figma Variables」 | `figma-m3-variables`, missing | Not kept in cm-skills | No |
+
+<!-- @trace
+source: add-uiux-director-skill-routing
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/README.md
+  - uiux-director/references/skill-routing.md
+  - uiux-director/SKILL.md
+  - anti-ai-style-explainer/src/changes.ts
+  - uiux-director/scripts/project-memory.mjs
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - uiux-director/references/build-rules.md
+  - uiux-director/assets/EXPERIENCE_MAP.template.md
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - uiux-director/references/companion-skills.md
+  - uiux-director/references/project-memory.md
+  - uiux-director/references/design-principles.md
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/DECISION_LOG.template.md
+  - uiux-director/references/roles.md
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+  - uiux-director/scripts/test_color_check.test.mjs
+  - uiux-director/scripts/test_project_memory.test.mjs
+  - uiux-director/scripts/test_skill_consistency.test.mjs
 -->

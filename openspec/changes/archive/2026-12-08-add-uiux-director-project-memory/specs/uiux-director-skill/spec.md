@@ -246,7 +246,7 @@ The skill SHALL record its decisions in the target project's `product-design/` f
 #### Scenario: Unconfirmed content is labeled
 
 - **WHEN** the skill writes an inferred or assumed answer the product manager has not confirmed
-- **THEN** the entry is marked as unconfirmed in the document and is listed as an open question in `DECISION_LOG.md`
+- **THEN** the entry is marked as unconfirmed in the document and is listed as an open question in `DECISION_LOG.md`, except an `unconfirmed` convention, whose Confirmation cell is its record
 
 ### Requirement: Agent instruction pointer
 
@@ -281,5 +281,5 @@ The block SHALL carry a version line after its opening marker. Re-running SHALL 
 
 #### Scenario: A block written by a later version is kept
 
-- **WHEN** a mode first runs in a session, in a project whose block carries `<!-- uiux-director:block 3 -->` while the installed skill's block is version 2
+- **WHEN** a mode first runs in a session, in a project whose block carries a version line one number higher than the installed skill's block
 - **THEN** the block is unchanged and the reply says that the installed skill is older than the project's block

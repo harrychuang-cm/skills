@@ -125,3 +125,41 @@ due:
 - 設計師確認變成 `confirmed (designer)` 的慣例、`review` 在沒有慣例文件時記下觀察到的做法、`fix` 修在共用層時記成慣例：沒有演練。
 - 沒有 Node 時照「Without The Script」手動做的流程：沒有演練。
 - 每類 12 條、30／20 筆、8 件這些上限是預設值，只有一個演練專案的數字，沒有長期專案的資料。
+
+## `/spectra-verify` 之後的修正（2026-12-08）
+
+驗證沒有必須先修的問題。修了四處：
+
+| 發現 | 修在哪裡 |
+| --- | --- |
+| `design-principles.md` 說未確認的慣例讓位給原則之後「被改寫」，和「慣例的句子不改寫」相反 | 改成停用，停用原因寫它讓位給哪一條原則（`design-principles.md` › Deciding With Principles） |
+| 規格情境「Unconfirmed content is labeled」要求每個未確認內容都有待確認列，和「未確認的慣例不開列」矛盾 | 情境補上例外：未確認的慣例由 Confirmation 欄記 |
+| 紀錄檔沒有 Entries 或 Decisions 標題時，`rotate` 回報「在上限內」 | 回報沒有可搬的段落；新增一項測試 |
+| 規格情境寫死指示區塊的版本數字 | 改成「比安裝的 skill 高一號」 |
+
+| 檢查（2026-12-08，修正後在主 session 執行） | 結果 |
+| --- | --- |
+| `node --test scripts/test_install_agent_skills.mjs` | 58 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_color_check.test.mjs` | 19 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_reference_measure.test.mjs` | 21 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_project_memory.test.mjs` | 48 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_skill_consistency.test.mjs` | 10 通過、0 失敗 |
+| `uiux-director/SKILL.md` | 222 行（上限 230）、42,886 字元（上限 42,908，現在由一致性測試檢查） |
+
+沒有處理：
+
+- 36 個情境裡有 21 個講的是 AI 的行為，沒有可重複執行的測試；其中 10 個沒有用全新 agent 演練過，演練過的也早於後來的修改。下一個 change（縮減每次要讀的 skill 檔案）驗證時會再演練，一併涵蓋。
+- `status` 不會指出超過約 300 字元的紀錄。列入下一個 change。
+
+## `/spectra-review` 之後的修正（2026-12-08）
+
+審查範圍是 `project-memory.mjs` 與測試，包含後兩個 change 對同一支腳本的修改。沒有必須先修的問題；四個發現都修了，各有一項測試：
+
+| 發現 | 修在哪裡 |
+| --- | --- |
+| 已回答的問題用開立日判斷新舊。很早開立、最近才回答的那一列排在最後時，`rotate` 搬走的是最近回答的十幾列，留下最早回答的 | 已回答的問題改用 Resolved 欄的日期判斷順序 |
+| 紀錄沒有 Entries 或 Decisions 標題、但已回答的問題超過上限時，`rotate` 搬了卻回報「nothing was moved」 | 只有真的沒有搬任何東西時才回報這一句 |
+| 舊格式的條列紀錄，空行之後的縮排段落沒有跟著那一筆搬走 | 空行之後仍是縮排的行，算同一筆 |
+| 測試建立的暫存資料夾沒有刪除 | 測試結束時一併刪除 |
+
+審查另外確認沒有問題的部分：`readTeam`、`readPerson` 對照「who is recognized」七種情況都符合；三支腳本判斷是否直接執行的寫法；指示區塊的讀取與替換；先寫暫存檔、核對通過才改名。

@@ -35,7 +35,7 @@ cm-skills 有 23 個帶 `SKILL.md` 的 skill。`uiux-director` 目前只和其�
 
 ### 對照表放在新的參考檔，SKILL.md 只留一句指向它
 
-`references/skill-routing.md` 用一張表列出每個 skill：什麼情況用、交給它什麼、它交回什麼與設計總監從哪裡接手、屬於哪一種（搭配、按需、不調度）。`SKILL.md` 的 Companion Skills 段落加一段說明與連結，並在四個接點各加半句：`discover` 的下一步、`review` 的 Context（既有產品沒有設計系統文件）、`handoff` 給工程師、`build` 缺資料的控制項。
+`references/skill-routing.md` 用一張表列出每個 skill：什麼情況用、交給它什麼、它交回什麼與設計總監從哪裡接手、屬於哪一種（搭配、按需、不調度）。`SKILL.md` 的 Companion Skills 段落加一段說明與連結，並在四個接點各加半句：`discover` 的下一步（`SKILL.md`）、`review` 走產品時發現沒有設計系統文件（`references/experience-review.md` › Walk The Product）、`handoff` 給工程師（`references/roles.md` › Handoff）、`build` 缺資料的控制項（`references/build-rules.md`）。後三個接點寫在參考檔而不是 `SKILL.md`：`SKILL.md` 離自訂的字元上限只剩個位數，而它的 Review 與 Handoff 段落已經連到這兩份參考檔。「不加 `--force`」等禁止事項寫在 Companion Skills 段落，沒有另外加進 Stops。
 
 不採用的做法：把 19 個 skill 都寫進 `SKILL.md` 的表（行數不夠，而且多數請求用不到）；把它們都登記成相依（安裝 uiux-director 就會裝上 22 個 skill，使用者只要求過三個）。
 

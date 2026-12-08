@@ -51,6 +51,13 @@
     - uiux-director/references/build-rules.md
     - uiux-director/references/experience-review.md
     - uiux-director/scripts/test_skill_consistency.test.mjs
+    - uiux-director/scripts/color-check.mjs
+    - uiux-director/scripts/reference-measure.mjs
+    - uiux-director/scripts/project-memory.mjs
+    - uiux-director/scripts/test_project_memory.test.mjs
+    - uiux-director/scripts/test_color_check.test.mjs
+    - uiux-director/scripts/test_reference_measure.test.mjs
     - README.md
     - docs/skills-usage.md
+    - docs/skills-guide.html
   - Removed: (none)

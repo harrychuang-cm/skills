@@ -53,7 +53,7 @@
 
 - Who 是對方給的名字，沒有給就用 `git config user.name`。不記 email。
 - 人離開時填 Until，不刪列。
-- `Designer:` 那一行繼續是「團隊有沒有設計師」的答案，既有規則都依賴它。Team 裡有決定 `design` 且角色不是 PM 的人時，那一行寫他的名字；那一行是 `none` 時，`design` 由決定 `product` 的人決定。
+- `Designer:` 那一行繼續是「團隊有沒有設計師」的答案，既有規則都依賴它。Team 裡加入角色是設計師的人時，那一行寫他的名字（也決定 `design` 的工程師或 PM 不寫）；那一行是 `none` 時，`design` 由決定 `product` 的人決定。
 - 沒有 Team 段落的舊專案：行為和現在一樣（對話的人當作決定 `product`），第一次問到角色時才加上這個段落。
 
 不採用的做法：另開一份 `TEAM.md`（多一份要讀的文件；Team 很短，而且和 `Designer:` 放在一起才不會兩邊不一致）。
@@ -146,7 +146,7 @@
 
 ### 狀態腳本回報 Team 與現在是誰
 
-`project-memory.mjs status` 新增 `team`（每個範圍由誰決定、有沒有 Team 段落）與 `person`（`git config user.name` 與對到的列；對不到時 `known: false`）。`due` 新增 `ask-role`（`person.known` 為 false 且專案是 git repo 或有 Team 段落時）。腳本不寫 Team；寫入由 AI 在對方回答後做。
+`project-memory.mjs status` 新增 `team`（每個範圍由誰決定、有沒有 Team 段落）與 `person`（`git config user.name` 與對到的列；對不到時 `known: false`）。`due` 新增 `ask-role`（`person.known` 為 false 時就列出，不論專案是不是 git repo、有沒有 Team 段落）。腳本不寫 Team；寫入由 AI 在對方回答後做。
 
 ### SKILL.md 用 Proactive Use 段落換空間
 
@@ -169,7 +169,7 @@
 ```json
 {
   "team": { "exists": true, "people": 2, "decides": { "product": ["Harry"], "design": ["Amy"], "engineering": [] } },
-  "person": { "gitName": "Harry", "known": true, "who": "Harry", "role": "PM", "decides": ["product"] }
+  "person": { "gitName": "Harry", "known": true, "who": "Harry", "role": "PM", "decides": ["product"], "matches": ["Harry"] }
 }
 ```
 

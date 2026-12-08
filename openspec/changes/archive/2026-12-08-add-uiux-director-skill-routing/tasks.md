@@ -6,6 +6,7 @@
 ## 2. SKILL.md、接點與說明
 
 - [x] 2.1 `uiux-director/SKILL.md` 的 Companion Skills 段落加一段指向對照表與三種處理方式的摘要，Loading And Scope 的「不擁有什麼」改成指向對照表，`discover` 的 Next step、`review` 的 Context、Handoff、Stops、Resource Map 各補上接點；`uiux-director/references/roles.md` 的 Handoff（工程師）、`uiux-director/references/build-rules.md` 的 A Control That Needs Missing Data、`uiux-director/references/experience-review.md` 的 Walk The Product 各加一句指向對照表裡對應的 skill。完成時 `SKILL.md` 不超過 230 行、不超過 42,908 字元 [after: 1.2]
+  - 實際位置（2026-12-08 驗證後補記）：`SKILL.md` 只加了 `discover` 的 Next step、Companion Skills 的一段與 Resource Map；`review` 的接點在 `experience-review.md` › Walk The Product，`handoff` 的在 `roles.md` › Handoff，禁止事項寫在 Companion Skills 段落而沒有加進 Stops。原因是 `SKILL.md` 離字元上限只剩個位數。
 - [x] 2.2 `uiux-director/scripts/test_skill_consistency.test.mjs` 依設計決定「測試檢查對照表與 repo 一致」新增一項：在 cm-skills 裡執行時，每個有 `SKILL.md` 的資料夾都出現在 `skill-routing.md`，對照表 Companions 與 On Demand 與 Not Routed 裡的名稱都有資料夾；找不到 repo 時略過。完成時 `node --test uiux-director/scripts/test_skill_consistency.test.mjs` 全數通過，且在 scratch 副本的 repo 根目錄多放一個含 `SKILL.md` 的資料夾時這一項會失敗 [after: 2.1]
 - [x] 2.3 說明文件：`uiux-director/README.md` 的「和其他 skill 的關係」改寫成依階段的對照（什麼時候它會交給別的 skill、什麼時候會幫你裝、什麼時候只會提一句），並在限制裡寫明對照表的內容要在其他 skill 改版時人工更新；repo 的 `README.md` 與 `docs/skills-usage.md` 補上一句。完成時一致性測試的連結檢查通過 [after: 2.1]
 
