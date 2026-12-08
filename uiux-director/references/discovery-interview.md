@@ -14,7 +14,9 @@ Use this in `discover` to get from a product idea to a confirmed `PRODUCT_BRIEF.
 
 ## Before The First Question
 
-If `DECISION_LOG.md` has no recognizable `Document Language:` line, the document language question comes first (see SKILL.md › Document Language).
+If `DECISION_LOG.md` has no recognizable `Document Language:` line, the document language question comes first (see SKILL.md › Document Language). When the person is not known yet, the same message also asks what they are responsible for in the product, and no interview question comes before both are answered ([roles.md](roles.md) › Who Is In The Conversation):
+
+> 開始之前先確認兩件事：設計文件要用繁體中文（建議）、英文，還是其他語言？另外，你在這個產品主要負責什麼：產品（PM）、設計、工程，還是都自己來？
 
 ## Stop Conditions
 

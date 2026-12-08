@@ -22,12 +22,12 @@ const MARKDOWN = ["SKILL.md", "README.md", ...list("references", /\.md$/), ...li
 // Limits the host and the maintainers set on SKILL.md.
 const MAX_LINES = 230;
 const MAX_DESCRIPTION = 1024;
-const REQUIRED_IN_DESCRIPTION = ["without being named", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI"];
+const REQUIRED_IN_DESCRIPTION = ["without being named", "product managers, designers, and engineers", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI", "交接"];
 
 // The full instruction block. When its text changes, raise the number on its
 // "uiux-director:block <n>" line and update both values here: projects are brought up to date
 // by comparing that number, so a changed text under an old number never reaches them.
-const BLOCK = { version: 2, sha256: "7bca3aede17572584c5f4a7e3f39c4a29a1d9106bf9efe05a95e177c4160da03" };
+const BLOCK = { version: 3, sha256: "829c829a3e2a09731504e551bf2d05d5631755faafd94c4e795059f39bdff618" };
 
 // Documents the skill writes into a target project, and the template that gives their headings.
 const PRODUCT_DOCUMENTS = {
@@ -139,14 +139,19 @@ test("the modes are the same in the mode table and the log template", () => {
   const skill = read("SKILL.md");
   const table = skill.slice(skill.indexOf("| Mode | For | Output |"), skill.indexOf("When no mode is named"));
   const modes = [...table.matchAll(/^\| `([a-z-]+)` \|/gm)].map((match) => match[1]);
-  assert.ok(modes.length >= 6);
+  assert.deepEqual(modes, ["discover", "build", "review", "fix", "feature-change", "designer-check", "handoff"]);
   const template = read("assets/DECISION_LOG.template.md");
   for (const mode of modes) assert.ok(template.includes(mode), `the log template's Mode cell offers ${mode}`);
 });
 
 test("the templates hold the sections the status script reads", () => {
   const log = headings("assets/DECISION_LOG.template.md");
-  for (const name of ["Entries", "Open Questions", "Resolved Questions"]) assert.ok(log.includes(name), `DECISION_LOG has ${name}`);
+  for (const name of ["Team", "Entries", "Open Questions", "Resolved Questions"]) assert.ok(log.includes(name), `DECISION_LOG has ${name}`);
+  assert.ok(read("assets/DECISION_LOG.template.md").includes("## Team\n\n| Who | Role | Decides | Since | Until |\n"), "DECISION_LOG has the Team table");
+  const handoff = headings("assets/HANDOFF.template.md");
+  for (const name of ["The Product", "The Direction", "Who Decides What", "Waiting For You", "What Is Settled", "Recent Changes", "For Your Role", "Where To Look", "Working With The Director"]) {
+    assert.ok(handoff.includes(name), `the handoff page has ${name}`);
+  }
   const conventions = read("assets/DESIGN_CONVENTIONS.template.md");
   for (const name of ["Layout", "Wording", "Color Use", "Type Use", "Components And Patterns", "States And Feedback"]) {
     assert.ok(
@@ -171,6 +176,7 @@ test("the instruction block's version goes up whenever its text changes", () => 
     "The block's text changed. Raise the number on its uiux-director:block line, then set BLOCK.version and BLOCK.sha256 in this test to the new values.",
   );
   assert.ok(text.includes("`DESIGN_CONVENTIONS.md`"), "the block lists the conventions document");
+  assert.ok(text.includes("Team section") && text.includes("`handoff`"), "the block says who decides what and how to hand over");
   const setup = read("assets/agent-pointer.setup.snippet.md");
   assert.match(setup, /^Status:/m, "the setup block is told apart by its Status line");
   assert.ok(!/uiux-director:block/.test(setup), "the setup block carries no version");

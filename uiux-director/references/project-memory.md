@@ -54,7 +54,7 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, how many commits the documents are behind the code, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
 
 | `due` | Do |
 | --- | --- |
@@ -63,6 +63,7 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `documents-behind` | Say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it |
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
 | `conventions-full:<Section>` | Tidy that section before adding a row to it (Design Conventions, A Full Section) |
+| `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
 
 The other block states need no command: `setup`, `no-block`, and `no-file` (the project has no such file) follow [proactive-use.md](proactive-use.md) › Writing The Block, which asks at most once and not at all after `Instruction block: declined`; for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
@@ -72,6 +73,7 @@ The other block states need no command: `setup`, `no-block`, and `no-file` (the 
 When Node is not available, do the same by reading:
 
 - Count the rows of Entries, Open Questions by owner, and Resolved Questions in `DECISION_LOG.md`, and the rows of each section of `DESIGN_CONVENTIONS.md`.
+- Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
 - In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
 - Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes.
 - To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
@@ -169,7 +171,7 @@ When the documents leave a choice about what users see open, decide from the fir
 Open Questions is a list of what the PM has not looked at, and it only helps while it is short enough to read.
 
 - **What waits for the PM** is the rows they own plus the `unconfirmed` conventions, which have no row of their own. A row about a convention is opened only for a real question: screens that still do it another way, or a conflict with a principle.
-- **At eight or more waiting** (`confirm-open-questions`), offer once in the session, in one sentence after the result ([proactive-use.md](proactive-use.md) › Offers, which puts it ahead of the offers that would add to the pile). The offer is the reply's one question: when the reply already asks one, it waits for the next reply.
+- **At eight or more waiting** (`confirm-open-questions`), offer once in the session, to a person who decides `product` ([roles.md](roles.md) › Confirming By Area), in one sentence after the result ([proactive-use.md](proactive-use.md) › Offers, which puts it ahead of the offers that would add to the pile). The offer is the reply's one question: when the reply already asks one, it waits for the next reply.
 
   > 有 9 個設計選擇還沒跟你確認過，要不要花兩分鐘一次看完？
 

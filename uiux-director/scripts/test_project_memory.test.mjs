@@ -14,6 +14,8 @@ import {
   readBlock,
   readConventions,
   readLog,
+  readPerson,
+  readTeam,
   refreshBlock,
   rotate,
   status,
@@ -23,6 +25,13 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPT = path.join(HERE, "project-memory.mjs");
 const CONVENTIONS_TEMPLATE = fs.readFileSync(path.join(HERE, "..", "assets", "DESIGN_CONVENTIONS.template.md"), "utf8");
+
+// The git user name every test sees, whatever this machine's git configuration says. The default
+// log below lists that person, so that `ask-role` is due only in the tests about it.
+process.env.GIT_CONFIG_COUNT = "1";
+process.env.GIT_CONFIG_KEY_0 = "user.name";
+process.env.GIT_CONFIG_VALUE_0 = "Tester";
+const TEAM = [["Tester", "PM", "product, design", "2026-12-01", ""]];
 
 // ---------- Fixtures ----------
 
@@ -41,7 +50,8 @@ const openRow = (n, owner) => `| 2026-12-0${(n % 9) + 1} | 問題 ${n} | \`EXPER
 const resolvedRow = (date, n) => `| ${date} | 2026-12-08 | 已回答的問題 ${n} | 可以 | PM in the conversation |`;
 
 // A log in the template's shape. `entries` are dates, oldest first.
-function tableLog({ entries = [], open = [], resolved = [] } = {}) {
+// `team` is a list of rows, or null for a log from before the Team section existed.
+function tableLog({ entries = [], open = [], resolved = [], team = TEAM } = {}) {
   return [
     "# Decision Log（決策紀錄）",
     "",
@@ -53,6 +63,9 @@ function tableLog({ entries = [], open = [], resolved = [] } = {}) {
     "## A heading inside a comment is not a section",
     "-->",
     "",
+    ...(team
+      ? ["## Team（團隊）", "", "| Who | Role | Decides | Since | Until |", "| --- | --- | --- | --- | --- |", ...team.map((row) => `| ${row.join(" | ")} |`), ""]
+      : []),
     "## Entries（紀錄）",
     "",
     "| Date | Mode | Change | Reason | Confirmed by |",
@@ -181,6 +194,9 @@ test("status: a template that was never filled in counts as empty", () => {
   assert.equal(counted.entries, 0);
   assert.equal(counted.openQuestions.total, 0);
   assert.equal(counted.resolved, 0);
+  const team = readTeam(template);
+  assert.equal(team.exists, true);
+  assert.equal(team.people, 0);
   assert.deepEqual(readConventions(CONVENTIONS_TEMPLATE).byTopic, {
     Layout: 0,
     Wording: 0,
@@ -285,6 +301,103 @@ test("status: 34 entries, 9 PM questions and a block without a version name thre
     { file: "AGENTS.md", state: "no-file" },
     { file: "CLAUDE.md", state: "outdated", version: null, current: currentBlock().version },
   ]);
+});
+
+// ---------- Team and person ----------
+
+const teamLog = (team, extra = {}) => ({ "product-design/DECISION_LOG.md": tableLog({ team, ...extra }) });
+
+test("team: counts who decides each area, and leaves out a row whose Until is filled in", () => {
+  const team = readTeam(
+    tableLog({
+      team: [
+        ["Tester", "PM", "product", "2026-12-01", ""],
+        ["Amy", "designer", "design", "2026-12-02", "—"],
+        ["Ray", "engineer", "engineering", "2026-11-01", "2026-12-05"],
+        ["Mia", "founder", "product, design, engineering", "2026-12-06", ""],
+      ],
+    }),
+  );
+  assert.equal(team.exists, true);
+  assert.equal(team.people, 3);
+  assert.deepEqual(team.decides, { product: ["Tester", "Mia"], design: ["Amy", "Mia"], engineering: ["Mia"] });
+});
+
+test("person: the git user name matches a Team row, so nothing is asked", () => {
+  const report = status(project(teamLog([["Tester", "PM", "product", "2026-12-01", ""], ["Amy", "designer", "design", "2026-12-02", ""]])));
+  assert.deepEqual(report.team, { exists: true, people: 2, decides: { product: ["Tester"], design: ["Amy"], engineering: [] } });
+  assert.deepEqual(report.person, { gitName: "Tester", known: true, who: "Tester", role: "PM", decides: ["product"], matches: ["Tester"] });
+  assert.deepEqual(report.due, []);
+});
+
+test("person: a git user name the Team does not hold makes ask-role due", () => {
+  const report = status(project(teamLog([["Amy", "designer", "design", "2026-12-02", ""]])));
+  assert.deepEqual(report.person, { gitName: "Tester", known: false, who: null, role: null, decides: [], matches: [] });
+  assert.deepEqual(report.due, ["ask-role"]);
+});
+
+test("person: a log from before the Team section existed makes ask-role due", () => {
+  const report = status(project(teamLog(null)));
+  assert.deepEqual(report.team, { exists: false, people: 0, decides: { product: [], design: [], engineering: [] } });
+  assert.equal(report.person.known, false);
+  assert.deepEqual(report.due, ["ask-role"]);
+});
+
+test("person: someone who left is no longer recognized", () => {
+  const report = status(project(teamLog([["Tester", "PM", "product", "2026-11-01", "2026-12-05"], ["Amy", "PM", "product", "2026-12-05", ""]])));
+  assert.equal(report.person.known, false);
+  assert.deepEqual(report.team.decides.product, ["Amy"]);
+  assert.deepEqual(report.due, ["ask-role"]);
+});
+
+test("person: the name a person gave and the git user name in parentheses both match, whatever the case", () => {
+  const team = readTeam(tableLog({ team: [["Harry (tester)", "PM", "product", "2026-12-01", ""], ["艾咪（amy-chen）", "designer", "design", "2026-12-02", ""]] }));
+  assert.equal(readPerson(team, "Tester").who, "Harry (tester)");
+  assert.equal(readPerson(team, "harry").who, "Harry (tester)");
+  assert.equal(readPerson(team, "Amy-Chen").role, "designer");
+  assert.equal(readPerson(team, "Chen").known, false);
+});
+
+test("person: without a git user name, a team of one is that person and a larger team is asked", () => {
+  const one = status(project(teamLog([["Mia", "founder", "product, design, engineering", "2026-12-06", ""]])), { gitName: null });
+  assert.deepEqual(one.person, { gitName: null, known: true, who: "Mia", role: "founder", decides: ["product", "design", "engineering"], matches: ["Mia"] });
+  assert.deepEqual(one.due, []);
+  const two = status(project(teamLog([["Mia", "founder", "product", "2026-12-06", ""], ["Amy", "designer", "design", "2026-12-06", ""]])), { gitName: null });
+  assert.deepEqual(two.person, { gitName: null, known: false, who: null, role: null, decides: [], matches: [] });
+  assert.deepEqual(two.due, ["ask-role"]);
+});
+
+test("person: a git user name that two Team rows hold tells nobody apart, so ask-role is due", () => {
+  const root = project(teamLog([["Ray (Tester)", "engineer", "engineering", "2026-12-08", ""], ["小陳 (tester)", "PM", "product, design", "2026-12-08", ""]]));
+  const report = status(root);
+  assert.equal(report.person.known, false);
+  assert.deepEqual(report.person.matches, ["Ray (Tester)", "小陳 (tester)"]);
+  assert.deepEqual(report.due, ["ask-role"]);
+  assert.match(run(["status", root]).out, /^person: 2 Team rows share it, so it tells nobody apart: Ray \(Tester\), 小陳 \(tester\) \(git user name "Tester"\)$/m);
+});
+
+test("person: ask-role comes after everything else that is due", () => {
+  const root = project(teamLog(null, { entries: dates(2026, 31), open: Array(8).fill("PM") }));
+  assert.deepEqual(status(root).due, ["rotate", "confirm-open-questions", "ask-role"]);
+});
+
+test("status: prints the team and the person", () => {
+  const root = project(teamLog([["Tester", "PM", "product", "2026-12-01", ""], ["Amy", "designer", "design", "2026-12-02", ""]]));
+  const known = run(["status", root]).out;
+  assert.match(known, /^team: 2 people \(product: Tester; design: Amy; engineering: nobody\)$/m);
+  assert.match(known, /^person: Tester, PM, decides product \(git user name "Tester"\)$/m);
+  const unknown = run(["status", project(teamLog(null))]).out;
+  assert.match(unknown, /^team: no Team section yet$/m);
+  assert.match(unknown, /^person: not in the Team section \(git user name "Tester"\)$/m);
+  assert.match(unknown, /ask-role: after the result, ask once what the person in the conversation is responsible for/);
+});
+
+test("status never writes the Team section", () => {
+  const root = project(teamLog(null));
+  const before = snapshot(root);
+  run(["status", root]);
+  run(["status", root, "--json"]);
+  assert.deepEqual(snapshot(root), before);
 });
 
 // ---------- Rotate ----------

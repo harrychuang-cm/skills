@@ -44,7 +44,7 @@ Read <cm-skills path>/frontend-product-implementation/SKILL.md and follow that w
 | 確保 UI 開發遵循設計系統規則 | `$ds-governance` | 搭配實作類 skill 使用，先檢查 tokens、元件庫、i18n，缺 token/元件要先問。（本 repo 維護；已授權的同範圍變更不重問） |
 | 把畫面修成跟參考來源一致 | `$ui-compare-to-reference` | 參考來源可以是 Figma、設計圖，或另一個平台的原始碼（網頁 ↔ App 互為標準）。修在 token 或共用元件上，不是修在單一畫面。 |
 | 畫面看起來很 AI、很罐頭，想找出原因並修掉 | `$anti-ai-style` | 把「AI 味」當成沒人做過的決定：逐項找出來、判斷有沒有設計依據、說清楚要換成什麼。沒有參考稿也能用。 |
-| PM 想讓 AI 做的畫面有設計方向、使用者不會迷路 | `$uiux-director` | 給 PM 的設計總監：釐清 TA、定出有設計概念、設計原則、字體計畫與動效的方向，做畫面時照方向做並自己檢查，健檢使用者會不會迷路、功能是不是藏太深。不用點名，做畫面、加頁面時就會用到。 |
+| PM 想讓 AI 做的畫面有設計方向、使用者不會迷路 | `$uiux-director` | 產品團隊的設計總監（PM、設計師、工程師都能用）：釐清 TA、定出有設計概念、設計原則、字體計畫與動效的方向，做畫面時照方向做並自己檢查，健檢使用者會不會迷路、功能是不是藏太深。不用點名，做畫面、加頁面時就會用到。 |
 | 產出設計落差稽核報告 | `$ui-pixel-align-report` | 兩邊都抽成同一份規格再比對，產出截圖證據、嚴重度、歸屬層級的離線 HTML 報告與 `findings.json`。 |
 | 一個平台做完了，把功能交接給另一個平台並對齊 | `$platform-parity-handoff` | 先端合入整合分支後，從合併 diff 與原始碼產出九章交接包；次端實作前定位、實作後逐項對齊，只讀不改。 |
 | 判斷 Figma 端修改要不要同步回 Storybook | `$figma-sync-back` | 三方比對分辨 Figma 改了／程式碼改了／兩邊都改，產出分流報告；只判斷、不動程式碼。 |
@@ -129,7 +129,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 
 ### `$uiux-director`
 
-用途：給產品經理用的 UI/UX 與動效設計總監。先釐清產品給誰用、核心任務是什麼，再定出設計方向並寫進目標專案的 `product-design/`，之後不管哪個 AI 做畫面都照這份方向做。
+用途：產品團隊的 UI/UX 與動效設計總監，PM、設計師、工程師都能用；它會先確認你負責什麼，依角色調整說法，並只讓負責的人定案。先釐清產品給誰用、核心任務是什麼，再定出設計方向並寫進目標專案的 `product-design/`，之後不管哪個 AI 做畫面都照這份方向做。
 
 適合情境：
 
@@ -137,8 +137,9 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - vibe coding 做到一半，擔心使用者會迷路、核心功能藏太深、畫面很像模板。
 - 要加、刪、搬功能，想先知道會不會把重要功能擠深。
 - 要找團隊的設計師確認，或交接給設計師。
+- 有人加入或接手產品（新的 PM、工程師），需要一頁交接；或只是想問「為什麼這樣設計」。
 
-六個模式：
+七個模式：
 
 - `discover`：一次問一題釐清 TA 與產品目的，研究參考產品，把 PM 喜歡的參考截圖量成可以借的做法，起草設計原則，做兩到三個方向的比較頁（每個方向有設計概念、識別點、字體計畫與動效性格），PM 選定後寫成文件。
 - `build`：照設計方向做畫面與元件，做完把畫面跑出來自己檢查視覺工藝（V1–V14）與動效（MO1–MO10），回覆最多四個部分。
@@ -146,12 +147,13 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `fix`：只修 PM 勾選的項目，只動畫面，不碰資料流、state、API 與事件邏輯。
 - `feature-change`：增刪搬功能前先說明放哪、要點幾下；專案有 Spectra 或 OpenSpec 時可以走變更提案。
 - `designer-check`：整理一頁設計師 30 分鐘看得完的確認單，決定寫回文件。
+- `handoff`：有人加入或接手時，寫一頁交接文件（等他回答的事、已經定案的事、最近的變更、依角色不同的重點）。
 
 會產出（在目標專案的 `product-design/`）：
 
 - `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`DESIGN_CONVENTIONS.md`（設計慣例：從你說過和糾正過的事累積的產品規則）、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`（最多 30 筆，更早的原文搬到 `log/年份.md`）
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
-- `reviews/` 底下的健檢報告
+- `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件
 
 搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。
 

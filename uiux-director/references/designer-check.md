@@ -11,8 +11,9 @@ It exists because the other modes are a closed loop between the PM and the AI: t
 | Audience, purpose, features, and flows | `PRODUCT_BRIEF.md`, the Feature Registry | The PM | The designer asks and suggests |
 | Look and feel: the design concept and signature elements, the design principles, the eight decisions, density, the token plan with its type and shape character and its motion plan (how the product moves) | `DESIGN_DIRECTION.md` | The designer, when the team has one. Until the check, the PM's choice stands and `build` uses it | The PM chooses among candidates and may ask for a change with a reason |
 | Navigation and core-task paths | `EXPERIENCE_MAP.md` | The PM and the designer; either may confirm | Every change is logged with a reason |
+| Technical constraints, where data comes from, the logic | The constraint in the entry it limits; Open Questions owned by `engineering` | Engineering | The PM and the designer design within a stated constraint |
 
-With `Designer: none` the PM decides all three and this mode is not offered.
+With `Designer: none` the PM decides the first three and this mode is not offered. Who holds each of these on this product is in the Team section of `DECISION_LOG.md` ([roles.md](roles.md) › The Three Areas).
 
 Nobody needs the other's approval to act. What the table fixes is whose answer settles a disagreement, and that a change to the other side's decision is asked about first and logged with a reason.
 
@@ -62,7 +63,7 @@ Ask at most one thing before writing the page: the `Designer:` line when it is m
 
 ## When The Designer Works Directly
 
-A designer may use the other modes themselves, for example `fix` or `build` on the screens that matter most. What they decide there is recorded the same way: the entry it changes becomes `confirmed (designer)` and the log names them. Prefer changes at the token or shared-component layer (`fix` › Layers), so that screens built later inherit them instead of losing them.
+A designer may use the other modes themselves, for example `fix` or `build` on the screens that matter most. They are known from what they say or from their Team row ([roles.md](roles.md) › Who Is In The Conversation). What they decide there is recorded the same way: the entry it changes becomes `confirmed (designer)` and the log names them. Prefer changes at the token or shared-component layer (`fix` › Layers), so that screens built later inherit them instead of losing them.
 
 ## After A Designer-Confirmed Entry Changes
 

@@ -8,6 +8,7 @@ Designer: <name or role | none>
 Written by uiux-director into the target project's product-design/ folder.
 - The Document Language line above is read before any other document is written. A missing or unrecognizable line means first use: ask the user once, with 繁體中文 as the first, recommended option, then write for example "Document Language: zh-Hant (繁體中文)" or "Document Language: en (English)".
 - The Designer line names the team's designer by name or role, or holds "none" when the team has no designer. Leave the line out until the question has been asked (SKILL.md › The Designer); a missing line means "not asked yet". With "none", the PM's confirmations are final. With a designer, entries the designer decided or reviewed are written `confirmed (designer)` in their documents; each change to such an entry gets an entry here with the reason and a row under Open Questions owned by the designer.
+- The Team section lists who works on the product: Who (the name the person gives; when the git user name differs, add it in parentheses, and never an email address), Role in their own word, Decides (`product`, `design`, `engineering`: one or more, or — for none), Since, and Until once they leave. A row is added only from what a person says about themselves or what a decider says about someone joining; a person who leaves keeps their row with Until filled in (uiux-director/references/roles.md › The Team Section). A person confirms only inside the areas they decide.
 - A Spec rules line exists only in a project that manages features through change proposals (a spec folder such as openspec/), and only after the question was asked (uiux-director/references/spec-changes.md › Adding The Rules). It sits after the Designer line, separated by a blank line: "Spec rules: added <YYYY-MM-DD> (<path to config.yaml>)" or "Spec rules: declined <YYYY-MM-DD>". A missing line means "not asked yet"; after either value the question is not asked again.
 - An Instruction block line exists only after the PM declined an instruction file or had the block removed (uiux-director/references/proactive-use.md › Writing The Block). It sits after the lines above, separated by a blank line: "Instruction block: declined <YYYY-MM-DD>". A missing line means "not asked yet"; with the line present, no session asks again, and enabling the skill for the project removes it.
 - Headings and table headers stay in English. When the Document Language is not English, append the translation in full-width parentheses. Write narrative content in the document language.
@@ -16,11 +17,17 @@ Written by uiux-director into the target project's product-design/ folder.
 - This file stays short. Past 30 entries the oldest move, text unchanged, to product-design/log/<YYYY>.md and the newest 20 stay; past 20 answered questions the newest 10 stay. `node <skill>/scripts/project-memory.mjs rotate <project root>` does the move and keeps the line `Earlier entries: log/2025.md (12), log/2026.md (40)` under the Entries heading (`Earlier answers:` under Resolved Questions). Nothing is rewritten, summarized, or deleted.
 -->
 
+## Team
+
+| Who | Role | Decides | Since | Until |
+| --- | --- | --- | --- | --- |
+| <name> | <PM \| designer \| engineer \| their own word> | <product, design, engineering: one or more, or —> | <YYYY-MM-DD> | <YYYY-MM-DD, once they leave> |
+
 ## Entries
 
 | Date | Mode | Change | Reason | Confirmed by |
 | --- | --- | --- | --- | --- |
-| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check> | <one sentence: what changed, naming the document and heading that hold it> | <one sentence: why> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM"> |
+| <YYYY-MM-DD> | <discover \| build \| review \| fix \| feature-change \| designer-check \| handoff> | <one sentence: what changed, naming the document and heading that hold it> | <one sentence: why> | <who, and how: "PM in the conversation", "PM via comparison page", "designer (name) in the conversation", "designer (name), relayed by PM", "engineer (name) in the conversation"> |
 
 ## Open Questions
 

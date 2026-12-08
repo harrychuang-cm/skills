@@ -58,6 +58,8 @@ const BLOCK_VERSION = /<!--\s*uiux-director:block\s+(\d+)\s*-->/;
 const INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md"];
 const SNIPPET = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "agent-pointer.snippet.md");
 const POINTERS = { entries: "Earlier entries:", resolved: "Earlier answers:" };
+// What a person on the team can settle. A role is only what they call themselves.
+export const AREAS = ["product", "design", "engineering"];
 
 class UsageError extends Error {}
 
@@ -252,6 +254,70 @@ export function readConventions(text) {
   return result;
 }
 
+const columnNames = (item) => (item.header ? cells(item.header.text).map((name) => name.replace(/\s*[（(].*$/, "")) : []);
+
+// "Harry (harrychuang)" -> ["harry", "harrychuang"]: the name a person gave and, in parentheses,
+// the git user name when it differs. Both identify them.
+function namesOf(who) {
+  const inside = who.match(/[（(]([^（()）]+)[)）]\s*$/);
+  const names = [who.replace(/\s*[（(][^（()）]*[)）]\s*$/, "")];
+  if (inside) names.push(inside[1]);
+  return names.map((name) => name.trim().toLowerCase()).filter(Boolean);
+}
+
+// The Team section of DECISION_LOG.md: who is on the product and which areas each decides.
+// A row whose Until is filled in has left: it decides nothing and matches nobody.
+export function readTeam(text) {
+  const team = { exists: false, people: 0, decides: { product: [], design: [], engineering: [] }, members: [] };
+  const parsed = splitSections(text);
+  const section = parsed.sections.find((candidate) => /^team$/i.test(candidate.name));
+  if (!section) return team;
+  team.exists = true;
+  for (const item of sectionItems(parsed.lines, section).items) {
+    if (item.kind !== "row") continue;
+    const names = columnNames(item);
+    const row = cells(item.text[0]);
+    const cell = (name, fallback) => {
+      const column = names.findIndex((candidate) => candidate.toLowerCase() === name);
+      return (row[column >= 0 ? column : fallback] ?? "").trim();
+    };
+    const until = cell("until", 4);
+    if (until !== "" && !/^[—–-]+$/.test(until)) continue;
+    const decides = AREAS.filter((area) => new RegExp(`\\b${area}\\b`, "i").test(cell("decides", 2)));
+    team.members.push({ who: cell("who", 0), role: cell("role", 1), decides });
+  }
+  team.people = team.members.length;
+  for (const member of team.members) for (const area of member.decides) team.decides[area].push(member.who);
+  return team;
+}
+
+// Who is at the keyboard, as far as the files can tell: the Team row whose name is the git user
+// name. Without a git user name, a team of one is that person. A git user name that two rows
+// hold is a shared machine: it tells nobody apart, so the person is unknown.
+export function readPerson(team, gitName) {
+  const name = gitName ? gitName.trim() : "";
+  let matches = [];
+  if (name) matches = team.members.filter((candidate) => namesOf(candidate.who).includes(name.toLowerCase()));
+  else if (team.members.length === 1) matches = [team.members[0]];
+  const member = matches.length === 1 ? matches[0] : null;
+  return {
+    gitName: name || null,
+    known: member !== null,
+    who: member ? member.who : null,
+    role: member ? member.role : null,
+    decides: member ? member.decides : [],
+    matches: matches.map((candidate) => candidate.who),
+  };
+}
+
+function gitUserName(root) {
+  try {
+    return git(root, ["config", "user.name"]) || null;
+  } catch {
+    return null;
+  }
+}
+
 function git(root, args) {
   return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
 }
@@ -298,7 +364,8 @@ export function readBlock(text, current) {
   return { state, version, start, stop };
 }
 
-export function status(root) {
+// `gitName` is read from git unless given (null means there is none).
+export function status(root, { gitName } = {}) {
   const designDir = path.join(root, "product-design");
   const logText = readIfPresent(path.join(designDir, "DECISION_LOG.md"));
   if (logText === null) throw new UsageError(`No product-design/DECISION_LOG.md in ${root}`);
@@ -322,6 +389,8 @@ export function status(root) {
     archives: readArchives(designDir),
   };
   const conventions = readConventions(readIfPresent(path.join(designDir, "DESIGN_CONVENTIONS.md")));
+  const { members, ...team } = readTeam(logText);
+  const person = readPerson({ members }, gitName === undefined ? gitUserName(root) : gitName);
   const freshness = readFreshness(root);
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
@@ -351,8 +420,9 @@ export function status(root) {
   for (const topic of TOPICS) if (conventions.byTopic[topic] >= TOPIC_LIMIT) due.push(`conventions-full:${topic}`);
   if (freshness.checked && freshness.commitsSince >= BEHIND_LIMIT) due.push("documents-behind");
   if (coreCharacters > CORE_SIZE_LIMIT) due.push("core-size");
+  if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, freshness, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, waitingForPm, team, person, freshness, instructionBlock, due };
 }
 
 const DUE_TEXT = {
@@ -361,6 +431,7 @@ const DUE_TEXT = {
   "refresh-block": "run `refresh-block` and say in one sentence that the block was updated",
   "documents-behind": "say how far the documents are behind and offer a review",
   "core-size": "the core documents are large: see which one, and tidy it",
+  "ask-role": "after the result, ask once what the person in the conversation is responsible for",
 };
 
 function formatStatus(report) {
@@ -393,6 +464,21 @@ function formatStatus(report) {
   out.push(
     `waiting for the PM: ${waiting.total} (${waiting.openQuestions} open questions, ` +
       `${waiting.conventions} unconfirmed conventions; one pass is offered at ${waiting.limit})`,
+  );
+  const { team, person } = report;
+  if (team.exists) {
+    const areas = AREAS.map((area) => `${area}: ${team.decides[area].join(", ") || "nobody"}`).join("; ");
+    out.push(`team: ${team.people} ${team.people === 1 ? "person" : "people"} (${areas})`);
+  } else {
+    out.push("team: no Team section yet");
+  }
+  const gitName = person.gitName ? `git user name "${person.gitName}"` : "no git user name";
+  out.push(
+    person.known
+      ? `person: ${person.who}, ${person.role || "no role given"}, decides ${person.decides.join(", ") || "nothing"} (${gitName})`
+      : person.matches.length > 1
+        ? `person: ${person.matches.length} Team rows share it, so it tells nobody apart: ${person.matches.join(", ")} (${gitName})`
+        : `person: not in the Team section (${gitName})`,
   );
   out.push(
     freshness.checked

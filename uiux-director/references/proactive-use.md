@@ -30,7 +30,7 @@ It applies when all of these hold:
 
 A PM who names the skill, or asks for a direction or a review, does not get the question: resolve the mode as usual (SKILL.md › Modes).
 
-Ask before changing any UI file, in the conversation language, with the recommended answer first: the direction when the target has no screens yet, the review when it has. Ask nothing else in that reply; what the requested screen needs is asked after the answer.
+Ask before changing any UI file, in the conversation language, with the recommended answer first: the direction when the target has no screens yet, the review when it has. Ask nothing else in that reply; what the requested screen needs is asked after the answer, and the role question ([roles.md](roles.md) › Who Is In The Conversation) waits for the next reply.
 
 > 這個專案還沒有設計方向，動手之前先確認一件事：
 >
@@ -116,6 +116,6 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 - **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
 - **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 6.
 
-Five screens, seven days, and eight open questions are defaults with no measurement behind them. When use shows they are wrong, change them here and in the two places that repeat them: SKILL.md › Proactive Use And The Instruction Block (the screen count) and the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md) (both).
+Five screens, seven days, and eight open questions are defaults with no measurement behind them. When use shows they are wrong, change them here and in the place that repeats the first two: the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md).
 
 Two things are not offers and always happen: before adding a feature, state its tier, entry location, and steps ([feature-change.md](feature-change.md)); after making or changing a screen, look at the rendered result (visual-craft.md › Look At The Result).
