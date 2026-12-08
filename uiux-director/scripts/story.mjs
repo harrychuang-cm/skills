@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { cells, sectionItems, splitSections } from "./project-memory.mjs";
-import { UsageError, list, readPng } from "./screen-history.mjs";
+import { MODES, UsageError, keepsNone, list, readPng } from "./screen-history.mjs";
 
 const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "story.template.html");
 const STAGE = { width: 1920, height: 1080 };
@@ -159,13 +159,16 @@ function readIfPresent(file) {
 
 // ---------- draft ----------
 
-// Every entry of the decision log and of the yearly files under log/, as one line of text each.
+// Every entry of the decision log and of the yearly files under log/, as one line of text each,
+// in the order they were made: the yearly files hold what was moved out of the log, so they come
+// first, and a file written newest first is read from its end.
 export function readEntries(dir) {
-  const files = [["DECISION_LOG.md", path.join(dir, "DECISION_LOG.md")]];
+  const files = [];
   const logDir = path.join(dir, "log");
   if (fs.existsSync(logDir)) {
     for (const name of fs.readdirSync(logDir).sort()) if (name.endsWith(".md")) files.push([`log/${name}`, path.join(logDir, name)]);
   }
+  files.push(["DECISION_LOG.md", path.join(dir, "DECISION_LOG.md")]);
   const entries = [];
   for (const [source, file] of files) {
     const text = readIfPresent(file);
@@ -173,8 +176,9 @@ export function readEntries(dir) {
     const parsed = splitSections(text);
     const section = parsed.sections.find((candidate) => candidate.key === "entries");
     if (!section) continue;
-    for (const item of sectionItems(parsed.lines, section).items) {
-      if (!item.date) continue;
+    const items = sectionItems(parsed.lines, section).items.filter((item) => item.date);
+    if (items.length > 1 && items[0].date > items[items.length - 1].date) items.reverse();
+    for (const item of items) {
       const line =
         item.kind === "row"
           ? cells(item.text[0]).filter((cell) => cell !== "" && cell !== item.date).join("｜")
@@ -191,7 +195,7 @@ function slugOf(text) {
 
 // The mode a log entry starts with, when it names one: "2026-12-04：（build）…", "(fix) …", or a
 // row's cell.
-const ENTRY_MODE = /^(?:\d{4}-\d{2}-\d{2}\s*[：:]\s*)?[（(]?\s*(discover|build|review|fix|feature-change|designer-check|handoff)(?=[\s）)｜,，、:：]|$)/;
+const ENTRY_MODE = new RegExp(`^(?:\\d{4}-\\d{2}-\\d{2}\\s*[：:]\\s*)?[（(]?\\s*(${MODES.filter((mode) => mode !== "baseline" && mode !== "rebuilt").join("|")})(?=[\\s）)｜,，、:：]|$)`);
 
 // The snapshots of one feature or one screen, oldest first, as the steps of a story file, with
 // the log entries of their dates. A log entry that names the subject and that no snapshot tells
@@ -242,6 +246,8 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
   const telling = (entry) => entry.text.includes(subject) && (wanted === "" || entry.text.includes(wanted));
   const pictured = steps.length;
   const since = pictured > 0 ? steps[0].date : null;
+  // A project that keeps no screen history gets no rebuilt picture, so none is offered.
+  const declined = keepsNone(readIfPresent(path.join(dir, "DECISION_LOG.md")));
   const screens = [...new Set((all ?? []).map((row) => row.screen))];
   const modeOf = (entry) => (entry.text.match(ENTRY_MODE) ?? [])[1] ?? "";
   // The entries of a day that its snapshots tell. When the day has no more entries than features
@@ -294,6 +300,7 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
       first: dated[0] ?? null,
       last: dated[dated.length - 1] ?? null,
       keptSince: all && all.length > 0 ? all.map((row) => row.date).sort()[0] : null,
+      declined,
     };
   }
   // Oldest first. Within a date: the steps told before its pictures, the pictures, the steps told
@@ -332,7 +339,7 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
   const older = since === null ? 0 : told.filter((step) => step.date < since).length;
   // For each step, the log entry it was made from; null for a step that has a picture.
   const madeFrom = steps.map((step) => entryOf.get(step) ?? null);
-  return { outcome: "drafted", file: relative(root, file), steps, entries: madeFrom, log, long: steps.length > LONG_STORY, pictured, fromLog: told.length, since, older };
+  return { outcome: "drafted", file: relative(root, file), steps, entries: madeFrom, log, long: steps.length > LONG_STORY, pictured, fromLog: told.length, since, older, declined };
 }
 
 // ---------- build ----------
@@ -403,7 +410,11 @@ export function slideCount(story) {
 export function build(root, storyFile, { template = TEMPLATE } = {}) {
   const dir = designDir(root);
   if (!storyFile) throw new UsageError("the story file is missing");
-  const file = path.resolve(storyFile);
+  // The path draft printed starts at the project root, which is not always the current folder.
+  const file = [path.resolve(storyFile), path.resolve(root, storyFile)].find((place) => fs.existsSync(place));
+  if (!file) throw new UsageError(`${storyFile} does not exist, in the current folder or in ${root}`);
+  const home = path.join(dir, "stories");
+  if (!fs.existsSync(home) || fs.realpathSync(path.dirname(file)) !== fs.realpathSync(home)) throw new UsageError(`${storyFile} is not in ${relative(root, home)}/: a story and its page are kept there`);
   let story;
   try {
     story = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -561,24 +572,31 @@ export function frames(htmlFile, { out, chrome, env = process.env, run = spawnSy
   if (!browser) return { outcome: "no-chrome" };
   const html = path.resolve(htmlFile);
   const folder = path.resolve(out ?? html.replace(/\.html$/i, "") + "-slides");
-  fs.mkdirSync(folder, { recursive: true });
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), "story-browser-"));
+  // Photographed somewhere else first: the folder gets every picture or none, and a picture of
+  // an earlier, longer story does not stay among them.
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), "story-shots-"));
   const files = [];
   try {
     for (let n = 1; n <= page.slides; n++) {
-      const file = path.join(folder, `slide-${String(n).padStart(2, "0")}.png`);
-      fs.rmSync(file, { force: true });
+      const name = `slide-${String(n).padStart(2, "0")}.png`;
+      const file = path.join(work, name);
       const result = run(
         browser,
         ["--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--force-device-scale-factor=1", `--user-data-dir=${profile}`, `--window-size=${STAGE.width},${STAGE.height}`, `--screenshot=${file}`, `${pathToFileURL(html).href}#still-${n}`],
         { encoding: "utf8", timeout: 120_000 },
       );
       if (result.status !== 0 || !fs.existsSync(file)) return { outcome: "chrome-failed", slide: n, detail: tail(result.stderr) || (result.error ? result.error.message : "") };
-      files.push(file);
+      files.push(name);
     }
+    fs.mkdirSync(folder, { recursive: true });
+    for (const old of fs.readdirSync(folder)) if (/^slide-\d+\.png$/.test(old)) fs.rmSync(path.join(folder, old), { force: true });
+    for (const name of files) fs.copyFileSync(path.join(work, name), path.join(folder, name));
   } finally {
     fs.rmSync(profile, { recursive: true, force: true });
+    fs.rmSync(work, { recursive: true, force: true });
   }
+  files.splice(0, files.length, ...files.map((name) => path.join(folder, name)));
   return { outcome: "frames", folder, files, seconds: page.seconds };
 }
 
@@ -606,10 +624,11 @@ export function ffmpegArgs(files, { seconds = SECONDS, fade = FADE, blend = true
 
 export const videoLength = (slides, seconds = SECONDS, fade = FADE, blend = true) => Math.round((slides * seconds - (blend ? (slides - 1) * fade : 0)) * 10) / 10;
 
-// Whether this ffmpeg can blend two pictures. A build without the filter still joins them.
-function canBlend(encoder, run) {
+// What this ffmpeg answers when asked for its filters: whether it runs at all, and whether it
+// can blend two pictures. A build without the filter still joins them.
+function askFfmpeg(encoder, run) {
   const result = run(encoder, ["-hide_banner", "-filters"], { encoding: "utf8", timeout: 30_000 });
-  return /\bxfade\b/.test(result.stdout ?? "");
+  return { runs: result.status === 0, blend: /\bxfade\b/.test(result.stdout ?? ""), detail: tail(result.stderr) || (result.error ? result.error.message : "") };
 }
 
 // The page as an MP4: the pictures of `frames`, each held for a while and blended into the next.
@@ -619,16 +638,23 @@ export function video(htmlFile, { out, seconds, chrome, ffmpeg, env = process.en
   if (!(typeof hold === "number" && hold >= 2 && hold <= 30)) throw new UsageError("--seconds is not a number from 2 to 30");
   const encoder = findFfmpeg({ ffmpeg, env });
   if (!encoder) return { outcome: "no-ffmpeg" };
+  if (!find({ chrome, env })) return { outcome: "no-chrome" };
+  // An ffmpeg that does not run is found out before the browser photographs every slide.
+  const asked = askFfmpeg(encoder, run);
+  if (!asked.runs) return { outcome: "ffmpeg-failed", detail: asked.detail };
+  const blend = asked.blend;
   const target = path.resolve(out ?? path.resolve(htmlFile).replace(/\.html$/i, "") + ".mp4");
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "story-frames-"));
   try {
     const shot = frames(htmlFile, { out: work, chrome, env, run, find });
     if (shot.outcome !== "frames") return shot;
+    // Filmed somewhere else first: a film that fails halfway never stands where a whole one is
+    // expected, and the film of an earlier run stays until this one is whole.
+    const film = path.join(work, "film.mp4");
+    const result = run(encoder, ffmpegArgs(shot.files, { seconds: hold, blend, out: film }), { encoding: "utf8", timeout: 600_000 });
+    if (result.status !== 0 || !fs.existsSync(film)) return { outcome: "ffmpeg-failed", detail: tail(result.stderr) || (result.error ? result.error.message : "") };
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.rmSync(target, { force: true });
-    const blend = canBlend(encoder, run);
-    const result = run(encoder, ffmpegArgs(shot.files, { seconds: hold, blend, out: target }), { encoding: "utf8", timeout: 600_000 });
-    if (result.status !== 0 || !fs.existsSync(target)) return { outcome: "ffmpeg-failed", detail: tail(result.stderr) || (result.error ? result.error.message : "") };
+    fs.copyFileSync(film, target);
     return { outcome: "video", file: target, slides: shot.files.length, length: videoLength(shot.files.length, hold, FADE, blend), blend, bytes: fs.statSync(target).size };
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -684,7 +710,8 @@ function formatNothing(result, askedForLog) {
   if (result.entries === 0) return `${kept}, and no log entry names ${result.subject} either, so there is nothing to tell. Check the name against EXPERIENCE_MAP.md; nothing was written`;
   const span = result.first === result.last ? result.first : `${result.first} to ${result.last}`;
   const entries = `${result.entries} log ${result.entries === 1 ? "entry names" : "entries name"} ${result.subject} (${span})`;
-  return `${kept}. ${entries}. Nothing was written: ask which way to go (story.md › Without Snapshots)${askedForLog ? "" : ", and draft again with --log for a story told from the log alone"}`;
+  const ways = result.declined ? "this project keeps no screen history, so rebuilding is not offered; ask whether to tell it from the log alone" : "ask which way to go";
+  return `${kept}. ${entries}. Nothing was written: ${ways} (story.md › Without Snapshots)${askedForLog ? "" : ", and draft again with --log for a story told from the log alone"}`;
 }
 
 // The start of a log entry, without its date, enough to tell it from the others of its date.
@@ -714,7 +741,7 @@ function formatDraft(result) {
     else lines.push(`${index + 1}. ${step.date}  ${step.mode || "log"}  ${step.screen || "(screen to fill)"}  no picture; from the entry "${excerpt(result.entries[index].text)}": write its headline from that entry, or leave the step out when the entry did not change what the screen shows`);
   });
   if (result.fromLog > 0 && result.pictured === 0) lines.push("no picture of this subject is kept: every slide will say so");
-  else if (result.older > 0) lines.push(`pictures start on ${result.since}: the ${count(result.older)} before it ${result.older === 1 ? "is" : "are"} told from the log, and the reply offers to rebuild ${result.older === 1 ? "that screen" : "those screens"} from git (story.md › Without Snapshots)`);
+  else if (result.older > 0) lines.push(`pictures start on ${result.since}: the ${count(result.older)} before it ${result.older === 1 ? "is" : "are"} told from the log, and ${result.declined ? "the reply offers no rebuilding, because this project keeps no screen history" : `the reply offers to rebuild ${result.older === 1 ? "that screen" : "those screens"} from git`} (story.md › Without Snapshots)`);
   lines.push("log entries of those dates; the reason of a step is in the entry of its date and mode that names its screen, and an entry that changed the screen and has no step is added by hand as a step without a picture:");
   for (const day of result.log) {
     if (day.entries.length === 0) lines.push(`${day.date}: no entry`);

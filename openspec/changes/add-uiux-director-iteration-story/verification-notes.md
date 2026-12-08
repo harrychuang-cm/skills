@@ -10,13 +10,14 @@
 | `node --test uiux-director/scripts/test_color_check.test.mjs` | 19 通過、0 失敗 |
 | `node --test uiux-director/scripts/test_reference_measure.test.mjs` | 21 通過、0 失敗 |
 | `node --test uiux-director/scripts/test_project_memory.test.mjs` | 51 通過、0 失敗 |
-| `node --test uiux-director/scripts/test_skill_consistency.test.mjs` | 14 通過、0 失敗 |
+| `node --test uiux-director/scripts/test_skill_consistency.test.mjs` | 15 通過、0 失敗 |
 | `node --test uiux-director/scripts/test_reading_list.test.mjs` | 26 通過、0 失敗 |
 | `node --test uiux-director/scripts/test_screen_history.test.mjs` | 25 通過、0 失敗 |
-| `node --test uiux-director/scripts/test_story.test.mjs` | 30 通過、0 失敗；瀏覽器與 ffmpeg 以替身程式代替 |
+| `node --test uiux-director/scripts/test_story.test.mjs` | 38 通過、0 失敗；瀏覽器與 ffmpeg 以替身程式代替 |
+| 全部測試檔一起跑（含 `scripts/test_install_agent_skills.mjs` 58 項） | 253 通過、0 失敗（最後一次修正之後由主 session 執行） |
 | `node uiux-director/scripts/reading-list.mjs --check` | 通過 |
-| `reading-list.mjs --sizes` | `story` 29,151 字元（上限 32,000）；`build` 86,786（90,000）、`review` 74,219（78,000）、`fix` 67,277（70,000）、`handoff` 28,211（31,000）、`route` 26,857（30,000）、Every Mode 22,225（24,000），其餘清單都在上限內 |
-| `uiux-director/SKILL.md` | 229 行（上限 230）、44,102 字元（上限由 42,908 調為 44,200）；description 1,021 字元（上限 1,024），必要的詞都在 |
+| `reading-list.mjs --sizes` | `story` 30,625 字元（上限 32,000）；`build` 86,786（90,000）、`review` 74,219（78,000）、`fix` 67,277（70,000）、`handoff` 28,211（31,000）、`route` 26,857（30,000）、Every Mode 22,225（24,000），其餘清單都在上限內 |
+| `uiux-director/SKILL.md` | 229 行（上限 230）、44,137 字元（上限由 42,908 調為 44,200）；description 1,021 字元（上限 1,024），必要的詞都在 |
 | `spectra validate add-uiux-director-iteration-story` | valid；`spectra analyze` 只有 2 則建議（兩個情境沒有附具體範例），沒有 Critical 或 Warning |
 | 其他 skill（`anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`、`executive-presentation`） | 對 `4248e89` 的 `git diff` 0 行 |
 | V1–V14、MO1–MO10、C1–C9 編號 | 沒有變動，也沒有出現 V15、MO11、C10 以上的編號 |
@@ -41,6 +42,7 @@
 
 - **頁與頁之間的淡入淡出沒有用真的 ffmpeg 跑過。** 這台機器沒有安裝 ffmpeg；試著把 ffmpeg 裝進暫存資料夾時被權限系統擋下，沒有繞過。能用的那一個（別的專案資料夾裡現成的檔案，只執行、沒有修改）不含 `xfade`，所以實際跑到的是「直接切換」這條路；淡入淡出只有參數字串的單元測試。
 - **影片沒有人看過。** 只確認了編碼、尺寸、長度與檔案大小。
+- **由 AI 執行的三種情境沒有演練過：** 完全沒有截圖的主題（先問、回答之前什麼都不寫）、以功能而不是畫面為主題的故事、專案說過不留截圖時不提議補拍。這三種只有腳本輸出的測試。
 - **從 git 重建舊畫面的規則，修正之後沒有重新演練。** 全新 agent 照修正前的規則做過一次（見下一節第二輪），找到的問題已經修進 `story.md` 與 `draft`；修正後的行為只有單元測試，以及拿演練專案重新跑 `draft` 的輸出核對過。
 - **`/spectra-verify` 與 `/spectra-review`** 的結果見本檔最後一節。
 - 全新 agent 的演練見下一節。
@@ -79,3 +81,43 @@
 - 對話者回答角色時，Team 表已有同一人但名稱和 git 使用者名稱不同（`Harry` 與 `Harry Chuang`），`roles.md` 沒有說怎麼比對。屬於 `roles.md`，不在這個 change 的範圍。
 - 使用者對「一次看完待確認事項」說「先不用」之後該怎麼記，`project-memory.md` 與 `proactive-use.md` 都沒有寫。同樣不在範圍內。
 
+## 說明頁（任務 3.1）
+
+說明頁不在 repo 裡，是另外發佈的頁面。這個 change 的內容發佈為 Version 14（`1796713890-cefe`，分享範圍是整個組織）。改到的區塊（「把演變做成可以簡報的頁面」與相鄰的「每一版的畫面都留下來」）用無頭 Chrome 在 1280 與 390 兩種寬度各截圖看過：文字沒有被切掉，卡片沒有超出畫面。演練之後的修正沒有改到說明頁上的任何一句話，所以沒有再發佈新版本。
+
+## `/spectra-verify` 與 `/spectra-review` 的結果
+
+兩項檢查都以唯讀方式對 `4248e89..be51a22` 執行。它們不能寫入暫存資料夾，所以沒有自己跑會建立臨時專案的測試檔；測試結果以上面主 session 執行的為準。
+
+**`/spectra-verify`**：四項需求都找得到實作，腳本的情境都有測試。唯一的 Critical 是任務 4.3（重裝兩份安裝副本）當時還沒做。Warning 與建議的處理：
+
+| 發現 | 處理 |
+| --- | --- |
+| 影片做到一半失敗時留下壞掉的 MP4，而且先刪掉了上一支好的影片 | 已修：影片先寫在暫存資料夾，完整了才放到頁面旁邊；新增測試（替身 ffmpeg 寫到一半才失敗） |
+| 逐頁截圖做到一半失敗時，前面幾頁的圖留在資料夾裡 | 已修：先拍到暫存資料夾，全部成功才換進去；新增測試（第 3 頁才失敗） |
+| `story.md` 允許把補拍的圖併進沒有圖的步驟、而且不計入「拿掉幾步」，規格寫的是不能合併 | 規格補上這個例外 |
+| `reading-list.mjs`「遇到再讀」不再列已經印過的段落，規格與提案沒寫 | 規格與提案都補上 |
+| 驗證紀錄的數字是舊的、提到的「最後一節」不存在、說明頁的檢查沒有紀錄 | 本檔已更新 |
+| 「`story` 閱讀清單只印 story 需要的內容」沒有測試 | 已在 `test_skill_consistency.test.mjs` 加一項 |
+| 幾個由 AI 執行的情境沒有演練，或只照修正前的規則演練過 | 沒有補做，列在「沒有驗證到的項目」 |
+| 測試缺結束碼的檢查 | 補了「沒有截圖紀錄時結束碼 0」「故事檔不存在或不在 `stories/` 時結束碼 1」 |
+| `build` 不為 baseline 與沒有原因的 rebuilt 回報 `no-reason`，規格寫的是每一步 | 規格補上這個例外 |
+| 規格有一句少了逗號 | 已修 |
+| 專案說過不留截圖時，`draft` 仍然叫 AI 提議補拍 | 已修：`draft` 讀到 `Screen history: declined` 時改說不提議；新增測試 |
+| `build` 會把頁面寫到 `stories/` 以外 | 已修：故事檔不在 `product-design/stories/` 時拒絕 |
+| description 拿掉 `optionally with AI personas`，設計文件沒交代 | 設計文件補上 |
+| 同一天的紀錄都不是截圖拍到的改動時，步驟排在截圖之前，和規格的字面不同 | 規格改成和程式一致（排在截圖之前） |
+
+**`/spectra-review`**：沒有 Critical。三個 Warning、四個建議：
+
+| 發現 | 處理 |
+| --- | --- |
+| ffmpeg 失敗時留下半成品，上一支影片被刪 | 同上，已修 |
+| 讀紀錄時先讀 `DECISION_LOG.md` 再讀 `log/`，同一天被搬走的紀錄會排到後面；新的寫在上面的紀錄順序相反 | 已修：先讀 `log/` 的年度檔，再讀 `DECISION_LOG.md`；新的寫在上面的檔案從尾端讀起；新增測試 |
+| 重拍比較短的故事時，上一次編號比較大的圖留在資料夾 | 已修：換進新圖之前先清掉資料夾裡的 `slide-*.png`（其他檔案不動）；新增測試 |
+| `frames` 某一頁失敗時留下前面的圖 | 同上，已修 |
+| `build` 的檔案參數以目前資料夾為準，但 `draft` 印的是從專案根目錄算的路徑 | 已修：目前資料夾找不到就從專案根目錄找；找不到時說「不存在」而不是「不是 JSON」。`frames` 與 `video` 只收頁面路徑，沒有專案根目錄可以參考，改在 `story.md` 寫明印出的路徑從專案根目錄算起 |
+| 判斷紀錄開頭模式的清單寫死在程式裡 | 已修：改用 `screen-history.mjs` 匯出的 `MODES` |
+| 影片要等每一頁都拍完才第一次執行 ffmpeg | 已修：先問 ffmpeg 有哪些濾鏡，跑不起來就在拍照之前回報 |
+
+**修正之後重跑的實機檢查。** 在示範故事上，用真的 Chrome 與機器上現成的那個 ffmpeg（只執行、沒有修改，不含 `xfade`）再跑一次修改過的 `build`（從另一個資料夾、用 `draft` 印出的相對路徑）、`frames`、`video`：6 頁、6 張 1920×1080 的 PNG、一支 H.264、1920×1080、36 秒、446,642 位元組的 MP4，回報 `cuts`。淡入淡出仍然沒有用真的 ffmpeg 跑過。

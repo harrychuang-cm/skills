@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { loadSkill, problems, sizes } from "./reading-list.mjs";
+import { format, loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative) => fs.readFileSync(path.join(SKILL_DIR, relative), "utf8");
@@ -255,6 +255,16 @@ test("the mode table holds the eight modes, and the log template offers each one
   for (const list of ["build", "review", "fix", "feature-change", "designer-check", "handoff", "story"]) {
     assert.match(read("references/reading-list.md"), new RegExp(`^## ${list}$`, "m"), `the reading list has a list for ${list}`);
   }
+});
+
+// A story is told from the history and the log: its list holds how to make one, and leaves what
+// a mode that changes screens needs to the cases.
+test("the story list prints how to make a story, and not the rules for building a screen", () => {
+  const text = format(loadSkill(SKILL_DIR), "story", [], "reading-list.mjs");
+  const printed = [...text.matchAll(/^===== (.+) =====$/gm)].map((found) => found[1]);
+  for (const section of ["story.md › Making A Story", "screen-history.md › Reading The History"]) assert.ok(printed.includes(section), `${section} is printed`);
+  for (const section of ["build-rules.md › The Reply", "visual-craft.md › The Craft Checklist", "story.md › Without Snapshots", "story.md › The Video"]) assert.ok(!printed.includes(section), `${section} is not printed`);
+  for (const section of ["story.md › Without Snapshots", "story.md › The Video"]) assert.match(text, new RegExp(`^- .*--section "${section}"`, "m"), `${section} is a case to read when it applies`);
 });
 
 test("the templates hold the sections the status script reads", () => {

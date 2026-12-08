@@ -91,7 +91,7 @@ function run(argv) {
 
 // A stand-in for the browser: writes a PNG where --screenshot says. And one for ffmpeg: answers
 // the filter question and writes the file its last argument names.
-function tools({ filters = " ... xfade            VV->V      Cross fade", fail = "" } = {}) {
+function tools({ filters = " ... xfade            VV->V      Cross fade", fail = "", failAt = 1 } = {}) {
   const dir = temporary("story-tools-");
   const script = (name, body) => {
     const file = path.join(dir, name);
@@ -101,8 +101,8 @@ function tools({ filters = " ... xfade            VV->V      Cross fade", fail =
   const calls = path.join(dir, "calls.jsonl");
   const note = `require("fs").appendFileSync(${JSON.stringify(calls)}, JSON.stringify(process.argv.slice(2)) + "\\n");`;
   return {
-    chrome: script("chrome", `${note}\nconst shot = process.argv.find((word) => word.startsWith("--screenshot="));\nif (${JSON.stringify(fail)} === "chrome") process.exit(1);\nrequire("fs").writeFileSync(shot.slice(13), "png");`),
-    ffmpeg: script("ffmpeg", `${note}\nif (process.argv.includes("-filters")) { console.log(${JSON.stringify(filters)}); process.exit(0); }\nif (${JSON.stringify(fail)} === "ffmpeg") { console.error("Unknown encoder"); process.exit(1); }\nrequire("fs").writeFileSync(process.argv[process.argv.length - 1], "mp4");`),
+    chrome: script("chrome", `${note}\nconst shot = process.argv.find((word) => word.startsWith("--screenshot="));\nif (${JSON.stringify(fail)} === "chrome" && Number(process.argv[process.argv.length - 1].split("#still-")[1]) >= ${failAt}) process.exit(1);\nrequire("fs").writeFileSync(shot.slice(13), "png");`),
+    ffmpeg: script("ffmpeg", `${note}\nif (${JSON.stringify(fail)} === "ffmpeg-broken") { console.error("cannot execute"); process.exit(126); }\nif (process.argv.includes("-filters")) { console.log(${JSON.stringify(filters)}); process.exit(0); }\nif (${JSON.stringify(fail)} === "ffmpeg") { console.error("Unknown encoder"); process.exit(1); }\nif (${JSON.stringify(fail)} === "ffmpeg-late") { require("fs").writeFileSync(process.argv[process.argv.length - 1], "half"); console.error("Disk full"); process.exit(1); }\nrequire("fs").writeFileSync(process.argv[process.argv.length - 1], "mp4");`),
     calls: () => (fs.existsSync(calls) ? fs.readFileSync(calls, "utf8").trim().split("\n").map((line) => JSON.parse(line)) : []),
   };
 }
@@ -182,10 +182,10 @@ test("the state narrows a screen's story, the name sets the file, and a second d
 
 test("without a history, or without a matching snapshot, nothing is written", () => {
   const root = project();
-  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history", subject: "自選股首頁", entries: 1, first: "2026-12-04", last: "2026-12-04", keptSince: null });
+  assert.deepEqual(draft(root, { screen: "自選股首頁" }), { outcome: "no-history", subject: "自選股首頁", entries: 1, first: "2026-12-04", last: "2026-12-04", keptSince: null, declined: false });
   assert.equal(fs.existsSync(stories(root)), false);
   const kept = withHistory();
-  assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match", subject: "沒有這個功能", entries: 0, first: null, last: null, keptSince: "2026-12-04" });
+  assert.deepEqual(draft(kept, { feature: "沒有這個功能" }), { outcome: "no-match", subject: "沒有這個功能", entries: 0, first: null, last: null, keptSince: "2026-12-04", declined: false });
   assert.equal(fs.existsSync(stories(kept)), false);
   const said = run(["draft", root, "--screen", "自選股首頁"]).out;
   assert.match(said, /^no screen history yet: this project keeps no snapshot\. 1 log entry names 自選股首頁 \(2026-12-04\)\. Nothing was written: ask which way to go/);
@@ -670,6 +670,47 @@ test("a browser or an ffmpeg that fails is reported with what it said, and no ha
   assert.equal(run(["video", page, "--chrome", badEncoder.chrome, "--ffmpeg", badEncoder.ffmpeg]).code, 2);
 });
 
+test("frames leaves every picture or none, and no picture of an earlier, longer story", { skip: !posix }, () => {
+  const page = builtPage();
+  const folder = page.replace(/\.html$/, "-slides");
+  const env = { PATH: process.env.PATH };
+  const late = tools({ fail: "chrome", failAt: 3 });
+  const failed = frames(page, { chrome: late.chrome, env });
+  assert.deepEqual([failed.outcome, failed.slide], ["chrome-failed", 3]);
+  assert.equal(fs.existsSync(folder), false);
+  // An earlier run of a longer story left its pictures, next to a file of the person's own.
+  fs.mkdirSync(folder);
+  for (const name of ["slide-01.png", "slide-06.png", "slide-07.png", "notes.txt"]) fs.writeFileSync(path.join(folder, name), "old");
+  assert.equal(frames(page, { chrome: late.chrome, env }).outcome, "chrome-failed");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-06.png", "slide-07.png"]);
+  assert.equal(fs.readFileSync(path.join(folder, "slide-01.png"), "utf8"), "old");
+  const result = frames(page, { chrome: tools().chrome, env });
+  assert.equal(result.outcome, "frames");
+  assert.deepEqual(fs.readdirSync(folder).sort(), ["notes.txt", "slide-01.png", "slide-02.png", "slide-03.png", "slide-04.png", "slide-05.png"]);
+  assert.equal(fs.readFileSync(result.files[0], "utf8"), "png");
+});
+
+test("a film that fails halfway leaves the earlier film in place, and an ffmpeg that does not run is found before any slide is photographed", { skip: !posix }, () => {
+  const page = builtPage();
+  const target = page.replace(/\.html$/, ".mp4");
+  const env = { PATH: process.env.PATH };
+  fs.writeFileSync(target, "the earlier film");
+  const late = tools({ fail: "ffmpeg-late" });
+  const failed = video(page, { chrome: late.chrome, ffmpeg: late.ffmpeg, env });
+  assert.deepEqual([failed.outcome, failed.detail], ["ffmpeg-failed", "Disk full"]);
+  assert.equal(fs.readFileSync(target, "utf8"), "the earlier film");
+  assert.deepEqual(fs.readdirSync(path.dirname(target)).filter((name) => !/\.(json|html)$/.test(name)), [path.basename(target)]);
+  const broken = tools({ fail: "ffmpeg-broken" });
+  const early = video(page, { chrome: broken.chrome, ffmpeg: broken.ffmpeg, env });
+  assert.deepEqual([early.outcome, early.detail], ["ffmpeg-failed", "cannot execute"]);
+  assert.equal(broken.calls().length, 1, "only the question about its filters was asked");
+  assert.equal(fs.readFileSync(target, "utf8"), "the earlier film");
+  // A whole film takes the place of the earlier one.
+  const good = tools();
+  assert.equal(video(page, { chrome: good.chrome, ffmpeg: good.ffmpeg, env }).outcome, "video");
+  assert.equal(fs.readFileSync(target, "utf8"), "mp4");
+});
+
 test("frames and video refuse a page that story.mjs did not build, and seconds out of range", () => {
   const dir = temporary();
   const other = path.join(dir, "page.html");
@@ -698,7 +739,54 @@ test("the command line drafts and builds, and answers in JSON when asked", () =>
   const built = spawnSync(process.execPath, [SCRIPT, "build", root, file, "--json"], { encoding: "utf8" });
   assert.equal(built.status, 0);
   assert.equal(JSON.parse(built.stdout).slides, 4);
+  // The path draft printed starts at the project root, and build finds it from any folder.
+  const fromRoot = spawnSync(process.execPath, [SCRIPT, "build", root, lines[0].match(/^drafted: (\S+)/)[1]], { encoding: "utf8", cwd: os.tmpdir() });
+  assert.equal(fromRoot.status, 0);
+  assert.match(fromRoot.stdout, /^built: product-design\/stories\/\d{4}-\d{2}-\d{2}-home\.html \(4 slides, /);
   const bad = spawnSync(process.execPath, [SCRIPT, "build", root, path.join(root, "missing.json")], { encoding: "utf8" });
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /cannot be read as JSON/);
+  assert.match(bad.stderr, /missing\.json does not exist, in the current folder or in /);
+  fs.writeFileSync(stories(root, "broken.json"), "{");
+  assert.match(spawnSync(process.execPath, [SCRIPT, "build", root, stories(root, "broken.json")], { encoding: "utf8" }).stderr, /cannot be read as JSON/);
+  // A story and its page live in product-design/stories/, and nowhere else.
+  const elsewhere = path.join(root, "product-design", "copy.json");
+  fs.copyFileSync(file, elsewhere);
+  const refused = spawnSync(process.execPath, [SCRIPT, "build", root, elsewhere], { encoding: "utf8" });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /copy\.json is not in product-design\/stories\/: a story and its page are kept there/);
+  assert.equal(fs.existsSync(path.join(root, "product-design", "copy.html")), false);
+  // Nothing to tell from is an answer, not an error.
+  const empty = spawnSync(process.execPath, [SCRIPT, "draft", project(), "--screen", "自選股首頁"], { encoding: "utf8" });
+  assert.equal(empty.status, 0);
+  assert.match(empty.stdout, /^no screen history yet: /);
+});
+
+test("entries are read in the order they were made: the yearly files first, and a log written newest first from its end", () => {
+  const root = project(["# Decision Log", "", "## Entries", "", "- 2026-12-08：（build）自選股首頁的標題改成「我的自選股」。", "- 2026-12-08：（build）自選股首頁的今日損益移到最上面。", "- 2026-12-04：（build）自選股首頁的股票名稱放大。", ""].join("\n"));
+  fs.mkdirSync(path.join(root, "product-design", "log"));
+  fs.writeFileSync(path.join(root, "product-design", "log", "2026.md"), "# 2026\n\n## Entries\n\n- 2026-12-04：（build）做好自選股首頁。\n");
+  assert.deepEqual(
+    readEntries(path.join(root, "product-design")).map((entry) => [entry.date, entry.source, entry.text.replace(/^.*）/, "").slice(0, 8)]),
+    [
+      ["2026-12-04", "log/2026.md", "做好自選股首頁。"],
+      ["2026-12-04", "DECISION_LOG.md", "自選股首頁的股票"],
+      ["2026-12-08", "DECISION_LOG.md", "自選股首頁的今日"],
+      ["2026-12-08", "DECISION_LOG.md", "自選股首頁的標題"],
+    ],
+  );
+  // The steps of one day follow that order too.
+  drafted(root, { screen: "自選股首頁", log: true });
+  assert.deepEqual(readStory(root, "2026-12-10-story.json").steps.map((step) => step.date), ["2026-12-04", "2026-12-04", "2026-12-08", "2026-12-08"]);
+});
+
+test("a project that keeps no screen history is not told to offer rebuilding", () => {
+  const root = withHistory(project(OLDER));
+  fs.appendFileSync(path.join(root, "product-design", "DECISION_LOG.md"), "\nScreen history: declined\n");
+  assert.equal(drafted(root).result.declined, true);
+  const said = run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out;
+  assert.match(said, /^pictures start on 2026-12-04: the 1 step before it is told from the log, and the reply offers no rebuilding, because this project keeps no screen history \(story\.md › Without Snapshots\)$/m);
+  const none = run(["draft", root, "--screen", "新增股票面板"]);
+  assert.equal(none.code, 0);
+  assert.match(none.out, /Nothing was written: this project keeps no screen history, so rebuilding is not offered; ask whether to tell it from the log alone \(story\.md › Without Snapshots\)/);
+  assert.equal(drafted(withHistory(project(OLDER))).result.declined, false);
 });

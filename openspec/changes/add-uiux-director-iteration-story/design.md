@@ -83,7 +83,7 @@
 
 ### description 加入 story，拿掉兩個重複的英文觸發詞
 
-加入一句能力描述與觸發詞 迭代、演變、演化。為了留在 1024 字元內，拿掉結尾的 `design direction, motion design`（本文已經有 "design direction" 與 "motion"），並縮短括號裡的方向內容清單。必須保留的詞（不點名也適用那一句、設計方向、UX 健檢、TA、使用者會迷路、功能藏太深、做畫面、加頁面、改 UI、交接）都不動。不加「簡報」：那是 `executive-presentation` 的觸發詞。
+加入一句能力描述與觸發詞 迭代、演變、演化。為了留在 1024 字元內，拿掉結尾的 `design direction, motion design`（本文已經有 "design direction" 與 "motion"），並縮短括號裡的方向內容清單（實作時另外拿掉了 review 那一句的 `optionally with AI personas` 與方向清單裡的 `signature`，同樣是為了留在 1024 字元內；`persona` 仍在觸發詞裡）。必須保留的詞（不點名也適用那一句、設計方向、UX 健檢、TA、使用者會迷路、功能藏太深、做畫面、加頁面、改 UI、交接）都不動。不加「簡報」：那是 `executive-presentation` 的觸發詞。
 
 ## Implementation Contract
 
@@ -104,7 +104,9 @@
   - 寫出同名 `.html`，回報 `built`、頁數、位元組數，以及 `no-reason`、`no-picture`、`accent`、`long`（超過 12 步）各行。
 - `frames <簡報頁> [--out <資料夾>] [--chrome <路徑>]`：每頁一張 PNG；回報 `frames`。
 - `video <簡報頁> [--out <檔案>] [--seconds <n>] [--chrome <路徑>] [--ffmpeg <路徑>]`：回報 `video`（頁數、秒數、位元組數），沒有 `xfade` 時多一行 `cuts`。
-- `frames`／`video` 找不到工具回報 `no-chrome`／`no-ffmpeg`，工具執行失敗回報 `chrome-failed`／`ffmpeg-failed` 與它最後說的話；都是結束碼 2，不留下半成品。
+- `frames`／`video` 找不到工具回報 `no-chrome`／`no-ffmpeg`，工具執行失敗回報 `chrome-failed`／`ffmpeg-failed` 與它最後說的話；都是結束碼 2，不留下半成品：`frames` 先拍到暫存資料夾，全部成功才換進輸出資料夾（同時清掉上一次留下、這次沒有的 `slide-*.png`）；`video` 先問 ffmpeg 有哪些濾鏡（跑不起來就在拍照之前回報），影片先寫在暫存資料夾，完整了才放到頁面旁邊，所以失敗時上一次的影片還在。
+- `build` 的故事檔路徑先從目前資料夾找，找不到再從專案根目錄找（`draft` 印出的路徑是從專案根目錄算的）；故事檔不在 `product-design/stories/` 時拒絕。
+- `readEntries` 依紀錄寫下的先後回傳：先 `log/` 的年度檔，再 `DECISION_LOG.md`；新的寫在上面的檔案從尾端讀起。同一天沒有圖的步驟排在截圖之前或之後，靠的就是這個順序。
 - 匯出 `draft`、`build`、`validate`、`readEntries`、`slideCount`、`frames`、`video`、`ffmpegArgs`、`videoLength`、`findChrome`、`findFfmpeg`、`contrast`、`main` 供測試使用。
 
 **故事檔的形狀**

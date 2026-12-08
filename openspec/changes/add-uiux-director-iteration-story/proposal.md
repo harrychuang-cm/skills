@@ -38,7 +38,7 @@
 ## Impact
 
 - 新增：`uiux-director/scripts/story.mjs`、`uiux-director/scripts/test_story.test.mjs`、`uiux-director/assets/story.template.html`、`uiux-director/references/story.md`
-- 修改：`uiux-director/SKILL.md`、`uiux-director/references/reading-list.md`、`uiux-director/references/screen-history.md`、`uiux-director/references/skill-routing.md`、`uiux-director/scripts/test_skill_consistency.test.mjs`、`uiux-director/README.md`、`docs/skills-usage.md`、`README.md`
+- 修改：`uiux-director/SKILL.md`、`uiux-director/references/reading-list.md`、`uiux-director/references/screen-history.md`、`uiux-director/references/skill-routing.md`、`uiux-director/scripts/test_skill_consistency.test.mjs`、`uiux-director/scripts/reading-list.mjs` 與 `uiux-director/scripts/test_reading_list.test.mjs`（「遇到再讀」的情況不再列出已經印過的段落；輸出開頭多一行被截短時的提示）、`uiux-director/scripts/screen-history.mjs`（匯出判斷「專案不留截圖」的函式，供 `story.mjs` 共用）、`uiux-director/README.md`、`docs/skills-usage.md`、`README.md`
 - 規格：`openspec/specs/uiux-director-skill/spec.md`（新增 2 項需求、修改 2 項）
 - 相依：沒有新增套件。`frames` 與 `video` 使用機器上既有的 Chromium 瀏覽器與 ffmpeg；兩者都不存在時，簡報頁仍然可以做、可以放映。
 - 安裝副本：Claude Code 與 Cursor 的 `uiux-director` 需要重裝。

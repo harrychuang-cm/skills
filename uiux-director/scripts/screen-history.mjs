@@ -174,6 +174,9 @@ const today = () => {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
 
+// Whether the project's log says that it keeps no screen history.
+export const keepsNone = (logText) => /^Screen history:\s*declined/im.test(logText ?? "");
+
 // Stores one screenshot and its row, unless the project declined or the image is the one already kept.
 export function add(root, options = {}) {
   const design = path.join(root, "product-design");
@@ -201,7 +204,7 @@ export function add(root, options = {}) {
   if (!size) throw new UsageError(`${options.image} is not a PNG file`);
 
   const logText = readLogText(root);
-  if (/^Screen history:\s*declined/im.test(logText)) return { outcome: "declined" };
+  if (keepsNone(logText)) return { outcome: "declined" };
 
   const existing = readIndex(root);
   const rows = existing ?? [];
