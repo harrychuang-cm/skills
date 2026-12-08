@@ -128,7 +128,7 @@ Duration tokens, `--md-sys-motion-duration-{step}` (ms):
 | --- | --- | --- | --- | --- | --- |
 | `short` | 50 | 100 | 150 | 200 | A control changing state: press, hover, toggle, selection |
 | `medium` | 250 | 300 | 350 | 400 | Part of the screen: a menu, a sheet, an expanding row |
-| `long` | 450 | 500 | 550 | 600 | The whole screen; a signature moment |
+| `long` | 450 | 500 | 550 | 600 | The whole screen (`long1`, `long2`); a signature moment (`long3`, `long4`) |
 | `extra-long` | 700 | 800 | 900 | 1000 | Rare: determinate progress, one acknowledged moment |
 
 Easing tokens, `--md-sys-motion-easing-{name}`:
@@ -227,5 +227,5 @@ When the design is maintained in Figma and `figma-m3-variables` is available, ha
 - Baseline values (`#6750A4`, Roboto) with no recorded source.
 - A domain meaning expressed by reusing `error` or `primary`.
 - An `on-*` pair below the contrast minimum.
-- A line width other than a 1px hairline written as a literal, and a content width that departs from the recorded Maximum content width. Other literal dimensions are not findings.
+- A line width other than a 1px hairline written as a literal, and a content width that departs from the recorded Maximum content width. Other literal dimensions are not findings. Both rank P2.
 - The color checks C1–C9 in [color-system.md](color-system.md) › Review Checks, measured with `scripts/color-check.mjs check` when the product defines color tokens.

@@ -106,7 +106,7 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 | 2 | Release, demo, or handoff | The PM mentions one (上線, 發版, 送審, demo, 交接) | `designer-check` when the team has a designer and Designer check is `waiting`; otherwise `review`, unless a report in `product-design/reviews/` is dated within the previous seven days |
 | 3 | Designer check waiting | Three or more screens in `EXPERIENCE_MAP.md` while Designer check is `waiting` | `designer-check` |
 | 4 | Screens without a review | `product-design/reviews/` holds no report and `EXPERIENCE_MAP.md` › Screens And States lists five or more screens | `review` |
-| 5 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and this request met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
+| 5 | Direction without principles | `DESIGN_DIRECTION.md` holds a confirmed direction and no Design Principles, and a request in this session met a choice the documents did not answer | Drafting three to five design principles for the PM to confirm ([design-principles.md](design-principles.md) › Without Recorded Principles) |
 
 - **One per reply.** When several are due, make the first one in the table and leave the others for later replies.
 - **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`. The sentence about missing companion skills ([companion-skills.md](companion-skills.md)) is not an offer and does not count.

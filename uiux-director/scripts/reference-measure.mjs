@@ -288,13 +288,11 @@ export function contentBands(image, scale = 1) {
   const rows = [];
   for (let y = 0; y < height; y++) {
     const starts = [];
-    let first = -1;
     let last = -Infinity;
     for (let x = 1; x < width; x++) {
       if (edges[y * width + x] === 1) {
         if (x - last > joinEdges) starts.push(x);
         last = x;
-        if (first === -1) first = x;
       }
     }
     // The text in this row: the edges that sit in a close group, without the shapes around it.
@@ -309,7 +307,7 @@ export function contentBands(image, scale = 1) {
       }
       i = j + 1;
     }
-    rows.push({ content: textFirst !== Infinity, first, textFirst, textLast });
+    rows.push({ content: textFirst !== Infinity, textFirst, textLast });
   }
   const hasEdgeWithin = (y, from, to) => {
     for (let x = Math.max(1, from); x <= Math.min(width - 1, to); x++) if (edges[y * width + x] === 1) return true;
@@ -324,9 +322,10 @@ export function contentBands(image, scale = 1) {
     if (!rows[y].content) continue;
     if (current && y - (current.y + current.height) <= mergeGap) {
       current.height = y + 1 - current.y;
-      current.left = Math.min(current.left, rows[y].first);
+      current.left = Math.min(current.left, rows[y].textFirst);
     } else {
-      current = { y, height: 1, left: rows[y].first };
+      // The left edge is where the text starts, not the side of the chip or button around it.
+      current = { y, height: 1, left: rows[y].textFirst };
       bands.push(current);
     }
   }
@@ -369,6 +368,25 @@ export function contentBands(image, scale = 1) {
     }
   }
   const kept = joined.filter((band) => band.height >= minBand);
+  // A band's left edge starts from its text (the side of a chip or a button is not content). A
+  // narrow first stroke that stands apart from the rest, such as the stem of a leading 1, is too
+  // sparse to count as text by itself, so it is added back when it lies inside the band's own
+  // rows: a stroke ends with the line, and the side of a shape runs on above and below it.
+  for (const band of kept) {
+    const above = band.y - 1;
+    const below = band.y + band.height;
+    const runsOn = (x) =>
+      (above >= 0 && hasEdgeWithin(above, x - joinEdges, x + joinEdges)) ||
+      (below < height && hasEdgeWithin(below, x - joinEdges, x + joinEdges));
+    for (let y = band.y; y < band.y + band.height; y++) {
+      for (let x = 1; x < band.left; x++) {
+        if (edges[y * width + x] === 1 && !runsOn(x)) {
+          band.left = x;
+          break;
+        }
+      }
+    }
+  }
   const gaps = [];
   for (let i = 1; i < kept.length; i++) {
     const y = kept[i - 1].y + kept[i - 1].height;

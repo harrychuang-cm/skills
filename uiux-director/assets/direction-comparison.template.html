@@ -205,8 +205,8 @@ How to fill:
     --md-sys-color-outline-variant: #d3d6dd;
     --md-sys-color-price-rise: #c62828;
     --md-sys-color-price-fall: #1b7a3a;
-    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-brand-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-title-medium-size: 16px;
     --md-sys-typescale-title-medium-line-height: 24px;
     --md-sys-typescale-body-medium-size: 14px;
@@ -258,8 +258,8 @@ How to fill:
     --md-sys-color-outline-variant: #d5d9d5;
     --md-sys-color-price-rise: #c3261f;
     --md-sys-color-price-fall: #237a43;
-    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
-    --md-sys-typescale-brand-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    --md-sys-typescale-brand-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-headline-large-size: 32px;
     --md-sys-typescale-headline-large-line-height: 40px;
     --md-sys-typescale-title-large-size: 22px;
@@ -321,7 +321,7 @@ How to fill:
     --md-sys-color-outline-variant: #ddd3ca;
     --md-sys-color-price-rise: #b3261e;
     --md-sys-color-price-fall: #1e6b39;
-    --md-sys-typescale-plain-font: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    --md-sys-typescale-plain-font: system-ui, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
     --md-sys-typescale-brand-font: "Songti TC", "PMingLiU", "Noto Serif TC", serif;
     --md-sys-typescale-display-small-size: 44px;
     --md-sys-typescale-display-small-line-height: 52px;
@@ -771,7 +771,7 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand／plain：<span data-face>PingFang TC</span>（系統黑體），數字用同一個字體、等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>內文與數字同一級 14px，不放大任何數字，靠字重與欄位對齊分層</dd>
           <dt>形狀的性格</dt><dd>方正：畫面與按鈕 corner-extra-small</dd>
@@ -906,7 +906,7 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand／plain：<span data-face>PingFang TC</span>（系統黑體），數字用同一個字體、等寬。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>字型</dt><dd>brand／plain：中文用 <span data-face>PingFang TC</span>（系統黑體），英文與數字用各平台的系統字（iPhone 和 Mac 是 SF Pro），數字等寬。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>總損益 32px，是內文 16px 的 2 倍</dd>
           <dt>形狀的性格</dt><dd>圓潤：按鈕 corner-full、分組 corner-medium、畫面 corner-large</dd>
@@ -1033,7 +1033,7 @@ How to fill:
         </ul>
         <dl>
           <dt>主色來源</dt><dd>＜品牌規範或受眾理由＞</dd>
-          <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：<span data-face="plain">PingFang TC</span>（系統黑體）。＜理由：品牌證據、平台或受眾＞</dd>
+          <dt>字型</dt><dd>brand：<span data-face="brand">Songti TC</span>（明體，標題與大數字）／plain：中文用 <span data-face="plain">PingFang TC</span>（系統黑體），英文與數字用各平台的系統字。＜理由：品牌證據、平台或受眾＞</dd>
           <dt>這台電腦顯示</dt><dd data-typeface-shown>（頁面沒有辦法判斷這台電腦顯示的字體）</dd>
           <dt>字的性格</dt><dd>今日損益 44px，是內文 18px 的 2.4 倍，用明體</dd>
           <dt>形狀的性格</dt><dd>微圓：按鈕與摘要區 corner-small、畫面 corner-medium</dd>
@@ -1126,9 +1126,11 @@ How to fill:
   // faces that are not installed. So one line of text is measured in the named face against the generic families, and
   // the face is there when the measurement changes. The intended faces are the names marked with data-face in the
   // candidate's 字型 row (data-face="brand" or "plain" for one role, no value for both); when none is marked, the first
-  // name of each stack is taken as intended.
+  // name of each stack is taken as intended. A generic family written first (system-ui for the platform's Latin face)
+  // must leave the Chinese characters to the named face after it: where it draws them itself, the page says so.
   (function () {
     var SAMPLE = '永遠的字體 Ag 0123 %,.';
+    var CHINESE = '永遠的字體';
     var BASES = ['serif', 'sans-serif', 'monospace'];
     var GENERIC = /^(serif|sans-serif|monospace|cursive|fantasy|system-ui|ui-serif|ui-sans-serif|ui-monospace|ui-rounded|emoji|math|fangsong|-apple-system|blinkmacsystemfont)$/i;
     var pen = document.createElement('canvas').getContext('2d');
@@ -1139,9 +1141,9 @@ How to fill:
         .map(function (part) { return part.trim().replace(/^["']|["']$/g, ''); })
         .filter(function (name) { return name && !GENERIC.test(name); });
     }
-    function ink(font) {
+    function ink(font, text) {
       pen.font = '72px ' + font;
-      var m = pen.measureText(SAMPLE);
+      var m = pen.measureText(text || SAMPLE);
       return [m.width, m.actualBoundingBoxLeft, m.actualBoundingBoxRight, m.actualBoundingBoxAscent, m.actualBoundingBoxDescent]
         .map(function (value) { return Math.round((value || 0) * 100); }).join(',');
     }
@@ -1151,18 +1153,29 @@ How to fill:
       }
       return known[name];
     }
-    function stacksOf(candidate) {
+    function valuesOf(candidate) {
       var style = getComputedStyle(candidate);
       return [
-        facesIn(style.getPropertyValue('--md-sys-typescale-brand-font')),
-        facesIn(style.getPropertyValue('--md-sys-typescale-plain-font'))
+        style.getPropertyValue('--md-sys-typescale-brand-font'),
+        style.getPropertyValue('--md-sys-typescale-plain-font')
       ];
+    }
+    function stacksOf(candidate) { return valuesOf(candidate).map(facesIn); }
+    // The generic families written before the first named face, when they draw the Chinese sample differently
+    // from the rest of the stack: the first of them, or nothing.
+    function leadDrawsChinese(value) {
+      var parts = value.split(',').map(function (part) { return part.trim(); }).filter(Boolean);
+      var lead = 0;
+      while (lead < parts.length && GENERIC.test(parts[lead])) lead++;
+      if (lead === 0 || lead === parts.length) return '';
+      return ink(parts.join(', '), CHINESE) !== ink(parts.slice(lead).join(', '), CHINESE) ? parts[0] : '';
     }
     function report() {
       document.querySelectorAll('.candidate').forEach(function (candidate) {
         var line = candidate.querySelector('[data-typeface-shown]');
         if (!line) return;
         var stacks = stacksOf(candidate);
+        var values = valuesOf(candidate);
         var roles = ['brand', 'plain'];
         var marks = Array.prototype.map.call(candidate.querySelectorAll('[data-face]'), function (mark) {
           return { name: mark.textContent.trim(), role: mark.getAttribute('data-face') };
@@ -1179,6 +1192,8 @@ How to fill:
         });
         roles.forEach(function (role, index) {
           var stack = stacks[index];
+          var lead = leadDrawsChinese(values[index]);
+          if (lead) note(problems, '字體清單最前面的 ' + lead + ' 在這台電腦會直接顯示中文，排在後面的中文字體沒有用到');
           var mine = marks.length
             ? marks.filter(function (mark) { return (!mark.role || mark.role === role) && stack.indexOf(mark.name) !== -1; })
                 .map(function (mark) { return mark.name; })

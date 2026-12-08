@@ -38,7 +38,7 @@ That is seven sentences and one question at most; a question may carry one sente
 
 An empty state of the core-task screen, with one adjustment after rendering and one guardrail:
 
-> `build`：自選股是空的時候，現在會顯示「還沒有自選股」和「加入第一檔」按鈕，文案直接說加入後會看到今天賺還是賠（依原則 1「先回答賺還是賠」）。沒有持股就沒有損益可以放大，所以上方的大數字在這個狀態先收起來。
+> `build`：自選股首頁在沒有股票的時候，現在會顯示「還沒有自選股」和「加入第一檔」按鈕，文案直接說加入後會看到今天賺還是賠（依原則 1「先回答賺還是賠」）。沒有持股就沒有損益可以放大，所以上方的大數字在這個狀態先收起來。
 >
 > 已用 390px 看過畫面並調整了標題和按鈕的間距；這個狀態沒有新的動效。
 >
@@ -46,7 +46,7 @@ An empty state of the core-task screen, with one adjustment after rendering and 
 
 A small visible edit:
 
-> `build`：按鈕文字改成「加入自選」了。已用 390px 看過，沒有需要調整的地方。
+> `build`：自選股首頁的按鈕文字改成「加入自選」了。已用 390px 看過，沒有需要調整的地方。
 
 ## What A Build Records
 

@@ -129,6 +129,13 @@ test("resolveScale: recognizes common screenshot widths and says when it assumed
   assert.throws(() => resolveScale(100, 100, 0), /--scale/);
 });
 
+test("resolveScale: the four rows of the spec's scale table", () => {
+  assert.deepEqual(resolveScale(1170, 2532), { value: 3, source: "matched" });
+  assert.deepEqual(resolveScale(780, 1688), { value: 2, source: "matched" });
+  assert.deepEqual(resolveScale(1000, 700), { value: 1, source: "assumed" });
+  assert.deepEqual(resolveScale(1000, 700, 2), { value: 2, source: "given" });
+});
+
 // ---------- Color ----------
 
 test("rgbToLch: greys have no chroma and a saturated blue has a blue hue", () => {
@@ -217,6 +224,26 @@ test("contentBands: a label on a rounded button does not grow into the button's 
   const { bands } = contentBands(image, 1);
   assert.equal(bands.length, 1);
   assert.deepEqual([bands[0].y, bands[0].height], [54, 12]);
+  assert.equal(bands[0].left, 90, "the left edge is the label's, not the pill's");
+});
+
+test("contentBands: a figure that starts with a narrow 1 keeps the 1 as its left edge", () => {
+  // The stem of the 1 is two edges a row, more than 8pt from the next digit: too sparse to be
+  // found as text, and still the start of the line.
+  const image = canvas(240, 80, [255, 255, 255]).fill(20, 30, 3, 20, [20, 20, 20]);
+  image.text(34, 30, 80, 20);
+  const { bands } = contentBands(image, 1);
+  assert.equal(bands.length, 1);
+  assert.equal(bands[0].left, 20);
+});
+
+test("contentBands: a label on a short chip reports the label's left edge, not the chip's", () => {
+  // A chip 24px tall: its sides are too short to be set aside as structure.
+  const image = canvas(240, 80, [255, 255, 255]).fill(20, 28, 120, 24, [225, 230, 228]);
+  image.text(40, 34, 60, 12, [20, 20, 20]);
+  const { bands } = contentBands(image, 1);
+  assert.equal(bands.length, 1);
+  assert.equal(bands[0].left, 40);
 });
 
 test("contentBands: a large figure whose middle rows hold only far-apart strokes stays one band", () => {
@@ -283,6 +310,7 @@ test("CLI: prints JSON for a PNG file and exits 2 with a reason otherwise", () =
     const bad = spawnSync("node", [SCRIPT, notPng], { encoding: "utf8" });
     assert.equal(bad.status, 2);
     assert.match(bad.stderr, /Not a PNG file/);
+    assert.match(bad.stderr, /sips/, "the message says how to convert the file");
     const none = spawnSync("node", [SCRIPT], { encoding: "utf8" });
     assert.equal(none.status, 2);
     assert.match(none.stderr, /Usage/);

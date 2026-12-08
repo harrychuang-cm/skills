@@ -54,8 +54,8 @@ Translate a PM's feeling word into these dials together with the other moves ([v
 
 The audience moves the dials, exactly as it moves density:
 
-- **Older users, novices, anxious or high-stakes decisions:** one step slower, less travel, and nothing moves by itself. A confirmation involving money or health is steady, never playful.
-- **Experts and high-frequency use:** one step faster. A motion seen fifty times a day is nearly invisible, and nothing delays input.
+- **Older users, novices, anxious or high-stakes decisions:** the word's row as written or one step slower, never past the ceilings in Craft Rules, with less travel, and nothing moves by itself. A step is the next duration token, 50ms. A confirmation involving money or health is steady, never playful.
+- **Experts and high-frequency use:** faster, as far as the 專業 row (100 / 200 / 300ms). A motion seen fifty times a day is nearly invisible, and nothing delays input.
 - **Size of the change on screen:** the same component takes longer when it covers more of the screen. On a desktop window with a pointer, use one step shorter than on a phone.
 
 The same word gives different motion for different audiences: 「沉穩」 for retired investors is 200 / 300 / 450ms with short travel; for intraday traders it is 100 / 200 / 300ms with changes in place. A motion whose only reason is the word ("a bounce because lively") still fails: add the audience, task, or evidence reason, or drop it.
@@ -78,7 +78,7 @@ In `discover`, every candidate direction states its character, and its demo on t
 
 | Change | Do | Avoid |
 | --- | --- | --- |
-| Press, hover, focus | A state layer or tone change within 100ms; hover only on pointer devices; a text field shows focus with its outline or indicator line | Lift or scale on hover for something that neither drags nor elevates |
+| Press, hover, focus | A state layer or tone change that starts within 100ms and finishes within the character's small-change duration; hover only on pointer devices; a text field shows focus with its outline or indicator line | Lift or scale on hover for something that neither drags nor elevates |
 | Toggle, selection | The indicator moves or fills in a small-change duration | Cross-fading the whole control |
 | Overlay: dialog, sheet, menu | Enters from its trigger or its edge, decelerating; leaves the way it came, faster, accelerating | One fade-and-scale from the center for everything; leaving as slowly as entering |
 | Into a detail and back | The pressed item grows into the detail where the platform supports it; otherwise forward slides one way and back the other | The same direction for forward and back |
@@ -176,7 +176,7 @@ Each check gives **pass**, **fail**, or **not applicable**, written with its ID;
 | ID | Check | Pass when |
 | --- | --- | --- |
 | MO1 | Has a job | Every motion on the screen does one of the five jobs. Nothing animates only because the screen opened or scrolled, and nothing loops except an indicator of waiting. |
-| MO2 | Feedback | Every control that can be pressed shows a state change within 100ms of the press, and on hover and focus where there is a pointer or a keyboard; the result of a core action is acknowledged. |
+| MO2 | Feedback | Every control that can be pressed starts a state change within 100ms of the press (it may take the character's small-change duration to finish), and on hover and focus where there is a pointer or a keyboard; the result of a core action is acknowledged. |
 | MO3 | Continuity | Whatever opens, closes, expands, arrives, or leaves shows where it came from and where it went: it enters from its trigger or edge and leaves the way it came, forward and back move in opposite directions, and loading hands over to content without a layout jump. A change recorded in the motion table as moving `nothing` passes. |
 | MO4 | Character | Durations, easing, and travel match the recorded motion character and motion table, and the same kind of change moves the same way everywhere. |
 | MO5 | Duration and easing | A control-sized change takes at most 200ms, part of the screen at most 400ms, the whole screen at most 500ms (a signature moment and determinate progress excepted); leaving is not longer than entering; nothing that travels is linear. |
