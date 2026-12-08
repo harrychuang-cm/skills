@@ -36,7 +36,7 @@
 - Affected specs: `uiux-director-skill`（只新增需求，不改既有需求的文字）
 - Affected code:
   - New: uiux-director/references/build-rules.md
-  - Modified: uiux-director/SKILL.md, uiux-director/references/feature-change.md, uiux-director/references/md3-token-method.md, uiux-director/references/proactive-use.md, uiux-director/references/visual-craft.md, uiux-director/references/motion-design.md, uiux-director/assets/DECISION_LOG.template.md, uiux-director/assets/EXPERIENCE_MAP.template.md, uiux-director/README.md, README.md
+  - Modified: uiux-director/SKILL.md, uiux-director/references/feature-change.md, uiux-director/references/md3-token-method.md, uiux-director/references/proactive-use.md, uiux-director/references/visual-craft.md, uiux-director/references/motion-design.md, uiux-director/assets/DECISION_LOG.template.md, uiux-director/assets/EXPERIENCE_MAP.template.md, uiux-director/assets/DESIGN_DIRECTION.template.md, uiux-director/assets/PRODUCT_BRIEF.template.md, uiux-director/references/design-principles.md, uiux-director/references/experience-review.md, uiux-director/README.md, README.md
   - Removed: (none)
 - 不修改 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor` 的內容。
 - 已安裝的 skill 要重裝才會拿到新規則；已經寫進專案的指示區塊不受影響。

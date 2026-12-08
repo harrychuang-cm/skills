@@ -2482,3 +2482,1309 @@ code:
 tests:
   - scripts/test_install_agent_skills.mjs
 -->
+
+---
+### Requirement: Motion design direction
+
+The skill SHALL act as the product's motion designer as part of the design direction. It SHALL give every motion one of five jobs: feedback on an action, continuity when something opens, closes, moves, arrives, or leaves, attention to what changed, showing a wait, or the product's signature moment. It SHALL NOT add motion that has none of these jobs, SHALL NOT animate content that is simply present on a screen, and SHALL NOT loop motion for ambience.
+
+`DESIGN_DIRECTION.md` SHALL record, under the Material Design 3 token plan's Motion part: a motion character (the durations used for small, medium, and large changes, the easing family, how far things travel, with an audience or evidence reason), a signature motion or `none`, what never animates, and a motion table with one row per kind of change stating its job, what moves, its duration and easing tokens, and its behaviour when the platform's reduce-motion setting is on. The eight design decisions SHALL keep their names and numbers. A feeling word from the product manager SHALL be translated into motion moves together with the other moves, and the word alone SHALL NOT be the reason for a motion.
+
+In `discover`, each candidate direction SHALL state its motion character, and its demo on the comparison page SHALL play that candidate's motion on one change that belongs to the core task, triggered by the viewer, using motion duration and easing tokens defined in that candidate's own token block. While nothing is triggered, nothing on the comparison page SHALL be animating. The demo SHALL replace travel and scaling with a fade or an immediate change when reduce-motion is on. The product manager's choice SHALL confirm the motion character the chosen demo showed.
+
+#### Scenario: Candidates differ in how they move
+
+- **WHEN** the comparison page is built for a watchlist product with a compact candidate for intraday traders and a spacious candidate for retired investors
+- **THEN** each candidate lists a motion character, the two characters use different durations for the same change, and pressing the primary action in each demo plays that candidate's own motion
+
+#### Scenario: The page is still at rest
+
+- **WHEN** the comparison page is opened and nothing is pressed
+- **THEN** no animation or transition is running on the page
+
+#### Scenario: The chosen direction records the motion plan
+
+- **WHEN** the product manager chooses a candidate
+- **THEN** `DESIGN_DIRECTION.md` holds the motion character, the signature motion or `none`, what never animates, and a motion table row for the change the demo showed, marked `confirmed`, and rows the page did not show are marked `unconfirmed`
+
+#### Scenario: Decoration is not given motion
+
+- **WHEN** a draft direction proposes that every card fades up as the page scrolls
+- **THEN** the skill removes it, because the content is simply present and the motion has none of the five jobs
+
+##### Example: one feeling word, two audiences
+
+| Feeling word | Audience | Motion character recorded |
+| --- | --- | --- |
+| 沉穩 | Retired investors checking weekly | 200 / 300 / 450 ms; standard and standard-decelerate easing; travel of 16px or less with a fade; figures never roll or flash |
+| 沉穩 | Intraday traders | 100 / 200 / 300 ms; standard easing; changes happen in place; nothing delays input |
+
+
+<!-- @trace
+source: add-uiux-director-motion-design
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/README.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/motion-design.md
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/eslint.config.mjs
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Motion in build and fix
+
+In `build`, the skill SHALL give each change that the requested screen or component makes its motion from the recorded motion plan: feedback on every control the user can press, continuity for anything that opens, closes, expands, arrives, or leaves, and the recorded signature motion where the plan places it. A kind of change the plan does not list SHALL follow the recorded motion character and SHALL be added to the motion table as `unconfirmed`. An interactive component the skill builds SHALL define the transitions between its states, and an overlay component SHALL define both its entering and its leaving motion.
+
+Motion in UI code SHALL take its durations and easing curves from motion tokens, or from the mapped tokens of an existing token system, and SHALL NOT use literal durations or easing curves. Transitions SHALL name the properties they animate. Leaving motion SHALL NOT last longer than the matching entering motion. Movement SHALL be made with transform and opacity where the platform allows. Every motion SHALL have a reduce-motion behaviour that replaces travel and scaling with a fade or an immediate change and still shows the result.
+
+The skill SHALL build motion with the means the project already has: its style sheets, its existing animation utilities or library, and the platform's animation interfaces. It SHALL NOT add an animation dependency without asking, and when a recorded motion cannot be built with what exists it SHALL say which motion and why. Motion SHALL NOT change what an event handler does or when data loads, SHALL NOT delay the effect of an action until an animation ends, and SHALL NOT block input while it plays. In `fix`, motion counts as a UI-only change under the same limits.
+
+Without a recorded direction, the skill SHALL give changes the motion the product already uses and SHALL NOT invent a motion character.
+
+#### Scenario: A sheet is built with entering and leaving motion
+
+- **WHEN** the product manager asks for a bottom sheet for adding an item in a project whose motion plan records sheet motion
+- **THEN** the sheet enters and leaves with the recorded duration and easing tokens, the leaving motion is not longer than the entering one, the transition names its properties, a reduce-motion rule replaces the slide with a fade or an immediate change, and no dependency is added
+
+#### Scenario: A change the plan does not list
+
+- **WHEN** the request adds an expandable row and the motion table has no row for expanding
+- **THEN** the skill builds the expansion following the recorded motion character and adds a row for it to the motion table marked `unconfirmed`
+
+#### Scenario: A motion that needs a new dependency
+
+- **WHEN** the recorded signature motion cannot be built with the project's style sheets or its existing animation library
+- **THEN** the skill delivers the requested screen without that motion, names the motion that was left out and why, and asks before adding any dependency
+
+#### Scenario: Motion does not delay an action
+
+- **WHEN** a save button gains a success animation
+- **THEN** the saved result is shown as soon as the save completes, and the next action is available while the animation plays
+
+##### Example: what counts as a finding in generated UI code
+
+| Code | Result |
+| --- | --- |
+| `transition: transform var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized-decelerate)` | accepted |
+| `transition: all 0.3s ease` | finding: unnamed properties, literal duration, literal easing |
+| a card that rises and scales on hover | finding: feedback by movement on an element that does not drag or elevate |
+| a slide-up sheet with no rule for reduce-motion | finding: no reduce-motion behaviour |
+
+
+<!-- @trace
+source: add-uiux-director-motion-design
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/README.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/motion-design.md
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/eslint.config.mjs
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Motion check after building
+
+After making or changing motion in `build` or `fix`, the skill SHALL check it with the deepest of three levels the host allows and SHALL say in one sentence which level was reached. Level one: trigger the change in the running product, read the running animations or the computed transition values to confirm that the properties, durations, and easing curves are the recorded tokens, and look at frames from the start, the middle, and the end of the motion. Level two: trigger the change, look at the resulting state, and repeat with reduce-motion on. Level three, when nothing can be run: read the source for named properties, motion tokens, a matching leaving motion, and reduce-motion handling, and say that the motion was not seen playing. The skill SHALL correct failed checks that lie inside the request in one pass, SHALL NOT change what was asked for, and SHALL NOT block the requested change on this check.
+
+The skill SHALL keep a numbered motion checklist, MO1 to MO10, shared by `build`, `fix`, and `review`, whose IDs are stable. Each check SHALL give pass, fail, or not applicable, and a failure SHALL name the element or change that fails. The checks that compare against a recorded motion character or signature motion SHALL be not applicable when the direction records none.
+
+#### Scenario: The check says what was seen
+
+- **WHEN** a sheet is built on a host that renders pages and takes screenshots but cannot run script in the page
+- **THEN** the reply says the motion was checked by triggering it and looking at the end state with and without reduce-motion, and does not claim that the frames in between were seen
+
+#### Scenario: Nothing can be run
+
+- **WHEN** the project cannot be started on the host
+- **THEN** the requested change is delivered, and the reply says the motion was checked from source only and was not seen playing
+
+#### Scenario: A failed check inside the request is corrected once
+
+- **WHEN** the check finds that the new sheet leaves more slowly than it enters
+- **THEN** the skill shortens the leaving motion in one pass and reports the adjustment with the check's ID
+
+##### Example: what each level can confirm
+
+| Level | Host can | Confirms | Cannot confirm |
+| --- | --- | --- | --- |
+| 1 | run script in the page and take screenshots | tokens in use, frames at start, middle, and end, reduce-motion behaviour | with a command-line headless browser only, a response that shows only while pressed or hovered (`:active`, `:hover`), read from source and said so |
+| 2 | operate the page and take screenshots | the end state, the reduce-motion end state | how the motion looks while it plays |
+| 3 | read files only | named properties, tokens, a leaving motion, reduce-motion handling in source | anything that happens when it runs |
+
+
+<!-- @trace
+source: add-uiux-director-motion-design
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/README.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/motion-design.md
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/eslint.config.mjs
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Motion checks in review
+
+In `review`, the skill SHALL run the motion checklist on the core-task paths of the running product and SHALL report each failure as a finding whose basis names the check ID and name. A motion finding SHALL be P1 when a core action gives no feedback, when motion blocks input or forces a wait on a core task, when reduce-motion is ignored, or when something flashes more than three times in a second, and P2 otherwise; a motion finding SHALL NOT be P0. Literal durations and easing curves in UI code SHALL be reported with the token findings. When an `anti-ai-style` tell covers the same element, the skill SHALL keep one finding that cites both. When the product cannot be run, the report's Limits SHALL say that motion was not seen playing and which checks were made from source.
+
+#### Scenario: Missing feedback on the core action
+
+- **WHEN** the primary action of a core task shows no state change when pressed
+- **THEN** the report holds a P1 finding whose basis is `MO2 Feedback`
+
+#### Scenario: A generic entrance animation
+
+- **WHEN** every section of a screen fades up on scroll and `anti-ai-style` reports tell M3 for it
+- **THEN** the report holds one finding for it that cites both `MO1 Has a job` and tell M3
+
+#### Scenario: The product cannot be run
+
+- **WHEN** `review` runs on a host that cannot start the product
+- **THEN** the report's Limits say that motion was not seen playing, and only the checks that can be made from source are reported
+
+##### Example: severity of motion findings
+
+| Failure | Check | Severity |
+| --- | --- | --- |
+| The pay button shows nothing when pressed | MO2 | P1 |
+| A two-second splash animation before the home screen can be used | MO7 | P1 |
+| A sheet slides at full distance with reduce-motion on | MO8 | P1 |
+| A dialog uses 600ms where the motion table records 300ms | MO4 | P2 |
+| A settings toggle uses `transition: all` | MO6 | P2 |
+
+<!-- @trace
+source: add-uiux-director-motion-design
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/README.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/references/motion-design.md
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/eslint.config.mjs
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Product design principles
+
+The skill SHALL draft three to five design principles for the product in the direction step of `discover`, before the candidate directions, and SHALL record them in `DESIGN_DIRECTION.md` under a Design Principles section placed after Concept And Signature and before Design Decisions. A design principle is a rule for choosing between two defensible options when the documents give no answer. The eight design decisions SHALL keep their names and numbers.
+
+Each principle SHALL have a short name, SHALL state what it chooses and what it gives up for that, SHALL carry an audience, task, or evidence reason, and SHALL include one example from this product naming a situation, two options, and the option the principle picks. The principles SHALL be listed in priority order, and the earlier one SHALL win when two disagree. The skill SHALL NOT record as a principle a statement whose opposite no product would reasonably choose, a restated design decision or token value, or a rule that every product follows, such as a contrast minimum. A feeling word alone SHALL NOT be a principle's reason.
+
+Every candidate direction SHALL follow the same principles. The comparison page SHALL list them after the candidates, so that the demos stay first, each with where it shows in the demos, SHALL point to them from its header, and the message that presents the page SHALL list them and ask whether any principle is wrong or missing. A principle the product manager accepts or edits SHALL be recorded as `confirmed`, and a general yes to that question SHALL confirm all of them. When the answer does not say which principle it means, the skill SHALL ask once instead of recording a guess as confirmed. When the product manager chooses a direction without answering about the principles, they SHALL be recorded as `unconfirmed` with an Open Question in `DECISION_LOG.md`, and the reply SHALL say so in one sentence.
+
+When the target holds `design-system/DESIGN_PRINCIPLES.md`, the skill SHALL read it as design evidence before drafting, SHALL name it in the reason of any principle that rests on it, and SHALL raise a conflict between it and the audience's needs with the product manager instead of recording a contradicting principle silently.
+
+#### Scenario: Principles are recorded with the chosen direction
+
+- **WHEN** the product manager chooses a candidate and accepts the listed principles
+- **THEN** `DESIGN_DIRECTION.md` holds three to five rows under Design Principles, in priority order, each with a name, what it chooses over what, a reason, an example, and Confirmation `confirmed`
+
+##### Example: a holdings app for retired investors who check weekly
+
+| # | Principle | Chooses over | Reason | Decides, for example |
+| --- | --- | --- | --- | --- |
+| 1 | 先答案，後明細 | One answered question in the first viewport over showing everything at once | The audience opens the app for one figure and reads slowly | Holding detail: the dividend received leads and the price chart sits below it, instead of both side by side |
+| 2 | 寧可多一步，不要猜 | A stated result before an action with money over speed | The audience fears mistakes more than it values speed | Removing a holding asks first and names the holding, instead of removing at once with an undo |
+| 3 | 用他們自己的話 | The words on the paper statement over shorter professional terms | The audience learned these words from bank statements | The column reads 「配息」, and 「殖利率」 appears only with an explanation |
+
+#### Scenario: A principle that takes no side is not recorded
+
+- **WHEN** a drafted principle is one of the statements in the example
+- **THEN** the skill rewrites it into a principle that passes the listed test or drops it, and `DESIGN_DIRECTION.md` does not contain the drafted wording as a principle
+
+##### Example: drafted statements that fail
+
+| Drafted statement | Fails because |
+| --- | --- |
+| 簡單易用 | No product would choose the opposite, so it decides nothing |
+| 保持一致 | No product would choose the opposite |
+| 內文 18px、行高 30px | It restates a recorded decision; the principle is the reason behind it |
+| 文字對比至少 4.5:1 | Every product follows it; it is a baseline rule, not a choice |
+| 要有高級感 | A feeling word with no audience, task, or evidence reason and no stated cost |
+
+#### Scenario: The comparison page lists the principles after the candidates
+
+- **WHEN** `product-design/direction-comparison.html` is built for a product with three drafted principles
+- **THEN** the page shows the three principles after the last candidate, each with its name, what it chooses over what, its reason, and where it shows in the demos; the page header holds a link to them; and the page's choosing instructions ask the product manager to say which principle is wrong or missing
+
+#### Scenario: The product manager chooses without answering about the principles
+
+- **WHEN** the product manager replies only with the chosen candidate
+- **THEN** every principle is recorded with Confirmation `unconfirmed`, `DECISION_LOG.md` gains an Open Question owned by the product manager that points to the Design Principles section, and the reply says in one sentence that the principles are recorded as not yet confirmed
+
+#### Scenario: The product manager edits a principle
+
+- **WHEN** the product manager replies that the second principle should favor speed because the users repeat the action many times a day
+- **THEN** the second principle is rewritten with that side, that reason, and a matching example, recorded as `confirmed`, and `DECISION_LOG.md` gains a dated entry for the edit
+
+#### Scenario: Extracted principles are used as evidence
+
+- **WHEN** the target project holds `design-system/DESIGN_PRINCIPLES.md` and one drafted principle rests on a principle in that file
+- **THEN** the reason of the drafted principle names that file and the principle it rests on, and no second principle is recorded that contradicts the file without the product manager's answer
+
+
+<!-- @trace
+source: add-uiux-director-design-principles
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/theme.ts
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Deciding with design principles
+
+In `build`, `fix`, and `feature-change`, when a choice about what users see is not answered by a confirmed entry in the `product-design/` documents, or by an `unconfirmed` entry written about that situation (which is followed, and what is built on it stays `unconfirmed`), the skill SHALL decide it by the recorded design principles in their order, taking the first principle that distinguishes the options, and SHALL name that principle by number and name in the sentence that describes the result, for a choice the product manager will see on the screen and for at most two principles in one reply. It SHALL NOT add a separate sentence for this, and SHALL NOT mention a principle when the documents already answered the choice.
+
+A confirmed entry that answers the choice SHALL win over a principle, and a contradiction between a confirmed entry and a principle SHALL be recorded as an Open Question instead of being resolved silently. When no principle distinguishes the options, the skill SHALL decide from the audience, the design evidence, and conventions, and SHALL NOT stretch a principle to cover the choice. Design principles SHALL NOT override depth thresholds, the logic lock, token rules, or accessibility rules.
+
+When the product manager's request goes against a principle, the skill SHALL do what was asked and SHALL say, in one sentence within the director advice limit, which principle it goes against and what the alternative would be. An `unconfirmed` principle SHALL be used like any other assumption, and the reply SHALL say that it is not yet confirmed. Adding, removing, rewording, or reordering a principle SHALL be handled as a direction change: asked first, then written to `DESIGN_DIRECTION.md` and `DECISION_LOG.md`.
+
+When `DESIGN_DIRECTION.md` records no design principles, the skill SHALL NOT invent any in order to decide. It SHALL decide as it did before and SHALL offer, in one sentence and at most once per session, to draft them from the recorded brief and direction. When principles are added to a direction that already has screens, the skill SHALL change only the design documents, SHALL say where an existing screen goes against a drafted principle, and SHALL NOT change that screen as part of adding the principles. When there is no recorded direction, it SHALL make no such offer.
+
+#### Scenario: An unanswered choice is decided by a principle
+
+- **WHEN** `build` adds a way to remove a holding, the documents record the principles in the example, and no confirmed entry says how removal works
+- **THEN** the removal asks first and names the holding, and the sentence that describes the result names principle 2 by number and name
+
+##### Example: removing a holding
+
+| Field | Value |
+| --- | --- |
+| Request | 「每一筆持股加上刪除」 |
+| Options the documents leave open | Remove at once and offer an undo; ask first and name the holding |
+| First principle that distinguishes them | 2 寧可多一步，不要猜 |
+| Built | Ask first, naming the holding |
+| Reply | The result sentence contains 「依原則 2「寧可多一步，不要猜」」 |
+
+#### Scenario: A request that goes against a principle is still done
+
+- **WHEN** the product manager asks for a one-tap removal with no confirmation in the same product
+- **THEN** the removal is built as asked, and the director advice says in one sentence that this goes against principle 2 and that asking first is the alternative
+
+#### Scenario: A confirmed entry wins over a principle
+
+- **WHEN** `EXPERIENCE_MAP.md` holds a confirmed entry that removal happens at once with an undo, and principle 2 points the other way
+- **THEN** the screen follows the confirmed entry, and `DECISION_LOG.md` gains an Open Question naming the entry and the principle that disagree
+
+#### Scenario: No principle is stretched
+
+- **WHEN** a choice between two icon styles is not answered by the documents and none of the recorded principles distinguishes the two
+- **THEN** the choice is made from the audience, the design evidence, or the platform convention, and the reply names no principle
+
+#### Scenario: A direction without principles gets none invented
+
+- **WHEN** `build` runs in a project whose `DESIGN_DIRECTION.md` was written before this section existed and a choice is not answered by the documents
+- **THEN** the choice is made from the audience, the design evidence, and conventions, the reply cites no principle, no Design Principles row is written, and the reply ends with at most one sentence offering to draft the principles
+
+#### Scenario: Principles are added to an existing direction
+
+- **WHEN** the product manager accepts that offer, or asks for design principles for a product with a confirmed direction
+- **THEN** the skill drafts three to five principles from the recorded brief and direction, shows them with their examples in the conversation, says which existing screen goes against any of them, asks which are wrong or missing, and writes them to `DESIGN_DIRECTION.md` with a `DECISION_LOG.md` entry after the product manager answers, changing no UI source file
+
+
+<!-- @trace
+source: add-uiux-director-design-principles
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/theme.ts
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Design principle checks in review
+
+In `review`, when `DESIGN_DIRECTION.md` records design principles, the skill SHALL check the core-task screens against each of them and SHALL report each contradiction as a finding whose Basis names the principle by number and name. Such a finding SHALL be ranked by its impact on users like any other finding. A finding that rests only on an `unconfirmed` principle SHALL say so in its Basis and SHALL be ranked P2.
+
+When `DESIGN_DIRECTION.md` records no design principles, the report SHALL say under Limits that the design principle check did not apply, and the skill SHALL NOT infer principles in order to check the product against them.
+
+#### Scenario: A finding cites the principle it contradicts
+
+- **WHEN** a product records principle 1 「先答案，後明細」 as `confirmed` and its holding detail screen opens on a price chart with the dividend figure below the first viewport
+- **THEN** the report holds a finding for that screen whose Basis reads `Principle 1 先答案，後明細` and whose recommendation moves the figure into the first viewport
+
+#### Scenario: An unconfirmed principle gives a P2 finding
+
+- **WHEN** the only basis of a finding is a principle recorded as `unconfirmed`
+- **THEN** the finding is listed under P2 and its Basis says the principle is not yet confirmed
+
+#### Scenario: No recorded principles
+
+- **WHEN** `review` runs on a product whose `DESIGN_DIRECTION.md` has no Design Principles section, or on a product with no `product-design/` documents
+- **THEN** the report's Limits say the design principle check did not apply, and no finding names a principle
+
+<!-- @trace
+source: add-uiux-director-design-principles
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/references/md3-token-method.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/proactive-use.md
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/src/theme.ts
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Build reply shape
+
+A `build` reply SHALL hold at most four parts, in this order: the result, the check, the director advice, and what needs an answer. The result SHALL name the mode, say what was made or changed, and say where to see it, in at most three sentences, and in one sentence for a small visible edit. A choice the product manager would not expect SHALL be stated inside the sentence about the thing it concerns: the design principle that decided, a signature element that does not apply and why, or an assumption the result depends on. The check SHALL be one sentence that covers both the rendered screen and the motion: the viewport it was looked at, what was adjusted, and how far the motion was checked, or that the check was skipped and why. The director advice SHALL stay within its two sentences. What needs an answer SHALL hold at most one sentence listing what engineering has to supply and at most one question. The sentence about engineering SHALL be a statement, and the skill SHALL NOT ask the product manager who supplies the data.
+
+The reply SHALL NOT list every choice the agent made, the checks that passed without adjustment by name, the token names it used, or how the work was carried out, and SHALL NOT end with a recap. Notices that are said once per session (documents out of date, a companion skill missing, the baseline rules used in place of `anti-ai-style`) SHALL each appear at most once per session and SHALL NOT count toward these limits.
+
+When more advice is due than two sentences hold, the skill SHALL keep, in this order, a core task pushed past its depth threshold, a request that goes against a design principle, the other guardrails, a failed check outside the request, and an offer, and SHALL record what does not fit as an Open Question instead of saying it.
+
+#### Scenario: A reply for one new state stays within the limits
+
+- **WHEN** `build` makes the empty state of a core-task screen, the rendered screen needed one spacing adjustment, no motion was added, and one guardrail applies
+- **THEN** the reply has at most three sentences of result, one sentence of check, and at most two sentences of advice, and it does not list the wording, the layout, and the hidden elements as separate decisions
+
+##### Example: sentence counts by part
+
+| Request | Result | Check | Advice | Needs an answer | Total at most |
+| --- | --- | --- | --- | --- | --- |
+| A new state of a screen, one guardrail applies | 3 | 1 | 2 | 0 | 6 |
+| A small visible edit (a label's wording) | 1 | 1 | 0 | 0 | 2 |
+| A new control that needs data the product lacks, no instruction file in the project | 3 | 1 | 2 | 1 | 7 |
+
+#### Scenario: Two questions are due in one reply
+
+- **WHEN** a `build` request needs the product manager's approval of a new type step before the work and the project also has no instruction file
+- **THEN** the reply is the blocking question alone, and the instruction file question waits for a later reply in the session that asks nothing else
+
+#### Scenario: Engineering items and the instruction file question
+
+- **WHEN** a `build` reply says in one sentence what engineering has to supply and the project has no instruction file
+- **THEN** the reply does not ask the product manager who supplies the data, and it can ask the instruction file question after that sentence
+
+#### Scenario: A session notice is not repeated
+
+- **WHEN** the first `build` reply of a session said that the documents are out of date, and a second `build` request follows in the same session
+- **THEN** the second reply does not repeat that notice
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Build record of confirmation
+
+In `build`, the skill SHALL record what the product manager stated in words (that a screen or control exists, where it goes, wording the product manager supplied) as `confirmed`, with the conversation as the confirmer. It SHALL record what the agent chose in order to carry out the request (layout inside the screen, wording the product manager did not supply, state screens, motion the motion plan did not list, which of two allowed places an entry took) as `unconfirmed`. After the product manager explicitly accepts the result, the entries that request added and that the rendered screen shows SHALL become `confirmed`, and entries the screen cannot show (motion not played, reduce-motion behaviour, states not rendered) SHALL stay `unconfirmed`. A following request with no comment on the result SHALL NOT count as acceptance.
+
+The unconfirmed entries one request adds SHALL share one row under Open Questions in `DECISION_LOG.md` that names the screen and each entry it covers by document and heading. The skill SHALL open a separate row only when later work depends on the answer, when the choice conflicts with a confirmed entry or a design principle, or when two options a user would notice were both defensible and no principle decided. An entry that records the absence of something, such as a motion table row whose What moves reads `nothing`, SHALL NOT get a row of its own.
+
+#### Scenario: One request adds several unconfirmed entries
+
+- **WHEN** `build` makes an empty state and adds its copy to Screens And States and two rows to the motion table, none of them dictated by the product manager
+- **THEN** the three entries are marked `unconfirmed` and `DECISION_LOG.md` gains one Open Question row that names the screen and the three entries
+
+##### Example: confirmation by source
+
+| Content | Source | Recorded as |
+| --- | --- | --- |
+| A 「到價提醒」 entry exists on the stock detail screen | The product manager asked for it there | `confirmed` |
+| The empty state reads 「還沒有提醒」 | The agent wrote it | `unconfirmed` |
+| The sheet enters in 300ms | The agent chose it from the motion character; the plan had no row | `unconfirmed` |
+| The list does not move when a row is added | A decision that nothing moves | `unconfirmed`, no row of its own under Open Questions |
+
+#### Scenario: The product manager accepts the result
+
+- **WHEN** the product manager replies 「好，就這樣」 after seeing the screen
+- **THEN** the copy and layout entries that request added become `confirmed`, the motion rows that were not played stay `unconfirmed`, and the shared Open Question row is updated to name only what remains
+
+#### Scenario: The product manager moves on without comment
+
+- **WHEN** the product manager's next message is a new request that says nothing about the previous result
+- **THEN** the entries the previous request added stay `unconfirmed`
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Planned features are built in build mode
+
+When a request asks to build a feature that the Feature Registry already lists with status `planned`, the skill SHALL resolve `build` and SHALL NOT run the `feature-change` impact questions again. Before building it SHALL count the feature's path on the product as it is now and compare the result with the recorded tier, entry location, and depth. When they match, it SHALL build the feature, set the row to `active` with the date, and append a `DECISION_LOG.md` entry. When the count differs, it SHALL say what changed, and when a depth threshold or the top-level navigation limit is now crossed it SHALL present options and wait as it does when adding a feature. When the row's Notes name a change proposal, the feature SHALL be built as part of that change, and a request to build it outside the change SHALL get one question about which way to carry it out. The `planned` status SHALL be usable in a project without a spec folder, with no change name in Notes.
+
+#### Scenario: A planned feature in a project without a spec folder
+
+- **WHEN** the Feature Registry lists 「到價提醒」 as `planned` at 2 steps with no change name, the project has no spec folder, and the product manager asks to build it
+- **THEN** the reply names `build`, the path is counted again as 2 steps, the feature is built, and the row becomes `active` with today's date
+
+#### Scenario: The navigation changed since the feature was planned
+
+- **WHEN** a secondary feature was planned at 3 steps and the recount on the current product gives 4 steps against a threshold of 3
+- **THEN** the skill states the recorded and the counted steps, presents options, and changes no navigation before the product manager chooses
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Controls that need missing data
+
+When a requested control needs data the product does not have, the skill SHALL first use data the product already loads when that can serve. Otherwise it SHALL build the control and its states against sample data that is kept apart from product data, in the project's existing fixture location or one file whose name marks it as sample data, SHALL NOT add an endpoint, a store, persistence, or new application state (the sample list and a stand-in lookup stay inside the sample file), SHALL say in the reply what engineering has to supply, and SHALL add an Open Question owned by `engineering`. A control whose action cannot run even on sample data SHALL be built in its disabled state, and the reply SHALL say what it waits for. The skill SHALL NOT show a success that did not happen and SHALL NOT leave a control that looks usable and does nothing.
+
+#### Scenario: A search field over data the product does not have
+
+- **WHEN** the product manager asks for a field that searches all listed stocks and the product only holds the user's own watchlist
+- **THEN** the field works against a sample list in a file marked as sample data, no endpoint or store is added, the reply says in one sentence that engineering has to supply the full stock list, and `DECISION_LOG.md` gains an Open Question with Owner `engineering`
+
+#### Scenario: Existing data can serve
+
+- **WHEN** the product manager asks for a field that filters the watchlist the product already loads
+- **THEN** the field filters that list, no sample data file is added, and no Open Question for engineering is opened
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Token changes while building
+
+In `build`, `fix`, and the implementation step of `feature-change`, the skill SHALL treat sizes as tokens: a line or outline width other than a hairline, an indicator thickness, a fixed control or region height, an icon size, and the maximum content width recorded in the Density Profile. A 1px hairline for a divider or a control's outline, and a breakpoint in a media query, SHALL be allowed as literal values, and a breakpoint SHALL equal a window size class boundary recorded in the direction.
+
+The skill SHALL add a component token that aliases an existing system token for the component it is building without asking, in the project's existing token file and naming, and SHALL NOT introduce a component tier in a project whose token system has two tiers. A value no system or reference token provides SHALL go through the `ds-governance` Token Gate before it is written. Changing the value of an existing system or reference token whose value the Token Plan records SHALL be handled as a direction change: the skill SHALL count where the token is used, state that count, ask, and log the answer before changing it. A request that names one screen or component SHALL be met by changing that screen's role assignment or component token, and SHALL NOT change a shared token.
+
+#### Scenario: A request about one screen
+
+- **WHEN** the product manager asks for larger text on the watchlist screen and its rows use `--md-sys-typescale-body-medium-size`, which eleven other rules also use
+- **THEN** the watchlist rows are moved to a larger typescale role or their component token is changed, and the value of `--md-sys-typescale-body-medium-size` is unchanged
+
+##### Example: which token change needs what
+
+| The request needs | Affects | The skill does |
+| --- | --- | --- |
+| `--md-comp-alert-row-gap` aliasing an existing spacing token | The new component only | Adds it without asking |
+| A new system color role for 「到價」 | Every later screen | Proposes it through the Token Gate and waits |
+| `--md-sys-shape-corner-medium` from 12px to 16px | Every component that uses it | States the number of uses, asks, logs the answer, then changes it |
+| A 3px selected indicator | The tabs | Uses a size token, not a literal `3px` |
+| A 1px divider | One list | Writes `1px` |
+
+#### Scenario: A shared token would have to change
+
+- **WHEN** the product manager asks to round every card more and the Token Plan records the card corner step
+- **THEN** the skill states how many components use that step, asks whether to change the recorded value, and changes it only after a yes that is logged in `DECISION_LOG.md`
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Instruction file question while building
+
+When the `product-design/` documents exist, the target project root has neither `AGENTS.md` nor `CLAUDE.md`, and the mode is `build`, `fix`, `feature-change`, or `designer-check`, the skill SHALL do the requested work first and SHALL ask after the result whether to create an instruction file and which one, at most once per session, and only in a reply that asks no other question. When the product manager declines, the skill SHALL write `Instruction block: declined <YYYY-MM-DD>` among the header lines of `DECISION_LOG.md` and SHALL NOT ask again in any session. A request to remove the block SHALL set the same line. A later request to enable the skill for the project SHALL still be carried out. When exactly one of the two files exists, the skill SHALL write the block into it and SHALL NOT ask about creating the other.
+
+#### Scenario: The product manager declines
+
+- **WHEN** a `build` request is done in a project with documents and no instruction file, the reply ends with the question, and the product manager answers 「先不用建」
+- **THEN** `DECISION_LOG.md` holds the line `Instruction block: declined` with the date, no instruction file is created, and a later `build` request in a new session does not ask again
+
+#### Scenario: The question does not come before the work
+
+- **WHEN** a `build` request arrives in a project with documents and no instruction file
+- **THEN** the requested screen is made in that reply, and the question about the instruction file follows the result
+
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Signature check on states without content
+
+When a rendered state of a core-task screen holds none of the content a recorded signature element presents, such as an empty list, a loading state, or an error state, the skill SHALL report the Appears half of check V12 as not applicable and name the state, and SHALL still check that the signature element does not appear where the direction says it never appears. The reason the signature element is absent SHALL be stated inside the result sentence of the reply.
+
+#### Scenario: An empty watchlist
+
+- **WHEN** the signature element is the day's gain or loss as the largest figure, and `build` makes the screen's empty state, which has no holdings
+- **THEN** V12 is reported as not applicable for the empty state, not as failed, and the reply says within the result that the figure is not shown because there are no holdings
+
+<!-- @trace
+source: tighten-uiux-director-build-rules
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/fonts.ts
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/.prettierrc
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - anti-ai-style-explainer/src/Root.tsx
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/eslint.config.mjs
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/src/Page.tsx
+  - uiux-director/scripts/reference-measure.mjs
+  - uiux-director/references/typeface-plan.md
+  - anti-ai-style-explainer/bun.lock
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/package.json
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/build-rules.md
+  - anti-ai-style-explainer/src/index.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/src/Explainer.tsx
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Typeface plan in the design direction
+
+The skill SHALL treat the typeface as part of decision 5, Type, and SHALL record a typeface plan in `DESIGN_DIRECTION.md` under Material Design 3 Token Plan › Typescale. The plan SHALL hold the brand role face, the plain role face, the figure face, the weights in use, the two font stacks as the values of `--md-sys-typescale-brand-font` and `--md-sys-typescale-plain-font`, the delivery (system faces only, or the files that ship with the measured size of each), and the license. Each face SHALL carry a reason that comes from brand evidence, the platform, the audience and task, or the design concept, in that order of precedence. The name and number of decision 5 SHALL NOT change.
+
+Body and data text SHALL use a 黑體 or a 明體 face. A rounded, script, or display face SHALL appear only in the brand role. The plan SHALL list at most two families and one figure face. A license SHALL be recorded with the page it was read on in the current session, and a license that was not read at its source SHALL be recorded as `unverified`. A file size in the plan SHALL be a measured size.
+
+When `discover` drafts candidate directions, each candidate SHALL name its faces with the reason.
+
+#### Scenario: A direction is chosen with a system face and a figure face
+
+- **WHEN** the product manager chooses a candidate whose body text uses the system 黑體 and whose figures use a Latin face placed first in the stack
+- **THEN** `DESIGN_DIRECTION.md` › Typescale holds the seven rows of the typeface plan, with Delivery reading `system faces only` when no font file ships
+
+##### Example: plan rows for a stock watchlist product
+
+| Item | Recorded value |
+| --- | --- |
+| Brand role face | Songti TC for the lead figure label, reason: calm authority for older investors, source: brand guide page 4 |
+| Plain role face | PingFang TC, reason: system face on the audience's main platform |
+| Figure face | Helvetica Neue, tabular in the price list |
+| Weights in use | 400 for text, 600 for the lead figure and titles |
+| Font stacks | brand: `"Songti TC", "PMingLiU", serif`; plain: `"Helvetica Neue", "PingFang TC", "Microsoft JhengHei", sans-serif` |
+| Delivery | `system faces only` |
+| License | system faces, no license to record |
+
+#### Scenario: A license was not read at its source
+
+- **WHEN** a candidate names an openly licensed face and the agent did not open the license page in the session
+- **THEN** the License row reads `unverified` and no license name is stated as fact
+
+#### Scenario: A display face is proposed for body text
+
+- **WHEN** a candidate's reasoning leads to a rounded or script face for body or data text
+- **THEN** the skill keeps that face to the brand role and sets body and data text in a 黑體 or 明體 face
+
+
+<!-- @trace
+source: add-uiux-director-typeface-plan-and-reference-study
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/typeface-plan.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/build-rules.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/bun.lock
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Typeface shown honestly on the comparison page
+
+The direction comparison page SHALL NOT load a font from the network. It SHALL show a face for real only when the computer that opens the page has it installed, or when its files are in the project under `product-design/fonts/` and the page loads them with `@font-face` from that relative path. Each candidate SHALL mark the faces it intends, and each font stack SHALL list the intended faces first and name the Chinese fallback faces. For each candidate, the page's script SHALL check, when the page is opened, whether the computer has each intended face, and SHALL write under the candidate either that the intended faces are the ones shown, or which intended face is missing and which face in the stack is shown in its place. The script SHALL also report an intended name that is not in the candidate's stacks and an intended face that sits behind another available face in its stack. The script SHALL decide availability by measuring rendered text in the named face against the generic families and SHALL NOT rely on `document.fonts.check()`.
+
+The skill SHALL NOT download a font or add a font file to the project without asking the product manager, and the question SHALL state the file size and the license. When a candidate's point is its kind of typeface and the intended face is missing, the skill SHALL place a face of the same kind that the computer has next in the stack before showing the page. When the demo showed a substitute face, choosing that direction SHALL leave the face `unconfirmed`.
+
+#### Scenario: The intended face is not installed
+
+- **WHEN** a candidate's brand stack is `"Noto Serif TC", "Songti TC", serif`, and the page is opened on a computer that has Songti TC and does not have Noto Serif TC
+- **THEN** the line under that candidate says the intended 「Noto Serif TC」 is not on this computer and that 「Songti TC」 is shown
+
+##### Example: the line written under a candidate
+
+| Brand stack | Marked as intended | On this computer | Line under the candidate |
+| --- | --- | --- | --- |
+| `"Songti TC", serif` | Songti TC | Songti TC installed | States that the computer has the intended 「Songti TC」 and that it is the face shown |
+| `"Noto Serif TC", "Songti TC", serif` | Noto Serif TC | Only Songti TC installed | States that the intended 「Noto Serif TC」 is missing and 「Songti TC」 is shown in its place |
+| `"Noto Serif TC", serif` | Noto Serif TC | Not installed | States that the intended 「Noto Serif TC」 is missing and the system default face is shown |
+| `"Brand Serif", serif` with `@font-face` from `product-design/fonts/` | Brand Serif | File present | States that the computer has the intended 「Brand Serif」 and that it is the face shown |
+| `"PingFang TC", "Songti TC", serif` | Songti TC | Both installed | States that the intended 「Songti TC」 sits behind 「PingFang TC」 and that 「PingFang TC」 is shown |
+
+#### Scenario: The product manager is asked before a font is downloaded
+
+- **WHEN** a candidate depends on an openly licensed face that is neither installed nor in `product-design/fonts/`
+- **THEN** the skill asks before downloading, states the size and the license in the question, and builds the page with a same-kind substitute when the product manager declines
+
+#### Scenario: The chosen direction was shown in a substitute face
+
+- **WHEN** the product manager chooses a direction whose demo showed Songti TC in place of the intended Noto Serif TC
+- **THEN** the brand role face in the typeface plan is recorded as `unconfirmed` with an Open Question
+
+
+<!-- @trace
+source: add-uiux-director-typeface-plan-and-reference-study
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/typeface-plan.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/build-rules.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/bun.lock
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Typeface in build and review
+
+In `build` and `fix`, text SHALL take its family from `--md-sys-typescale-brand-font` or `--md-sys-typescale-plain-font`, or from the existing tokens mapped to them, and SHALL use only the weights the typeface plan lists. The skill SHALL NOT add a font file, a font package, or a link to a font service without asking the product manager first, with the size and the license stated. When the direction records no typeface plan, the skill SHALL use the faces the product already uses, SHALL NOT invent a plan, and SHALL NOT add a font.
+
+The craft checklist SHALL include a check V14, Typeface, appended after V13 without renumbering V1 through V13. V14 SHALL pass when the rendered screen shows the recorded face or the fallback the plan names for the platform, every weight on screen is one the plan lists and none is synthesized by the browser, and figures use the recorded figure face and are tabular where the plan says so. V14 SHALL be not applicable when the direction records no typeface plan, and the skill SHALL say so in one sentence. In `review`, a V14 failure SHALL be a P2 finding, or P1 when text on a core-task screen cannot be read as a result. A product that uses system faces with no recorded plan SHALL NOT be a finding.
+
+#### Scenario: A build would need a font the project does not have
+
+- **WHEN** `build` makes a screen whose direction records a loaded brand face and the font file is not in the project
+- **THEN** the skill asks before adding the file, stating its size and license, and does not add it silently
+
+#### Scenario: A weight outside the plan
+
+- **WHEN** a screen sets a title in weight 700 and the typeface plan lists weights 400 and 600
+- **THEN** V14 fails for that screen, and in `build` the title is changed to a listed weight or the plan change is asked about
+
+#### Scenario: No typeface plan is recorded
+
+- **WHEN** `build` runs in a project whose `DESIGN_DIRECTION.md` has no typeface plan
+- **THEN** V14 is reported as not applicable in one sentence, no plan is written in order to check it, and no font is added
+
+
+<!-- @trace
+source: add-uiux-director-typeface-plan-and-reference-study
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/typeface-plan.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/build-rules.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/bun.lock
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Reference study of liked references
+
+For a reference the product manager likes, the skill SHALL start from what the product manager said they like and SHALL record two to four readings that could produce it, each a count or a ratio, from this set: composition, type contrast, typeface, spacing rhythm, density, color proportion, shape and surface, alignment, and motion on a live product. Each reading SHALL carry a source label: `measured (live page)`, `measured (screenshot)`, or `estimated`. An `estimated` reading SHALL be written as a count or a ratio and SHALL NOT state a pixel value.
+
+The skill SHALL turn each reading into a move for this product by carrying the relation and not the reference's absolute values. A reading that works against the recorded audience SHALL NOT be borrowed, and the skill SHALL say so to the product manager with the reason. The skill SHALL NOT borrow identity: the logo, the signature hues, the illustration style, the product name, or distinctive wording. The skill SHALL tell the product manager what it found in two or three sentences before drafting candidates, and SHALL record the readings in `PRODUCT_BRIEF.md` › PM References › Reference Study after the product manager agrees or corrects them. A candidate that carries a reading's relation only in part SHALL say so, with the reason, in its reference entry. The skill SHALL study at most three references in depth.
+
+#### Scenario: The product manager likes a reference for being clean
+
+- **WHEN** the product manager supplies a PNG screenshot of an app and says 「我喜歡它很乾淨」
+- **THEN** the skill runs the measurement script, tells the product manager in two or three sentences which readings produce the clean look, and after the product manager agrees records two to four readings labeled `measured (screenshot)` under Reference Study
+
+##### Example: readings and the moves they become
+
+| Reading | Value on the reference | Source | Move for this product |
+| --- | --- | --- | --- |
+| Color proportion | One hue group on 2% of the area | `measured (screenshot)` | One accent role, used only on the primary action |
+| Type contrast | Three text sizes; the lead is 3 times the body | `measured (screenshot)` | Keep the 3:1 ratio at this audience's 18px body size |
+| Spacing rhythm | Sections 4 times further apart than rows | `measured (screenshot)` | Section gap four times the row gap on the existing spacing scale |
+
+#### Scenario: The reference is only an image in the conversation
+
+- **WHEN** the reference is an image the agent can see and cannot open as a file
+- **THEN** the readings are labeled `estimated`, are written as counts and ratios, and state no pixel values
+
+#### Scenario: A reading conflicts with the audience
+
+- **WHEN** the reference sets body text at 13px and the product brief records readers aged 55 and older
+- **THEN** the skill does not carry the 13px size, records it under Not borrow, and tells the product manager the reason
+
+
+<!-- @trace
+source: add-uiux-director-typeface-plan-and-reference-study
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/typeface-plan.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/build-rules.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/bun.lock
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->
+
+---
+### Requirement: Reference measurement script
+
+The skill SHALL ship `scripts/reference-measure.mjs`, which reads a PNG screenshot using Node built-in modules only and reports: the image size and the scale with how the scale was decided; the share of the area taken by the most common colors; the totals for neutral, tinted neutral, and chromatic area and the hue groups; the content bands from top to bottom with the gap after each; the repeated gap sizes and band heights; and the left edges at which bands start. It SHALL accept `--scale`, `--region <x,y,w,h>`, and `--json`. It SHALL NOT count the sides of a container, a flat filled block, or a hairline as a content band.
+
+When the file is not a PNG it can decode, the script SHALL exit with code 2 and a message that says how to convert the file. When the scale cannot be matched from the image width, the script SHALL report the scale as assumed and say so in its notes. The script SHALL have tests that run with `node --test`.
+
+#### Scenario: A phone screenshot at a known size
+
+- **WHEN** the script reads a 780 by 1688 pixel PNG
+- **THEN** it reports a scale of 2 marked as matched, a point width of 390, and band and gap values in points
+
+##### Example: scale resolution
+
+| Image width × height | `--scale` | Reported scale | Source |
+| --- | --- | --- | --- |
+| 780 × 1688 | not given | 2 | `matched` |
+| 1170 × 2532 | not given | 3 | `matched` |
+| 1000 × 700 | not given | 1 | `assumed` |
+| 1000 × 700 | 2 | 2 | `given` |
+
+#### Scenario: A file the script cannot decode
+
+- **WHEN** the script is given a JPEG file
+- **THEN** it exits with code 2 and its message names the reason and a way to convert the file to PNG
+
+#### Scenario: A card with a filled button
+
+- **WHEN** the screenshot shows a card whose sides run the height of the card and a button with a flat fill and a text label
+- **THEN** the card's sides and the button's fill are not reported as bands, and the button's label is reported as one band
+
+<!-- @trace
+source: add-uiux-director-typeface-plan-and-reference-study
+updated: 2026-12-08
+code:
+  - anti-ai-style-explainer/eslint.config.mjs
+  - anti-ai-style-explainer/src/Page.tsx
+  - anti-ai-style-explainer/tsconfig.json
+  - anti-ai-style-explainer/.prettierrc
+  - anti-ai-style-explainer/src/Explainer.tsx
+  - anti-ai-style-explainer/README.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-500-0.woff2
+  - anti-ai-style-explainer/src/fonts.ts
+  - anti-ai-style-explainer/src/scenes/SceneBefore.tsx
+  - anti-ai-style-explainer/remotion.config.ts
+  - uiux-director/references/typeface-plan.md
+  - uiux-director/references/md3-token-method.md
+  - anti-ai-style-explainer/public/fonts/NotoSansTC-700-0.woff2
+  - uiux-director/references/design-direction.md
+  - anti-ai-style-explainer/src/theme.ts
+  - anti-ai-style-explainer/src/scenes/SceneCompare.tsx
+  - anti-ai-style-explainer/src/BeforeScreen.tsx
+  - anti-ai-style-explainer/package.json
+  - uiux-director/references/build-rules.md
+  - uiux-director/scripts/reference-measure.mjs
+  - anti-ai-style-explainer/src/changes.ts
+  - anti-ai-style-explainer/public/fonts/NotoSerifTC-700-0.woff2
+  - uiux-director/references/motion-design.md
+  - anti-ai-style-explainer/src/scenes/SceneAfter.tsx
+  - anti-ai-style-explainer/src/index.ts
+  - uiux-director/assets/direction-comparison.template.html
+  - anti-ai-style-explainer/src/AfterScreen.tsx
+  - anti-ai-style-explainer/src/Root.tsx
+  - uiux-director/references/proactive-use.md
+  - anti-ai-style-explainer/bun.lock
+tests:
+  - uiux-director/scripts/test_reference_measure.test.mjs
+-->

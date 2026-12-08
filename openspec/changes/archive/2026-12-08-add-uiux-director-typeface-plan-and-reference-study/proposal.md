@@ -39,7 +39,7 @@
 - Affected specs: `uiux-director-skill`（只新增需求，不改既有需求的文字）
 - Affected code:
   - New: uiux-director/references/typeface-plan.md, uiux-director/references/reference-study.md, uiux-director/scripts/reference-measure.mjs, uiux-director/scripts/test_reference_measure.test.mjs
-  - Modified: uiux-director/SKILL.md, uiux-director/references/design-direction.md, uiux-director/references/visual-craft.md, uiux-director/references/md3-token-method.md, uiux-director/references/product-research.md, uiux-director/references/discovery-interview.md, uiux-director/references/proactive-use.md, uiux-director/references/build-rules.md, uiux-director/assets/DESIGN_DIRECTION.template.md, uiux-director/assets/PRODUCT_BRIEF.template.md, uiux-director/assets/direction-comparison.template.html, uiux-director/agents/openai.yaml, uiux-director/README.md, README.md
+  - Modified: uiux-director/SKILL.md, uiux-director/references/design-direction.md, uiux-director/references/visual-craft.md, uiux-director/references/md3-token-method.md, uiux-director/references/product-research.md, uiux-director/references/discovery-interview.md, uiux-director/references/proactive-use.md, uiux-director/references/build-rules.md, uiux-director/references/review-report-template.md, uiux-director/assets/DESIGN_DIRECTION.template.md, uiux-director/assets/PRODUCT_BRIEF.template.md, uiux-director/assets/agent-pointer.snippet.md, uiux-director/assets/direction-comparison.template.html, uiux-director/agents/openai.yaml, uiux-director/README.md, README.md
   - Removed: (none)
 - 不修改 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor` 的內容。
 - 沒有新增相依套件；腳本只用 Node 內建模組。

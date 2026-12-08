@@ -81,7 +81,7 @@ Notes 有 `change: <名稱>` 的列屬於那個 change：在 change 裡做；PM 
 `build` 不能改資料結構、狀態管理、API 與事件處理邏輯，但 PM 要求的控制項（搜尋所有股票）可能需要產品還沒有的資料。順序：
 
 1. 產品已經載入的資料能滿足時，用它。
-2. 不能時，用範例資料把控制項與它的狀態做出來。範例資料放在專案既有的 fixture 位置，或一個檔名看得出是範例的新檔案，程式裡標明；不新增 endpoint、資料結構、store 或儲存。回覆的「需要回答的事」用一句話說工程要補什麼，並在 Open Questions 記一列，Owner 是 `engineering`。
+2. 不能時，用範例資料把控制項與它的狀態做出來。範例資料放在專案既有的 fixture 位置，或一個檔名看得出是範例的新檔案，程式裡標明；不新增 endpoint、store、儲存或新的應用程式狀態；範例清單與替代的查詢函式只放在範例檔裡。回覆的「需要回答的事」用一句話說工程要補什麼，並在 Open Questions 記一列，Owner 是 `engineering`。
 3. 連範例資料都跑不起來的動作（沒有地方可以匯出的匯出鈕），做成停用狀態並在回覆說明它在等什麼。不做假的成功訊息。
 
 替代方案：停下來問 PM。這違反「`build` 不擋住要求」。
@@ -117,7 +117,7 @@ repo 裡的其他 skill 已經有 `--md-sys-size-*`（`touch-target`、`control-
 
 ### SKILL.md 只改既有的行
 
-五處：Mark what is not confirmed（合併列）、The block（詢問時機與拒絕紀錄）、Build 的開場句（指向 `build-rules.md`）、Feature Change 的開場句（`planned` 的功能）、Resource Map（在既有的一行後面接上 `build-rules.md`）。行數維持 230，`description` 不動。
+六處：Build 第 1 步（方向已寫明識別點不出現的畫面不用說明，演練後補上）、Mark what is not confirmed（合併列）、The block（詢問時機與拒絕紀錄）、Build 的開場句（指向 `build-rules.md`）、Feature Change 的開場句（`planned` 的功能）、Resource Map（在既有的一行後面接上 `build-rules.md`）。行數維持 230，`description` 不動。
 
 ## Implementation Contract
 
@@ -126,19 +126,19 @@ repo 裡的其他 skill 已經有 `--md-sys-size-*`（`touch-target`、`control-
 | 行為：回覆 | `build` 的回覆依序是結果（最多三句，小幅修改一句）、檢查（一句）、總監建議（最多兩句）、需要回答的事（最多一個問題）；提醒每個 session 各說一次。回覆不逐項列出 AI 自己做的選擇 |
 | 行為：記錄 | PM 說出來的內容記 `confirmed`；AI 選的記 `unconfirmed`；一次要求的未確認條目在 Open Questions 合成一列，三種例外另開一列 |
 | 行為：已登記功能 | Feature Registry 狀態為 `planned` 的功能以 `build` 建置，先重數步數；結果不同且超過門檻時給選項並等待 |
-| 行為：缺資料 | 依序用既有資料、標明的範例資料、停用狀態；不新增 endpoint、資料結構、store；Open Questions 記一列 Owner `engineering` |
+| 行為：缺資料 | 依序用既有資料、標明的範例資料、停用狀態；不新增 endpoint、store、儲存或新的應用程式狀態；Open Questions 記一列 Owner `engineering` |
 | 行為：token | 尺寸 token 與兩個例外；四種 token 變更各自的做法 |
 | 行為：指示檔 | 四個模式在結果之後問、每個 session 一次；拒絕寫 `Instruction block: declined <YYYY-MM-DD>`，之後不再問 |
 | 資料形狀 | `DECISION_LOG.md` 開頭新增一行 `Instruction block: declined <YYYY-MM-DD>`（只在 PM 拒絕或要求移除時存在）；Open Questions 的 Owner 新增 `engineering`；Feature Registry 的 `planned` 不再要求 Notes 有 change 名稱 |
 | 失敗情況 | 沒辦法渲染時檢查那一句說明略過與原因（原規定）；Token Gate 被拒絕時依 `ds-governance` 的拒絕流程，不改用寫死的數值（原規定）；主機不能提問時不問指示檔的問題，也不記拒絕 |
 | 驗收 | 連結檢查 0 個失效；`SKILL.md` 230 行、`description` 不超過 1024 字元；Modes 兩張表與其他 skill 沒有變動；`node --test scripts/test_install_agent_skills.mjs` 與 `node --test uiux-director/scripts/test_color_check.test.mjs` 全數通過；`spectra validate` 通過；全新 agent 的演練裡三個要求的回覆都在上限內，拒絕建指示檔後第二個要求沒有再問 |
-| 範圍內 | `uiux-director/` 的 `SKILL.md`、參考檔、兩個模板、README；repo 的 `README.md`；這個 change 的規格與紀錄 |
+| 範圍內 | `uiux-director/` 的 `SKILL.md`、參考檔、四個模板（`DECISION_LOG`、`EXPERIENCE_MAP`，以及演練後補上舊格式說明的 `DESIGN_DIRECTION`、`PRODUCT_BRIEF`）、README；repo 的 `README.md`；這個 change 的規格與紀錄 |
 | 範圍外 | 其他 skill；指示區塊的內容；`review`、`fix`、`discover` 的回覆格式；Modes 的兩張表；安裝腳本 |
 
 ## Risks / Trade-offs
 
 - [回覆上限讓重要的提醒被擠掉] → 總監建議內部有優先順序（核心任務超過門檻最先），擠不進去的寫進文件的 Open Questions，不會消失。
-- [八句的上限沒有量測依據] → 在 `build-rules.md` 標明是把既有上限加總的預設值，演練後可以調整，只需要改一處。
+- [七句加一個問題的上限沒有量測依據] → 在 `build-rules.md` 標明是把既有上限加總的預設值，演練後可以調整，只需要改一處。
 - [`planned` 定義放寬後，舊文件裡的 `planned` 列沒有 change 名稱時會被當成可以直接做] → 這正是原本卡住的情況；有 change 的列仍然有 Notes 可以辨認。
 - [合併列讓個別的未確認條目比較不顯眼] → 條目本身仍標 `unconfirmed`；`review` 與 `designer-check` 仍會逐項讀文件。
 - [尺寸 token 的規則讓既有專案在健檢時多出發現] → `review` 只多回報兩種，而且都是 P2。
