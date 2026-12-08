@@ -210,6 +210,7 @@ test("the output says how much it holds and gives each case its arguments", () =
   assert.equal(title, "uiux-director reading list: build");
   assert.match(size, /^3 sections from 2 reference files, \d+ characters\.$/);
   assert.match(all, /do not open these files as well/);
+  assert.match(out.split("\n")[3], /cut short as you read it, send it to a temporary file/);
   assert.ok(out.includes('Each line ends with the arguments for: node "/skills/uiux-director/scripts/reading-list.mjs"'));
   assert.ok(out.includes('- A density question: --section "checks.md › Density Profile" --section "checks.md › quoted-name"'));
   assert.ok(out.includes("- Someone asks why: question --after build"));

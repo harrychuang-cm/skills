@@ -49,9 +49,9 @@ const LABELS = {
     keys: "← → 換頁　P 播放　F 全螢幕",
     period: "期間",
     pictures: "留下的畫面",
-    changes: "有紀錄的改動",
+    steps: "一步一頁",
     count: (n) => `${n} 張`,
-    times: (n) => `${n} 次`,
+    stepCount: (n) => `${n} 步`,
     status: { confirmed: "已確認", unconfirmed: "待確認" },
     modes: {
       discover: "定方向",
@@ -61,7 +61,7 @@ const LABELS = {
       "feature-change": "功能調整",
       "designer-check": "設計師確認",
       handoff: "交接",
-      baseline: "起點",
+      baseline: "改動前",
       rebuilt: "從舊版重建",
     },
   },
@@ -80,9 +80,9 @@ const LABELS = {
     keys: "← → 换页　P 播放　F 全屏",
     period: "期间",
     pictures: "留下的画面",
-    changes: "有记录的改动",
+    steps: "一步一页",
     count: (n) => `${n} 张`,
-    times: (n) => `${n} 次`,
+    stepCount: (n) => `${n} 步`,
     status: { confirmed: "已确认", unconfirmed: "待确认" },
     modes: {
       discover: "定方向",
@@ -92,7 +92,7 @@ const LABELS = {
       "feature-change": "功能调整",
       "designer-check": "设计师确认",
       handoff: "交接",
-      baseline: "起点",
+      baseline: "改动前",
       rebuilt: "从旧版重建",
     },
   },
@@ -111,9 +111,9 @@ const LABELS = {
     keys: "← → move　P play　F full screen",
     period: "Period",
     pictures: "Pictures kept",
-    changes: "Recorded changes",
+    steps: "Steps, one slide each",
     count: (n) => String(n),
-    times: (n) => String(n),
+    stepCount: (n) => String(n),
     status: { confirmed: "Confirmed", unconfirmed: "Unconfirmed" },
     modes: {
       discover: "Direction",
@@ -123,7 +123,7 @@ const LABELS = {
       "feature-change": "Feature change",
       "designer-check": "Designer check",
       handoff: "Handoff",
-      baseline: "Start",
+      baseline: "Before the change",
       rebuilt: "Rebuilt from an old commit",
     },
   },
@@ -442,7 +442,7 @@ export function build(root, storyFile, { template = TEMPLATE } = {}) {
     facts: [
       { value: period, label: words.period },
       { value: words.count(Object.keys(images).length), label: words.pictures },
-      { value: words.times(steps.filter((step) => !step.start).length), label: words.changes },
+      { value: words.stepCount(steps.length), label: words.steps },
     ],
     images,
     steps,
@@ -665,12 +665,17 @@ function formatDraft(result) {
   const parts = result.fromLog === 0 ? "" : result.pictured === 0 ? ", all from the log alone" : `: ${result.pictured} with a picture, ${result.fromLog} from the log alone`;
   const lines = [`drafted: ${result.file} (${count(result.steps.length)}${parts})`];
   result.steps.forEach((step, index) => {
-    if (step.image) lines.push(`${index + 1}. ${step.date}  ${step.mode}  ${step.screen} [${step.state}]  ${step.headline}  ${step.image}${step.before ? `  (before: ${step.before})` : ""}`);
+    if (step.image) {
+      // A baseline in the middle of the story is the picture before of a later step.
+      const shownBy = index > 0 && step.mode === "baseline" ? result.steps.findIndex((later, at) => at > index && later.before === step.image) : -1;
+      const again = shownBy > 0 ? `  (baseline: step ${shownBy + 1} shows this picture as its picture before, so leave this step out)` : "";
+      lines.push(`${index + 1}. ${step.date}  ${step.mode}  ${step.screen} [${step.state}]  ${step.headline}  ${step.image}${step.before ? `  (before: ${step.before})` : ""}${again}`);
+    }
     else lines.push(`${index + 1}. ${step.date}  ${step.mode || "log"}  ${step.screen || "(screen to fill)"}  no picture; from the entry "${excerpt(result.entries[index].text)}": write its headline from that entry, or leave the step out when the entry did not change what the screen shows`);
   });
   if (result.fromLog > 0 && result.pictured === 0) lines.push("no picture of this subject is kept: every slide will say so");
   else if (result.older > 0) lines.push(`pictures start on ${result.since}: the ${count(result.older)} before it ${result.older === 1 ? "is" : "are"} told from the log, and the reply offers to rebuild ${result.older === 1 ? "that screen" : "those screens"} from git (story.md › Without Snapshots)`);
-  lines.push("log entries of those dates; the reason of a step is in the entry of its date and mode that names its screen:");
+  lines.push("log entries of those dates; the reason of a step is in the entry of its date and mode that names its screen, and an entry that changed the screen and has no step is added by hand as a step without a picture:");
   for (const day of result.log) {
     if (day.entries.length === 0) lines.push(`${day.date}: no entry`);
     else {

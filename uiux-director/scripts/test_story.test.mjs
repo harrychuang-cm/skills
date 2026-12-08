@@ -225,6 +225,19 @@ test("a log entry that names the subject on a date without a snapshot becomes a 
   assert.throws(() => build(root, stories(root, "2026-12-10-home.json")), /step 1: headline is missing\nstep 2: headline is missing/);
 });
 
+test("a baseline in the middle of the story is marked, because the next step of its state shows it as the picture before", () => {
+  const root = project(null);
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
+  keep({ mode: "baseline", state: "沒有自選股", image: image(png(390, 844, 2)), change: "改動前的樣子。" });
+  keep({ mode: "build", image: image(png(390, 844, 3)), change: "按鈕固定在最下面。" });
+  keep({ mode: "build", state: "沒有自選股", image: image(png(390, 844, 4)), change: "按鈕也移到最下面。" });
+  const lines = run(["draft", root, "--screen", "自選股首頁"]).out.split("\n");
+  assert.ok(!lines[1].includes("(baseline:"), "the baseline that opens the story stays");
+  assert.match(lines[2], /^2\. 2026-12-08  baseline  自選股首頁 \[沒有自選股\].*\(baseline: step 4 shows this picture as its picture before, so leave this step out\)$/);
+  assert.ok(!lines[3].includes("(baseline:") && !lines[4].includes("(baseline:"));
+});
+
 test("a feature's story takes a log-only step only from an entry that names the feature, and a state's only from one that names the state", () => {
   const root = withHistory(project(OLDER.replace("| 2026-12-08 | build |", "| 2026-12-05 | feature-change | 到價提醒列為 planned，入口放在自選股首頁右上。 | PM 決定。 | PM |\n| 2026-12-08 | build |")));
   const story = (options, name) => (drafted(root, options), readStory(root, name));
@@ -310,7 +323,7 @@ test("build writes one page next to the story file, with every picture inside it
   assert.deepEqual(
     data.steps.map((step) => [step.modeLabel, step.start, step.status, step.image, step.before, step.shape, step.headline]),
     [
-      ["起點", true, "", "history/home/2026-12-04-1.png", null, "tall", "改動前的樣子"],
+      ["改動前", true, "", "history/home/2026-12-04-1.png", null, "tall", "改動前的樣子"],
       ["做畫面", false, "已確認", "history/home/2026-12-04-2.png", "history/home/2026-12-04-1.png", "tall", "右上角多了「說明」"],
       ["做畫面", false, "待確認", "history/home/2026-12-09-1.png", "history/home/2026-12-04-2.png", "tall", "右上角多了「提醒」"],
     ],
@@ -318,7 +331,7 @@ test("build writes one page next to the story file, with every picture inside it
   assert.deepEqual(data.facts, [
     { value: "2026-12-04 – 12-09", label: "期間" },
     { value: "3 張", label: "留下的畫面" },
-    { value: "2 次", label: "有紀錄的改動" },
+    { value: "3 步", label: "一步一頁" },
   ]);
   assert.equal(data.labels.why, "為什麼改");
 });
@@ -352,7 +365,7 @@ test("an English story gets English labels, a light theme, and its accent when i
   assert.match(html, /<body data-theme="light">/);
   assert.match(html, /--md-sys-color-primary: #1f5c4d;/);
   const data = pageData(html);
-  assert.deepEqual([data.labels.before, data.steps[0].modeLabel, data.steps[1].status, data.facts[1].value], ["Before", "Start", "Confirmed", "3"]);
+  assert.deepEqual([data.labels.before, data.steps[0].modeLabel, data.steps[1].status, data.facts[1].value], ["Before", "Before the change", "Confirmed", "3"]);
 });
 
 test("a Simplified Chinese story gets Simplified labels, and a bare zh is read as Traditional", () => {

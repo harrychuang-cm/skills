@@ -301,6 +301,7 @@ export function format(skill, name, after, script) {
     `uiux-director reading list: ${result.list.name}`,
     `${plural(result.sections.length, "section")} from ${plural(files, "reference file")}, ${number(result.characters)} characters.`,
     `This is all the reference text this request needs: do not open these files as well. SKILL.md and the project's product-design/ documents are read as usual.`,
+    `Where this output is cut short as you read it, send it to a temporary file and read that file whole.`,
   ];
   if (result.skipped.length > 0) out.push(`Already printed for ${after.join(", ")} and not repeated: ${result.skipped.join("; ")}.`);
   const ran = [...after, result.list.name].join(",");
