@@ -184,7 +184,7 @@ For a person who joins the product or takes over a role; handing over to the des
 
 ## Story
 
-For showing people who were not in the conversations how a screen or a feature came to look the way it does. `story` changes no UI source files and no design document, appends no log entry, and writes only to `product-design/stories/`, apart from a Team row. Follow [references/story.md](references/story.md): draft the steps from the kept snapshots with `scripts/story.mjs draft`, write each step's reason from the log entry of its date and never a likely one, build the page, look at it, and say where it is and how to present from it. Make the video when asked; when the browser or ffmpeg it needs is missing, ask before installing. Without snapshots of the subject, say so and offer the two ways in story.md › Without Snapshots.
+For showing people who were not in the conversations how a screen or a feature came to look the way it does. `story` changes no UI source files and no design document, appends no log entry, and writes only to `product-design/stories/`, a Team row, and rebuilt snapshots. Follow [references/story.md](references/story.md): draft the steps from the kept snapshots with `scripts/story.mjs draft`, write each step's reason from the log entry of its date and never a likely one, build the page, look at it, and say where it is and how to present from it. Make the video when asked; when the browser or ffmpeg it needs is missing, ask before installing. Without snapshots of the subject, say so and offer the two ways in story.md › Without Snapshots.
 
 ## Companion Skills
 

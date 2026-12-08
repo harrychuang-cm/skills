@@ -194,8 +194,8 @@ function slugOf(text) {
 const ENTRY_MODE = /^(?:\d{4}-\d{2}-\d{2}\s*[：:]\s*)?[（(]?\s*(discover|build|review|fix|feature-change|designer-check|handoff)(?=[\s）)｜,，、:：]|$)/;
 
 // The snapshots of one feature or one screen, oldest first, as the steps of a story file, with
-// the log entries of their dates. A log entry that names the subject on a date without a snapshot
-// of it becomes a step without a picture. Writes product-design/stories/<date>-<slug>.json.
+// the log entries of their dates. A log entry that names the subject and that no snapshot tells
+// becomes a step without a picture. Writes product-design/stories/<date>-<slug>.json.
 // Without any snapshot of the subject nothing is written, unless `log` asks for a story told from
 // the log alone.
 export function draft(root, { feature, screen, state, name, log: fromLogAlone = false, date = today() } = {}) {
@@ -208,6 +208,10 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
   const wanted = (state ?? "").trim();
   const before = new Map();
   const steps = [];
+  // What the snapshots of a day can tell: one change for each feature they were kept for. A
+  // baseline shows what was there before a change, so it tells no entry. A rebuilt picture was
+  // kept for the step it shows, whatever mode that step's entry states.
+  const tellers = [];
   for (const row of all ?? []) {
     const key = `${row.screen}\n${row.state}`;
     const image = `history/${row.file}`;
@@ -219,13 +223,15 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
         screen: row.screen,
         state: row.state,
         image,
-        before: before.get(key) ?? null,
+        // A baseline is where a state starts: it is never set against an older picture.
+        before: row.mode === "baseline" ? null : (before.get(key) ?? null),
         headline: row.change,
         why: "",
         decidedBy: "",
         status: "",
         commit: row.commit === NONE ? "" : row.commit,
       });
+      if (row.mode !== "baseline") tellers.push({ date: row.date, mode: row.mode === "rebuilt" ? "" : row.mode, feature: row.feature === NONE ? "" : row.feature });
     }
     before.set(key, image);
   }
@@ -236,15 +242,38 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
   const telling = (entry) => entry.text.includes(subject) && (wanted === "" || entry.text.includes(wanted));
   const pictured = steps.length;
   const since = pictured > 0 ? steps[0].date : null;
-  const withPicture = new Set(steps.map((step) => step.date));
   const screens = [...new Set((all ?? []).map((row) => row.screen))];
+  const modeOf = (entry) => (entry.text.match(ENTRY_MODE) ?? [])[1] ?? "";
+  // The entries of a day that its snapshots tell. When the day has no more entries than features
+  // with a picture, each entry is told. Otherwise only an entry that names the feature a snapshot
+  // was kept for, in its mode when both state one, and the others become steps without a
+  // picture: before the day's pictures when the log holds them before the first told entry,
+  // after the pictures otherwise. Counting features, not snapshots, errs toward a step too many,
+  // which the draft shows, and not toward an entry that silently has no step.
+  const shown = new Set();
+  const place = new Map();
+  for (const day of new Set(entries.map((entry) => entry.date))) {
+    const ofDay = entries.filter((entry) => entry.date === day && telling(entry));
+    const changes = tellers.filter((teller) => teller.date === day);
+    if (changes.length === 0) continue;
+    const kinds = new Set(changes.map((teller) => (teller.feature !== "" ? teller.feature : `\n${teller.mode}`))).size;
+    const tells = (teller, entry) => teller.feature !== "" && entry.text.includes(teller.feature) && (teller.mode === "" || modeOf(entry) === "" || modeOf(entry) === teller.mode);
+    let seen = false;
+    for (const entry of ofDay) {
+      if (ofDay.length <= kinds || changes.some((teller) => tells(teller, entry))) {
+        shown.add(entry);
+        seen = true;
+      } else place.set(entry, seen ? 2 : 0);
+    }
+  }
   const entryOf = new Map();
+  const rank = new Map();
   const told = entries
-    .filter((entry) => telling(entry) && !withPicture.has(entry.date))
+    .filter((entry) => telling(entry) && !shown.has(entry))
     .map((entry) => ({
       entry,
       date: entry.date,
-      mode: (entry.text.match(ENTRY_MODE) ?? [])[1] ?? "",
+      mode: modeOf(entry),
       screen: screen !== undefined ? screen.trim() : (screens.find((known) => entry.text.includes(known)) ?? ""),
       state: "",
       image: "",
@@ -255,7 +284,7 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
       status: "",
       commit: "",
     }))
-    .map(({ entry, ...step }) => (entryOf.set(step, entry), step));
+    .map(({ entry, ...step }) => (entryOf.set(step, entry), rank.set(step, place.get(entry) ?? 0), step));
   if (pictured === 0 && (!fromLogAlone || told.length === 0)) {
     const dated = entries.filter(telling).map((entry) => entry.date).sort();
     return {
@@ -267,9 +296,11 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
       keptSince: all && all.length > 0 ? all.map((row) => row.date).sort()[0] : null,
     };
   }
-  // Oldest first; the sort is stable, so the steps of one date stay in the order they were found.
+  // Oldest first. Within a date: the steps told before its pictures, the pictures, the steps told
+  // after them. The sort is stable, so each group stays in the order it was found.
   steps.push(...told);
-  steps.sort((first, second) => (first.date < second.date ? -1 : first.date > second.date ? 1 : 0));
+  const order = (step) => rank.get(step) ?? 1;
+  steps.sort((first, second) => (first.date < second.date ? -1 : first.date > second.date ? 1 : order(first) - order(second)));
 
   const dates = [...new Set(steps.map((step) => step.date))];
   const log = dates.map((day) => {
@@ -409,13 +440,15 @@ export function build(root, storyFile, { template = TEMPLATE } = {}) {
   const steps = story.steps.map((step, index) => {
     const image = keyOf(step.image);
     const before = keyOf(step.before);
-    if (!filled(step.why) && step.mode !== "baseline") notes.push(`no-reason: step ${index + 1} (${step.date} ${step.screen}) has no why; the slide says that the log gives none`);
+    // A baseline, and a rebuilt picture that no entry explains, show a state and not a change.
+    const start = step.mode === "baseline" || (step.mode === "rebuilt" && !filled(step.why));
+    if (!filled(step.why) && !start) notes.push(`no-reason: step ${index + 1} (${step.date} ${step.screen}) has no why; the slide says that the log gives none`);
     if (!image) notes.push(`no-picture: step ${index + 1} (${step.date} ${step.screen}) has no image; the slide says so`);
     const size = image ? sizes[image] : null;
     return {
       date: step.date,
       modeLabel: filled(step.mode) ? (words.modes[step.mode] ?? step.mode) : "",
-      start: step.mode === "baseline",
+      start,
       status: filled(step.status) ? (words.status[step.status.trim()] ?? step.status.trim()) : "",
       screen: step.screen.trim(),
       state: filled(step.state) ? step.state.trim() : "default",
@@ -668,7 +701,14 @@ function formatDraft(result) {
     if (step.image) {
       // A baseline in the middle of the story is the picture before of a later step.
       const shownBy = index > 0 && step.mode === "baseline" ? result.steps.findIndex((later, at) => at > index && later.before === step.image) : -1;
-      const again = shownBy > 0 ? `  (baseline: step ${shownBy + 1} shows this picture as its picture before, so leave this step out)` : "";
+      // A rebuilt picture next to steps without one of its date may be the picture of one of them.
+      const untold = step.mode === "rebuilt" && result.steps.some((other) => !other.image && other.date === step.date);
+      const again =
+        shownBy > 0
+          ? `  (baseline: step ${shownBy + 1} shows this picture as its picture before, so leave this step out)`
+          : untold
+            ? `  (rebuilt: when a step of this date without a picture tells the change this picture shows, give that step this picture and leave this one out)`
+            : "";
       lines.push(`${index + 1}. ${step.date}  ${step.mode}  ${step.screen} [${step.state}]  ${step.headline}  ${step.image}${step.before ? `  (before: ${step.before})` : ""}${again}`);
     }
     else lines.push(`${index + 1}. ${step.date}  ${step.mode || "log"}  ${step.screen || "(screen to fill)"}  no picture; from the entry "${excerpt(result.entries[index].text)}": write its headline from that entry, or leave the step out when the entry did not change what the screen shows`);

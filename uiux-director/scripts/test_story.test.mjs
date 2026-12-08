@@ -238,6 +238,89 @@ test("a baseline in the middle of the story is marked, because the next step of 
   assert.ok(!lines[3].includes("(baseline:") && !lines[4].includes("(baseline:"));
 });
 
+// A day with three changes to the home screen, of which only the second was photographed.
+const BUSY_DAY = [
+  "# Decision Log",
+  "",
+  "## Entries",
+  "",
+  "| Date | Mode | Change | Reason | Confirmed by |",
+  "| --- | --- | --- | --- | --- |",
+  "| 2026-12-04 | build | 自選股首頁的股票名稱放大。 | PM 要求。 | PM |",
+  "| 2026-12-08 | build | 自選股首頁的今日損益移到最上面。 | 退休族先看這個數字。 | PM |",
+  "| 2026-12-08 | build | 自選股首頁的「新增股票」按鈕固定在最下面。 | 清單長了以後找不到。 | PM |",
+  "| 2026-12-08 | build | 自選股首頁的標題改成「我的自選股」。 | PM 指定。 | PM |",
+  "",
+].join("\n");
+
+function busyDay() {
+  const root = project(BUSY_DAY);
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
+  keep({ mode: "build", image: image(png(390, 844, 2)), change: "按鈕固定在最下面。" });
+  return { root, keep };
+}
+
+const shape = (story) => story.steps.map((step) => [step.date, step.mode, step.image === "" ? "log" : step.image.slice(-16), step.before === null ? null : step.before.slice(-16)]);
+
+test("a day whose pictures show one of its changes keeps the other entries as steps without a picture, before and after the pictures", () => {
+  const { root } = busyDay();
+  const { result } = drafted(root);
+  assert.deepEqual(shape(readStory(root, "2026-12-10-home.json")), [
+    ["2026-12-04", "build", "log", null],
+    ["2026-12-08", "build", "log", null],
+    ["2026-12-08", "baseline", "2026-12-08-1.png", null],
+    ["2026-12-08", "build", "2026-12-08-2.png", "2026-12-08-1.png"],
+    ["2026-12-08", "build", "log", null],
+  ]);
+  const from = ["股票名稱放大", "今日損益", null, null, "標題改成"];
+  assert.deepEqual(result.entries.map((entry, at) => (entry === null ? null : entry.text.includes(from[at]))), [true, true, null, null, true]);
+  assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [2, 3, "2026-12-08", 1]);
+});
+
+test("a day with no more entries than photographed features has every entry told by its pictures", () => {
+  const root = project(BUSY_DAY.split("\n").filter((line) => !line.includes("今日損益") && !line.includes("標題改成")).join("\n").replace("「新增股票」按鈕", "按鈕"));
+  const keep = (options) => add(root, { commit: "0d8385b", screen: "自選股首頁", feature: "新增股票", date: "2026-12-08", ...options });
+  keep({ mode: "baseline", folder: "home", image: image(png(390, 844, 1)), change: "改動前的樣子。" });
+  keep({ mode: "build", image: image(png(390, 844, 2)), change: "按鈕固定在最下面。" });
+  drafted(root);
+  // The entry of 2026-12-08 does not name the feature, and is the day's only one: no step is added for it.
+  assert.deepEqual(shape(readStory(root, "2026-12-10-home.json")).map((step) => step.slice(0, 3)), [
+    ["2026-12-04", "build", "log"],
+    ["2026-12-08", "baseline", "2026-12-08-1.png"],
+    ["2026-12-08", "build", "2026-12-08-2.png"],
+  ]);
+});
+
+test("a picture rebuilt from git tells the entry of the feature it was kept for, and a baseline is never set against it", () => {
+  const { root, keep } = busyDay();
+  keep({ mode: "rebuilt", feature: "股票名稱", date: "2026-12-04", commit: "ac84518", image: image(png(390, 844, 3)), change: "股票名稱放大之後的首頁。" });
+  keep({ mode: "rebuilt", feature: "標題", commit: "3c75982", image: image(png(390, 844, 4)), change: "標題改成「我的自選股」之後的首頁。" });
+  const { result, file } = drafted(root);
+  assert.deepEqual(shape(readStory(root, "2026-12-10-home.json")), [
+    ["2026-12-04", "rebuilt", "2026-12-04-1.png", null],
+    ["2026-12-08", "build", "log", null],
+    ["2026-12-08", "baseline", "2026-12-08-1.png", null],
+    ["2026-12-08", "build", "2026-12-08-2.png", "2026-12-08-1.png"],
+    ["2026-12-08", "rebuilt", "2026-12-08-3.png", "2026-12-08-2.png"],
+  ]);
+  assert.deepEqual([result.pictured, result.fromLog, result.since, result.older], [4, 1, "2026-12-04", 0]);
+  // A rebuilt picture of a day that still has a step without one is pointed at that step.
+  const said = run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out.split("\n");
+  assert.ok(!said[1].includes("(rebuilt:"), "no step of 2026-12-04 lacks a picture");
+  assert.match(said[5], /^5\. 2026-12-08  rebuilt  .*\(rebuilt: when a step of this date without a picture tells the change this picture shows, give that step this picture and leave this one out\)$/);
+  // A rebuilt picture without a reason shows a state: the page does not say that a reason is missing.
+  const story = JSON.parse(fs.readFileSync(file, "utf8"));
+  story.steps[1].headline = "今日損益移到最上面";
+  story.steps[1].why = "退休族先看這個數字。";
+  story.steps[3].why = "清單長了以後找不到。";
+  story.steps[4].why = "PM 指定。";
+  fs.writeFileSync(file, JSON.stringify(story));
+  const built = build(root, file);
+  assert.deepEqual(built.notes, ["no-picture: step 2 (2026-12-08 自選股首頁) has no image; the slide says so"]);
+  assert.deepEqual(pageData(fs.readFileSync(path.join(root, built.file), "utf8")).steps.map((step) => step.start), [true, false, true, false, false]);
+});
+
 test("a feature's story takes a log-only step only from an entry that names the feature, and a state's only from one that names the state", () => {
   const root = withHistory(project(OLDER.replace("| 2026-12-08 | build |", "| 2026-12-05 | feature-change | 到價提醒列為 planned，入口放在自選股首頁右上。 | PM 決定。 | PM |\n| 2026-12-08 | build |")));
   const story = (options, name) => (drafted(root, options), readStory(root, name));
