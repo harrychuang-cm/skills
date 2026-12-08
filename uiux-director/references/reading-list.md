@@ -47,6 +47,8 @@ Limit: 24,000 characters
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
+| The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
+| Someone asks how a screen or a feature came to look the way it does | screen-history.md › Reading The History |
 | The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
 
 ## discover
@@ -147,6 +149,7 @@ Includes: Every Mode
 - visual-craft.md › Craft Moves
 - visual-craft.md › The Craft Checklist
 - visual-craft.md › Look At The Result
+- screen-history.md › Keeping A Snapshot
 - motion-design.md › Patterns
 - motion-design.md › Craft Rules
 - motion-design.md › Reduced Motion And Safety
@@ -182,6 +185,7 @@ Includes: Every Mode
 - color-system.md › Review Checks
 - visual-craft.md › The Craft Checklist
 - visual-craft.md › Craft Checks In Review
+- screen-history.md › Keeping A Snapshot
 - motion-design.md › Check The Motion
 - motion-design.md › The Motion Checklist
 - motion-design.md › Motion Checks In Review
@@ -213,6 +217,7 @@ Includes: Every Mode
 - md3-token-method.md › Changing Tokens While Building
 - visual-craft.md › The Craft Checklist
 - visual-craft.md › Look At The Result
+- screen-history.md › Keeping A Snapshot
 - motion-design.md › Check The Motion
 - motion-design.md › The Motion Checklist
 - experience-review.md › Step Counting
@@ -240,6 +245,7 @@ Includes: Every Mode
 | When | Read |
 | --- | --- |
 | The feature is implemented in this request | list: build |
+| A feature is removed, parked, or moved, so that a screen shows something else, without `build` | screen-history.md › Keeping A Snapshot |
 
 ## designer-check
 
@@ -283,6 +289,7 @@ Limit: 6,000 characters
 | The question is about color | color-system.md |
 | The question is about tokens | md3-token-method.md › Using Tokens In UI |
 | The question is about typefaces | typeface-plan.md › Using The Plan |
+| The question is how a screen or a feature came to look the way it does | screen-history.md › Reading The History |
 
 ## route
 

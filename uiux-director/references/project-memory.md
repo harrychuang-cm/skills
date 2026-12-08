@@ -32,6 +32,7 @@ Everything else in `product-design/` is read only when the work needs it:
 | `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
 | `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |
+| `history/INDEX.md` and its screenshots | Someone asks how a screen or a feature came to look the way it does: through `scripts/screen-history.mjs list` ([screen-history.md](screen-history.md) › Reading The History) |
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
