@@ -19,6 +19,6 @@
 
 ## 5. 驗證與交付
 
-- [ ] 5.1 檔案層級檢查：六個測試檔全數通過；`SKILL.md` 行數、字元數、description；`spectra validate reduce-uiux-director-reading-load`；其他四個 skill `git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。把 `--sizes` 的輸出與「同一批檔案整份讀」的對照寫進 `openspec/changes/reduce-uiux-director-reading-load/verification-notes.md` [after: 1.3, 2.2, 3.1, 4.1]
-- [ ] 5.2 全新 agent 的演練，依設計的驗收條件：以演練 B 的起點與同一個請求做一次 `build`，再給「工程師說明一項限制」與「新來的工程師要求簡報」兩個請求；agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo。主 session 依它的讀檔與指令紀錄計算讀進來的 `uiux-director` 字元數並和 197,705 比較，核對三個請求的結果檔案，把數字、發現與沒驗證到的項目寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 5.1]
-- [ ] 5.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 5.2]
+- [x] 5.1 檔案層級檢查：六個測試檔全數通過；`SKILL.md` 行數、字元數、description；`spectra validate reduce-uiux-director-reading-load`；其他四個 skill `git diff` 為 0 行；V1–V14、MO1–MO10、C1–C9 編號不變。把 `--sizes` 的輸出與「同一批檔案整份讀」的對照寫進 `openspec/changes/reduce-uiux-director-reading-load/verification-notes.md` [after: 1.3, 2.2, 3.1, 4.1]
+- [x] 5.2 全新 agent 的演練，依設計的驗收條件：以演練 B 的起點與同一個請求做一次 `build`，再給「工程師說明一項限制」與「新來的工程師要求簡報」兩個請求；agent 只能讀 skill 的快照與專案副本，不能執行安裝程式，不能寫入真正的 home 或 cm-skills repo。主 session 依它的讀檔與指令紀錄計算讀進來的 `uiux-director` 字元數並和 197,705 比較，核對三個請求的結果檔案，把數字、發現與沒驗證到的項目寫進 verification-notes.md；範圍內的發現修正後重跑受影響的測試 [after: 5.1]
+- [x] 5.3 重裝 Claude Code 與 Cursor 的 `uiux-director`（`--force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異；更新 memory 的 uiux-director 紀錄 [after: 5.2]

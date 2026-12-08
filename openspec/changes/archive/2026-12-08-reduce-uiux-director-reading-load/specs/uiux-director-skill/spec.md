@@ -4,7 +4,7 @@
 
 The skill SHALL hold `references/reading-list.md`, which names the sections of the skill's reference files that each kind of request needs, each section written as `<file> › <Heading>`. It SHALL hold one list of the sections every mode needs, one list for each of `build`, `review`, `fix`, `feature-change`, `designer-check`, and `handoff`, three lists for `discover` (the interview and research, the direction, and the experience map), and one list each for a design question, routed work, the first-touch question, and enabling the skill for a project. Each list SHALL state a limit in characters and SHALL name the cases in which a further section or list is needed. The `build` list together with the sections every mode needs SHALL NOT exceed 90,000 characters. Every `##` section of every reference file, other than a `When To Read` section, SHALL be named by at least one list or case, either as a whole or through each of its `###` sections.
 
-The skill SHALL ship `scripts/reading-list.mjs`, runnable with Node and no installation or network access, which reads only the skill's own folder and writes no file. Given the name of a list, it SHALL print the text of every section that list names, unchanged and each section once, each preceded by a line that gives its file and heading; for a mode's list it SHALL print the sections every mode needs first. Before the sections it SHALL print the number of sections and characters, a statement that the output is all the reference text the request needs, and each case with the command that prints what the case needs. With `--after` and one or more list names it SHALL omit the sections those lists print and name them instead. With `--section` it SHALL print only the named sections. With `--sizes` it SHALL print, for each list, its number of sections, its characters, the characters of the whole files those sections come from, and its limit. It SHALL exit with code 1 and print nothing to standard output when the list name is unknown, a named section does not exist, or no argument is given.
+The skill SHALL ship `scripts/reading-list.mjs`, runnable with Node and no installation or network access, which reads only the skill's own folder and writes no file. Given the name of a list, it SHALL print the text of every section that list names, unchanged and each section once, each preceded by a line that gives its file and heading; for a mode's list it SHALL print the sections every mode needs first. Before the sections it SHALL print the number of sections and characters, a statement that the output is all the reference text the request needs, the `--after` value that a later list in the same session uses, and each case with the command that prints what the case needs. With `--after` and one or more list names it SHALL omit the sections those lists print and name them instead; where a section it prints holds one of them, it SHALL print that section with one line in place of the part already printed. With `--section` it SHALL print only the named sections. With `--sizes` it SHALL print, for each list, its number of sections, its characters, the characters of the whole files those sections come from, and its limit. It SHALL exit with code 1 and print nothing to standard output when the list name is unknown, a named section does not exist, or no argument is given.
 
 After a mode is resolved, the skill SHALL run the script once for that mode and SHALL NOT also open the reference files its output was drawn from. It SHALL load a further section only when one of the listed cases arises or a step of `SKILL.md` names a section the output does not hold. When the host cannot run the script, the skill SHALL read the sections the reading list names for the mode.
 
@@ -18,7 +18,7 @@ The consistency test SHALL fail when a list names a section that does not exist,
 #### Scenario: A second mode in the same session
 
 - **WHEN** `node scripts/reading-list.mjs fix --after build` runs
-- **THEN** no section that `build` prints is printed again, the output names the omitted sections, and the sections only `fix` needs are printed
+- **THEN** no section that `build` prints is printed again, the output names the omitted sections, the sections only `fix` needs are printed, and the output gives `--after build,fix` as the value a later list uses
 
 #### Scenario: A case loads one section
 
@@ -119,10 +119,6 @@ The script SHALL write only `product-design/DECISION_LOG.md`, files in `product-
 - **WHEN** any command runs on a folder without `product-design/DECISION_LOG.md`
 - **THEN** nothing is written, the error names the missing file, and the exit code is 1
 
-
-
----
-
 #### Scenario: Status reports entries that run long
 
 - **WHEN** `status` runs on a log with 12 table-row entries whose newest ten have Change and Reason cells of 450 characters together in three rows and 200 in the other seven
@@ -141,11 +137,6 @@ Before UI work in any mode, the skill SHALL read five core documents: `PRODUCT_B
 
 - **WHEN** the product manager asks 「為什麼當初選綠色表示上漲？」 and `DECISION_LOG.md` no longer holds that entry
 - **THEN** the session reads the yearly files in `product-design/log/` and answers from the entry it finds, with its date
-
-
-
-
----
 
 #### Scenario: A handoff reads the latest review and designer check
 

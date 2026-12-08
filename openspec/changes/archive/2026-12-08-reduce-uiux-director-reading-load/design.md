@@ -13,7 +13,7 @@
 
 **Goals:**
 
-- 一個 `build` 請求從參考檔讀進來的字元數，從今天整份讀的 175,445（依目前檔案大小計算的 11 份參考檔）降到 90,000 以下。
+- 一個 `build` 的清單（每次都要讀的段落）從今天整份讀的 175,445（依目前檔案大小計算的 11 份參考檔）降到 90,000 以下。這個數字量的是清單本身，不含請求遇到的額外情況：演練 E 的 `build` 清單是 82,048，同一個請求連同腳本輸出的說明與四次「遇到才讀」的段落，實際從參考檔讀了 103,150。
 - 每個模式讀多少可以用一個指令量出來，並由測試守住上限，之後加規則時會被提醒。
 - 沒有任何規則因此讀不到：每個段落都屬於某個模式的清單或某個情況。
 - 腳本沒跑或沒有 Node 時，行為和現在一樣完整，只是讀得多。
@@ -21,7 +21,7 @@
 **Non-Goals:**
 
 - 不縮短 `SKILL.md` 的模式步驟，也不把它們搬出去。
-- 不改寫、不合併、不拆分參考檔。只允許為了讓「每次都要讀」和「遇到才讀」分得開，而在既有段落裡加一個小標題。
+- 不改寫、不合併、不拆分參考檔。只允許為了讓「每次都要讀」和「遇到才讀」分得開，而在既有段落裡加一個小標題。例外有三句，都是補充而不是改寫：`project-memory.md` 加兩句（狀態檢查回報紀錄長度、skill 自己的參考檔照清單讀），演練 E 之後 `roles.md` › The Team Section 補上這一段的標題是 `## Team`。
 - 不處理搭配 skill 自己的檔案大小。
 - 不改回覆格式、模式、文件結構這些使用者看得到的行為；說明頁不需要更新。
 
@@ -49,7 +49,7 @@
 
 ### 所有模式共用的段落只列一次，--after 略過已印的
 
-七個模式的輸出都會先印 `Every Mode` 的段落。`question`、`route`、`first-touch`、`enable` 不對應模式，只印自己的清單。同一個 session 進入第二個模式時用 `--after <已跑過的清單，逗號分隔>`：已印過的段落（含 `Every Mode`）不再印，只列出名稱。這樣「先 `feature-change` 再 `build`」「`review` 之後 `fix`」不會把共用的規則讀兩次。
+七個模式的輸出都會先印 `Every Mode` 的段落。`question`、`route`、`first-touch`、`enable` 不對應模式，只印自己的清單。同一個 session 進入第二個模式時用 `--after <已跑過的清單，逗號分隔>`：已印過的段落（含 `Every Mode`）不再印，只列出名稱。每次的輸出都會給出下一個清單要用的 `--after` 值（演練 E 發現：這個提醒只寫在 `reading-list.md` 的開頭時，AI 進入第二個模式不會加）。這樣「先 `feature-change` 再 `build`」「`review` 之後 `fix`」不會把共用的規則讀兩次。
 
 ### discover 分三段載入
 
@@ -84,12 +84,13 @@
 **`reading-list.mjs` 的介面**
 
 - `node reading-list.mjs <list>`：印出說明、情況與指令、各段落原文。結束碼 0。
-- `node reading-list.mjs <list> --after <list>[,<list>]`：略過已印過的段落，在說明裡列出略過的名稱。
+- `node reading-list.mjs <list> --after <list>[,<list>]`：略過已印過的段落，在說明裡列出略過的名稱。清單列的是整份檔案或較大的段落、而其中一部分已經印過時，那一部分換成一行 `(already printed: <檔名> › <標題>)`，其餘照印。
 - `node reading-list.mjs --section "<檔名> › <標題>" [--section …]`：只印這些段落。
 - `node reading-list.mjs --sizes [--json]`：每個清單一列：段落數、字元數、這些段落所屬檔案整份的字元數、上限。
+- `node reading-list.mjs --check`：檢查清單檔本身（每一項都指到存在的段落、每個清單在上限內、每個段落都有被列到）；有問題時列出並以結束碼 1 結束。一致性測試用的是同一個檢查。
 - 不認得的清單名稱、解析不到的段落、沒有參數：訊息寫到 stderr（不認得清單時列出有哪些），結束碼 1。
 - 不寫任何檔案；只讀腳本所在 skill 資料夾裡的 `references/` 與 `SKILL.md`。
-- 匯出 `parseReadingList(text)`、`extractSection(text, heading)`、`collect(lists, name, after)` 供測試使用。
+- 匯出 `parseReadingList(text)`、`extractSection(text, heading)`、`collect(skill, name, after)`（`skill` 是 `loadSkill()` 回傳的清單與讀檔函式）、`problems(skill)`、`sizes(skill)` 供測試使用。
 
 **`reading-list.md` 的格式**：見第一個決定。標題比對不分大小寫之外完全相同；`Density Profile` 這類以冒號前半段引用的寫法，比照一致性測試的規則。
 
