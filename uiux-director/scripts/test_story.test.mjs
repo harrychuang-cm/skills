@@ -790,3 +790,42 @@ test("a project that keeps no screen history is not told to offer rebuilding", (
   assert.match(none.out, /Nothing was written: this project keeps no screen history, so rebuilding is not offered; ask whether to tell it from the log alone \(story\.md › Without Snapshots\)/);
   assert.equal(drafted(withHistory(project(OLDER))).result.declined, false);
 });
+
+// ---------- the project's look ----------
+
+test("draft takes the project's look into the story file, and build dresses the page in it", () => {
+  const root = project();
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "app.css"), 'html, body { background: #f6f4ef; color: #3b3340; font-family: "Helvetica Neue", sans-serif; }\n:root { --brand: #f2c14e; }');
+  withHistory(root);
+  const { result, file } = drafted(root);
+  assert.deepEqual(result.style, { background: "#f6f4ef", text: "#3b3340", accent: "#f2c14e", font: '"Helvetica Neue", sans-serif', source: "src/app.css" });
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).style.background, "#f6f4ef");
+  assert.match(run(["draft", root, "--screen", "自選股首頁", "--name", "again"]).out, /\nstyle: background #f6f4ef \(src\/app\.css:1\), .*check it against a kept picture of the product \(story\.md › The Project's Look\)\nnext:/);
+  const story = JSON.parse(fs.readFileSync(file, "utf8"));
+  story.steps[1].why = "退休族分不清紅色是漲還是跌。";
+  fs.writeFileSync(file, JSON.stringify(story));
+  const built = build(root, file);
+  const html = fs.readFileSync(path.join(root, built.file), "utf8");
+  assert.match(html, /<body data-theme="light">/, "a light background gives a light page");
+  assert.match(html, /<style id="project-style">:root, body\[data-theme\] \{ --md-sys-color-background: #f6f4ef;.*--font: "Helvetica Neue", .*sans-serif;/);
+  assert.ok(!html.includes("__STYLE__"));
+  assert.match(built.notes.join("\n"), /accent: #f2c14e has a contrast of .* the same hue moved toward the text, is used/);
+});
+
+test("a story without a look keeps the page's own, and style prints where a look was found without writing", () => {
+  const root = withHistory();
+  const { result, file } = drafted(root);
+  assert.deepEqual(result.style, {});
+  const html = fs.readFileSync(path.join(root, build(root, file).file), "utf8");
+  assert.match(html, /<body data-theme="dark">/);
+  assert.match(html, /<style id="project-style"><\/style>/);
+  fs.mkdirSync(path.join(root, "src"));
+  fs.writeFileSync(path.join(root, "src", "theme.ts"), "export const INK = '#1b1c1a';\n");
+  const before = fs.readdirSync(path.join(root, "product-design", "stories")).sort();
+  const answer = run(["style", root]);
+  assert.equal(answer.code, 0);
+  assert.match(answer.out, /- text: #1b1c1a {2}INK at src\/theme\.ts:1/);
+  assert.deepEqual(fs.readdirSync(path.join(root, "product-design", "stories")).sort(), before);
+  assert.equal(JSON.parse(run(["style", root, "--json"]).out).style.text, "#1b1c1a");
+});

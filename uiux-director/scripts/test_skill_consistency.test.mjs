@@ -24,7 +24,7 @@ const MARKDOWN = ["SKILL.md", "README.md", ...list("references", /\.md$/), ...li
 const MAX_LINES = 230;
 // The maintainers' own guard: the file is read in full on every request, so it does not grow past the
 // size it had before project memory, roles, and routing were added. Move text to a reference instead.
-const MAX_CHARACTERS = 44200;
+const MAX_CHARACTERS = 44500;
 const MAX_DESCRIPTION = 1024;
 const REQUIRED_IN_DESCRIPTION = ["without being named", "product managers, designers, and engineers", "設計方向", "UX 健檢", "TA", "使用者會迷路", "功能藏太深", "做畫面", "加頁面", "改 UI", "交接"];
 

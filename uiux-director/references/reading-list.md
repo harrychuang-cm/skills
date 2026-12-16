@@ -273,17 +273,20 @@ Includes: Every Mode
 
 ## story
 
-Limit: 32,000 characters
+Limit: 36,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story
+- story.md › The Project's Look
 - screen-history.md › Reading The History
 
 | When | Read |
 | --- | --- |
 | No snapshot of the subject is kept, or the snapshots start later than the feature did | story.md › Without Snapshots |
 | The older screens are to be rebuilt from git | screen-history.md › Keeping A Snapshot |
-| A video or pictures of the slides are asked for, or the offer of a video is accepted | story.md › The Video |
+| A video is asked for, or the offer of a video is accepted | story.md › The Video; story-film.md › The Format; story-film.md › Making The Film; story-film.md › Writing The Film; story-film.md › Rendering |
+| Pictures or a recording of the slides themselves are asked for | story.md › The Video |
+| The film is to show the product as it runs today | story-film.md › A Clip Of The Product |
 
 ## question
 

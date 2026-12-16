@@ -23,8 +23,8 @@
     --md-sys-color-on-surface-variant: var(--md-ref-neutral-80);
     --md-sys-color-outline: var(--md-ref-neutral-60);
     --md-sys-color-primary: __ACCENT__;
-    --md-sys-typescale-display: 700 112px/1.12 var(--font);
-    --md-sys-typescale-headline: 700 60px/1.24 var(--font);
+    --md-sys-typescale-display: 700 112px/1.12 var(--font-display, var(--font));
+    --md-sys-typescale-headline: 700 60px/1.24 var(--font-display, var(--font));
     --md-sys-typescale-title: 600 34px/1.4 var(--font);
     --md-sys-typescale-body: 400 30px/1.6 var(--font);
     --md-sys-typescale-label: 500 22px/1.4 var(--font);
@@ -113,6 +113,8 @@
   .keys button { font: inherit; color: var(--md-sys-color-on-background); background: var(--md-sys-color-surface-high); border: 0; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   [data-still] .keys { display: none; }
 </style>
+<!-- The product's own colors and faces, from the story file's style (references/story.md › The Project's Look). -->
+<style id="project-style">__STYLE__</style>
 </head>
 <body data-theme="__THEME__">
 <main class="stage" id="stage" aria-live="polite"></main>

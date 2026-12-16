@@ -1,6 +1,6 @@
 # Story
 
-How a screen or a feature came to look the way it does, told to people who were not in the conversations: one page of slides to present from, and a video of that page when one is asked for. Each slide is one step: the screen before and after, what a viewer sees changed, why, and who decided. The pictures come from `product-design/history/` ([screen-history.md](screen-history.md)) and the reasons from `DECISION_LOG.md`; a story adds nothing to either. The script `scripts/story.mjs` gathers both, builds the page, and photographs and films it.
+How a screen or a feature came to look the way it does, told to people who were not in the conversations: one page of slides to present from, and a film of it when one is asked for, both in the product's own colors, typefaces, and words. Each slide is one step: the screen before and after, what a viewer sees changed, why, and who decided. The pictures come from `product-design/history/` ([screen-history.md](screen-history.md)) and the reasons from `DECISION_LOG.md`; a story adds nothing to either. The script `scripts/story.mjs` gathers both and builds the page; `scripts/story-film.mjs` makes the film ([story-film.md](story-film.md)).
 
 `story` changes no UI source files and no design document. It writes only to `product-design/stories/`, and appends no `DECISION_LOG.md` entry, because a story decides nothing. The one thing it may add to a design document is the Team row of the person in the conversation ([roles.md](roles.md) › Who Is In The Conversation).
 
@@ -10,6 +10,7 @@ How a screen or a feature came to look the way it does, told to people who were 
 | --- | --- |
 | Someone asks to present, show, or film how a screen or a feature evolved (迭代, 演變, 演化, "how did this screen get here", for a talk or a team review) | Making A Story |
 | No snapshot of it is kept, or the snapshots start later than the feature did | Without Snapshots |
+| The page or the film is drafted, or its colors or typefaces look like another product's | The Project's Look |
 | A video is asked for, or offered and accepted | The Video |
 
 ## Making A Story
@@ -49,7 +50,8 @@ Nothing in a story is invented. Every sentence is taken from the documents, shor
 - **`title`, `product`, `subtitle`.** The feature or screen as the map names it; the product's name from `PRODUCT_BRIEF.md`, empty when the brief gives none; one sentence that says who uses this and for what, from the brief, and what the story shows.
 - **`now`.** Up to four sentences on where it stands today, from `EXPERIENCE_MAP.md`: what is on the screen, and the counted steps of the core tasks it serves.
 - **`open`.** The Open Questions rows that name this screen or feature, up to four, each in one plain sentence. This is what the audience can still change. With more than four, take the ones about a step of this story first, and say in the reply how many more the log holds.
-- **`accent` and `theme`.** `accent` is the product's primary color from the Token Plan: its dark-theme value when the direction has a dark theme, otherwise the primary itself, and empty when the direction has none. `build` puts a neutral mark in place of a color that does not show on the page, and says so. `theme` stays `dark` unless the person says the room is bright or asks for a light page.
+- **`style`.** The product's colors and typefaces, which `draft` filled from the project: check them by The Project's Look. With a `style` that names a background, its lightness sets the page's theme.
+- **`accent` and `theme`,** in a story file without `style`. `accent` is the product's primary color from the Token Plan: its dark-theme value when the direction has a dark theme, otherwise the primary itself, and empty when the direction has none. `build` puts a neutral mark in place of a color that does not show on the page, and says so. `theme` stays `dark` unless the person says the room is bright or asks for a light page.
 - **Language.** The story is written in the document language. The script sets the page's own labels from the `language` line of the story file.
 - **Sample data.** A story shows only what the snapshots hold, which is sample data ([screen-history.md](screen-history.md) › Keeping A Snapshot). When the person says the story is for people outside the company, check its words and pictures for names and numbers that should not leave it, and say in the reply that it was checked.
 
@@ -63,7 +65,30 @@ Snapshots are kept from the day this skill first changed a screen in the project
 - **A project that keeps no screen history.** With `Screen history: declined` in the log, `add` keeps nothing. Do not offer rebuilding: say in one sentence that pictures can be rebuilt once keeping is turned on again ([screen-history.md](screen-history.md) › Declining).
 - **Limits.** Never check an old commit out in the working folder, never install anything to make an old version run, and never draw, simulate, or edit a picture. A commit that does not run, a state that can only be reached through an interaction the old version does not offer, and a date with no commit get no picture: the step stays, and says so. A state is reached by pressing the old version's own controls in the browser already on the machine, never by changing its code or its data. Rebuilt pictures show the screen as the code was on that date, which is not always what the team saw; the index marks them `rebuilt`, and the slide says so.
 
+## The Project's Look
+
+A story and its film are dressed as the product is: its background, its text color, its primary color, its typefaces, and its words, so that the audience sees the product's own world around its pictures and not this skill's. The `style` block of the story file and of the film file holds them, one value for each role:
+
+| Role | On the page and in the film |
+| --- | --- |
+| `background`, `surface` | The page; cards, bubbles, and frames on it |
+| `text`, `muted` | Words; quieter words, lines, and the AI's marks |
+| `accent` | The product's primary color: uiux-director's marks, what stays, the count |
+| `attention` | What a decision changes: the rings, the 「之前」 stamp |
+| `waiting` | What waits for a person: the 「待確認」 chips |
+| `font`, `display`, `mono` | Body text; titles and large numbers; times and counts |
+| `fonts` | Font files of the project (`family`, `file`, `weight`, `style`), put inside the page |
+
+- **Where it comes from.** `draft` fills `style` from the project and prints where each value was found; `node <this skill's folder>/scripts/story.mjs style <project root>` prints the same without writing, with the other candidates for each role and the colors the code uses most. The script reads, in this order: `DESIGN_DIRECTION.md` (its key colors, the light column of its color roles, its font stacks and font files); the rules of the page itself (`html`, `body`, `:root`, the app's root element) and the custom properties whose names say their role; named constants in the code (`INK`, `PAPER`, `BRAND`, `FONT`); and the typefaces the styles use. Within one kind, the value used in more places wins.
+- **Check it, every time.** Open one kept picture of the product (the newest snapshot of the story's subject) beside the values: the background and the text are the colors that picture shows most; the accent is the color the product uses for its own actions and brand, not the color of one object, place, or chart series in it; the faces are the ones its words are set in. Correct `style` by hand where it is wrong, take a value the person names over any the script found, and remove a role the project does not decide: the page keeps its own. The style changes no design document; a color the person corrects here is not a decision about the product.
+- **What `build` keeps readable.** Words in the text color need a contrast of 4.5 to 1 on the background, marks (`accent`, `attention`) 3 to 1. A text color under it gives way to one that reaches it; a faint mark is moved toward the text in the same hue until it reaches it. `build` prints each value it did not use as given and what it used instead: say it in the reply, in the person's words (「品牌黃在淺色背景上太淡，片中改用同色相加深的 #a98848」). `muted`, the chips' fills, and a missing `surface` are derived from the others.
+- **Typefaces.** Only faces the project already has: names its styles use, and font files inside the project. Never add a font service link, download a face, or put in one the project does not use. Chinese faces are put before the stack's generic family, so that a Latin face of the project sets the Latin letters and the Chinese text still gets a Chinese face. Font files go inside the page; over 4 MB, `build` says so: keep only the faces the page uses.
+- **Words.** The story and the film are written in the document language. Names the product shows (its own name, its screens, its buttons) stay as the product writes them, in its language; the conventions' wording rows (`DESIGN_CONVENTIONS.md`) decide terms, verbs, and capital letters, as they do on a screen. A headline that names a screen or a control uses the map's name for it.
+- **Without one.** A project with no colors or faces the script can find leaves `style` empty: the page keeps its own dark page, the film its own light one, with a neutral mark. Say so in one sentence.
+
 ## The Video
+
+A video of a story is a film made by [story-film.md](story-film.md): the decisions told in the words of the people who made them, the product changing beside them, on a beat. Make that one. The slides played one after another are made only when the person asks for exactly that (a recording of the deck, the slides as pictures):
 
 ```
 node <this skill's folder>/scripts/story.mjs video <the story page>

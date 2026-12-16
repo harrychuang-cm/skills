@@ -9,7 +9,10 @@
 //   node story.mjs build <project root> <story.json>
 //   node story.mjs frames <story.html> [--out <folder>] [--chrome <path>]
 //   node story.mjs video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>]
+//   node story.mjs style <project root>
 //
+// `style` reads the project's own look (story-style.mjs) and writes nothing; `draft` puts what it
+// finds into the story file's `style`, and `build` dresses the page in it.
 // `draft` and `build` write only inside <project root>/product-design/stories/. `frames` and
 // `video` write next to the page, or where --out says. Nothing is downloaded or installed.
 // Exit code 1: an argument or a story file that is not valid. Exit code 2: the browser or ffmpeg
@@ -21,6 +24,9 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { cells, sectionItems, splitSections } from "./project-memory.mjs";
 import { MODES, UsageError, keepsNone, list, readPng } from "./screen-history.mjs";
+import { contrast, findStyle, formatStyle, resolveStyle, validateStyle } from "./story-style.mjs";
+
+export { contrast };
 
 const TEMPLATE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "story.template.html");
 const STAGE = { width: 1920, height: 1080 };
@@ -318,6 +324,7 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
 
   const language = (readIfPresent(path.join(dir, "DECISION_LOG.md")) ?? "").match(/^Document Language:\s*([A-Za-z-]+)/m);
   const title = subject;
+  const look = findStyle(root);
   const story = {
     title,
     product: "",
@@ -325,6 +332,7 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
     language: language ? language[1] : "en",
     theme: "dark",
     accent: "",
+    style: look.style,
     seconds: SECONDS,
     steps,
     now: [],
@@ -339,28 +347,18 @@ export function draft(root, { feature, screen, state, name, log: fromLogAlone = 
   const older = since === null ? 0 : told.filter((step) => step.date < since).length;
   // For each step, the log entry it was made from; null for a step that has a picture.
   const madeFrom = steps.map((step) => entryOf.get(step) ?? null);
-  return { outcome: "drafted", file: relative(root, file), steps, entries: madeFrom, log, long: steps.length > LONG_STORY, pictured, fromLog: told.length, since, older, declined };
+  return { outcome: "drafted", file: relative(root, file), steps, entries: madeFrom, log, long: steps.length > LONG_STORY, pictured, fromLog: told.length, since, older, declined, style: look.style, styleFrom: look.chosen };
 }
 
 // ---------- build ----------
 
-function luminance(hex) {
-  const value = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, (digit) => digit + digit) : hex;
-  const channel = (at) => {
-    const part = parseInt(value.slice(at, at + 2), 16) / 255;
-    return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5);
-}
-export function contrast(first, second) {
-  const [light, dark] = [luminance(first), luminance(second)].sort((a, b) => b - a);
-  return (light + 0.05) / (dark + 0.05);
-}
 // The page's own background and the neutral mark that stands in for a missing or faint accent.
 const PAGE = { dark: { background: "#101214", mark: "#c0c6cc" }, light: { background: "#f3f4f5", mark: "#454b51" } };
 const MARK_CONTRAST = 3;
 
 const isText = (value) => typeof value === "string";
+// A style that says something about the look: any color or face, not only where it came from.
+export const hasStyle = (style) => Boolean(style) && typeof style === "object" && Object.entries(style).some(([key, value]) => key !== "source" && (Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.trim() !== ""));
 const filled = (value) => isText(value) && value.trim() !== "";
 
 // What is wrong with a story file, one sentence each. An empty list means it can be built.
@@ -369,6 +367,7 @@ export function validate(story, dir) {
   if (story === null || typeof story !== "object" || Array.isArray(story)) return ["the story file does not hold one JSON object"];
   if (!filled(story.title)) problems.push("title is missing");
   for (const key of ["product", "subtitle", "language", "accent"]) if (story[key] !== undefined && !isText(story[key])) problems.push(`${key} is not text`);
+  problems.push(...validateStyle(story.style, path.dirname(dir)));
   if (story.theme !== undefined && !(story.theme in PAGE)) problems.push(`theme ${JSON.stringify(story.theme)} is neither "dark" nor "light"`);
   if (filled(story.accent) && !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(story.accent.trim())) problems.push(`accent ${story.accent} is not a color written as #rgb or #rrggbb`);
   if (story.seconds !== undefined && !(typeof story.seconds === "number" && story.seconds >= 2 && story.seconds <= 30)) problems.push("seconds is not a number from 2 to 30");
@@ -425,10 +424,15 @@ export function build(root, storyFile, { template = TEMPLATE } = {}) {
   if (problems.length > 0) throw new UsageError(problems.join("\n"));
 
   const words = labelsFor(story.language);
-  const theme = story.theme ?? "dark";
   const notes = [];
+  // The project's look, when the story file holds one; otherwise the page's own, with the accent.
+  const dressed = hasStyle(story.style) ? resolveStyle(story.style, { theme: story.theme ?? "dark", accent: story.accent, root: path.dirname(dir) }) : null;
+  const theme = dressed ? dressed.theme : (story.theme ?? "dark");
   let accent = filled(story.accent) ? story.accent.trim() : PAGE[theme].mark;
-  if (filled(story.accent)) {
+  if (dressed) {
+    notes.push(...dressed.notes);
+    accent = dressed.colors.accent;
+  } else if (filled(story.accent)) {
     const ratio = contrast(accent, PAGE[theme].background);
     if (ratio < MARK_CONTRAST) {
       notes.push(`accent: ${accent} has a contrast of ${ratio.toFixed(2)} on the page's background, under ${MARK_CONTRAST}; the neutral mark is used`);
@@ -500,6 +504,7 @@ export function build(root, storyFile, { template = TEMPLATE } = {}) {
     .replace(/__TITLE__/g, () => escapeHtml(page.product ? `${page.product} · ${page.title}` : page.title))
     .replace(/__ACCENT__/g, () => accent)
     .replace(/__THEME__/g, () => theme)
+    .replace(/__STYLE__/g, () => (dressed ? dressed.css.replace(/<\//g, "<\\/") : ""))
     .replace(/__SLIDES__/g, () => String(slides))
     .replace(/__SECONDS__/g, () => String(page.seconds))
     .replace(/__STORY_DATA__/g, () => JSON.stringify(page).replace(/</g, "\\u003c"));
@@ -664,7 +669,7 @@ export function video(htmlFile, { out, seconds, chrome, ffmpeg, env = process.en
 // ---------- command line ----------
 
 const USAGE =
-  'Usage: node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] [--log] | build <project root> <story.json> | frames <story.html> [--out <folder>] [--chrome <path>] | video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>]. Add --json for JSON.';
+  'Usage: node story.mjs draft <project root> (--feature "<name>" | --screen "<name>") [--state "<state>"] [--name <slug>] [--log] | build <project root> <story.json> | frames <story.html> [--out <folder>] [--chrome <path>] | video <story.html> [--out <file.mp4>] [--seconds <n>] [--chrome <path>] [--ffmpeg <path>] | style <project root>. Add --json for JSON.';
 const VALUE_OPTIONS = ["feature", "screen", "state", "name", "out", "chrome", "ffmpeg", "seconds"];
 
 function parse(argv) {
@@ -751,6 +756,8 @@ function formatDraft(result) {
     }
   }
   if (result.long) lines.push(`long: ${result.steps.length} steps; a talk holds about ${LONG_STORY}, so leave out the steps a viewer would not notice`);
+  const found = Object.entries(result.styleFrom ?? {}).map(([role, item]) => `${role} ${item.value} (${item.file}:${item.line})`);
+  lines.push(found.length > 0 ? `style: ${found.join(", ")}; the page takes this look: check it against a kept picture of the product (story.md › The Project's Look)` : "style: the project names no color or face; the page keeps its own look");
   lines.push(`next: fill title, subtitle, why, decidedBy, status, now, and open${result.fromLog > 0 ? ", and the headline of each step without a picture," : ""} in that file from the entries above, then run build (story.md › Writing The Story)`);
   return lines.join("\n");
 }
@@ -765,6 +772,13 @@ export function main(argv, { write = (text) => console.log(text) } = {}) {
       const result = draft(positional[0], options);
       if (result.outcome === "drafted") show(result, formatDraft(result));
       else show(result, formatNothing(result, options.log === true));
+      return 0;
+    }
+    if (command === "style") {
+      if (!positional[0]) throw new UsageError(USAGE);
+      if (!fs.existsSync(positional[0])) throw new UsageError(`${positional[0]} does not exist`);
+      const found = findStyle(positional[0]);
+      show({ style: found.style, chosen: found.chosen, palette: found.palette, faces: found.faces, scanned: found.scanned }, formatStyle(found));
       return 0;
     }
     if (command === "build") {
