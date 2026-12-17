@@ -65,6 +65,7 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | --- | --- |
 | `rotate` | Run `rotate <project root>` before the work. It moves the oldest rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails; the move shows in the diff |
 | `refresh-block` | Run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 |
+| `write-block` | The block has not reached both `AGENTS.md` and `CLAUDE.md`. Run `write-block <project root>` without asking; when its output ends with a `next:` line, close the reply with the sentence that line asks for ([proactive-use.md](proactive-use.md) › Writing The Block) |
 | `documents-behind` | Say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it |
 | `redesign-pass` | After the result, offer to go through the earlier conventions a redesign has not settled ([redesign.md](redesign.md) › Going Through The Earlier Rules). The line `redesign:` gives the count to say. Before `confirm-open-questions` when both are due |
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
@@ -72,7 +73,7 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
 
-The other block states need no command: `setup`, `no-block`, and `no-file` (the project has no such file) follow [proactive-use.md](proactive-use.md) › Writing The Block, which asks at most once and not at all after `Instruction block: declined`; for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
+Two block states need no command: for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
 
 ### Without The Script
 
@@ -81,7 +82,7 @@ When Node is not available, do the same by reading:
 - Count the rows of Entries, Open Questions by owner, and Resolved Questions in `DECISION_LOG.md`, and the rows of each section of `DESIGN_CONVENTIONS.md`.
 - Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
 - In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
-- Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes.
+- Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes. A missing file or block is written by hand as proactive-use.md › Writing The Block says.
 - To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
 
 ## Design Conventions

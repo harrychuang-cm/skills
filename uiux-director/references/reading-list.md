@@ -51,7 +51,7 @@ Limit: 24,000 characters
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
 | Someone asks how a screen or a feature came to look the way it does | screen-history.md › Reading The History |
-| The instruction block is to be written or refreshed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
+| The instruction block is to be written, refreshed, or removed, or the person asks about it. Not for a missing block when the log holds `Instruction block: declined` | proactive-use.md › The Block In The Instruction Files |
 
 ## discover
 

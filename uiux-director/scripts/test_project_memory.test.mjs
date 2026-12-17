@@ -22,9 +22,11 @@ import {
   refreshBlock,
   rotate,
   setRedesignLine,
+  setupBlock,
   status,
   verifyRedesign,
   verifyRotation,
+  writeBlock,
 } from "./project-memory.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -126,6 +128,10 @@ const block = (version) =>
   [BLOCK_START, ...(version === null ? [] : [`<!-- uiux-director:block ${version} -->`]), "## Product Design Documents", "", "Read `product-design/` before UI work.", BLOCK_END].join("\n");
 const SETUP_BLOCK = [BLOCK_START, "## Product Design Direction", "", "Status: not started", "", "No documents yet.", BLOCK_END].join("\n");
 
+// A project the block has reached: AGENTS.md holds it and CLAUDE.md takes AGENTS.md in. The tests
+// about other things that are due start here, so that `write-block` is due only in the tests about it.
+const reached = (files = {}) => project({ "AGENTS.md": `${currentBlock().text}\n`, "CLAUDE.md": "@AGENTS.md\n", ...files });
+
 function run(argv, deps = {}) {
   const out = [];
   const err = [];
@@ -159,7 +165,7 @@ function gitRepo(root) {
 // ---------- Status ----------
 
 test("status: counts a log in the template's shape", () => {
-  const root = project({
+  const root = reached({
     "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 8), open: ["PM", "PM", "engineering", "designer (Amy)"], resolved: dates(2026, 3) }),
     "product-design/DESIGN_DIRECTION.md": "方向".repeat(50),
   });
@@ -239,39 +245,39 @@ test("status: conventions are counted per section, with the unconfirmed and the 
 
 // The spec's "what is due" table, row by row.
 test("due: 31 entries", () => {
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) })).due, ["rotate"]);
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) })).due, ["rotate"]);
 });
 test("due: 30 entries and 21 resolved questions", () => {
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 21) }) })).due, ["rotate"]);
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 21) }) })).due, ["rotate"]);
 });
 test("due: 30 entries and 20 resolved questions is within the limits", () => {
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 20) }) })).due, []);
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 30), resolved: dates(2026, 20) }) })).due, []);
 });
 test("due: 8 open questions owned by the PM", () => {
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ open: Array(8).fill("PM") }) })).due, ["confirm-open-questions"]);
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": tableLog({ open: Array(8).fill("PM") }) })).due, ["confirm-open-questions"]);
 });
 test("due: 7 owned by the PM and 5 by engineering is not due", () => {
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": tableLog({ open: [...Array(7).fill("PM"), ...Array(5).fill("engineering")] }) })).due, []);
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": tableLog({ open: [...Array(7).fill("PM"), ...Array(5).fill("engineering")] }) })).due, []);
 });
 test("due: 5 owned by the PM and 3 unconfirmed conventions wait together, and 4 and 3 do not", () => {
   const files = (open) => ({
     "product-design/DECISION_LOG.md": tableLog({ open: Array(open).fill("PM") }),
     "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: ["confirmed", "unconfirmed", "confirmed (designer)"], Layout: ["unconfirmed", "unconfirmed"] }),
   });
-  const report = status(project(files(5)));
+  const report = status(reached(files(5)));
   assert.deepEqual(report.due, ["confirm-open-questions"]);
   assert.deepEqual(report.waitingForPm, { total: 8, openQuestions: 5, conventions: 3, limit: 8 });
-  assert.deepEqual(status(project(files(4))).due, []);
+  assert.deepEqual(status(reached(files(4))).due, []);
 });
 test("due: 12 active rows under Wording", () => {
-  const root = project({
+  const root = reached({
     "product-design/DECISION_LOG.md": tableLog(),
     "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: Array(12).fill("confirmed"), Layout: Array(11).fill("confirmed") }),
   });
   assert.deepEqual(status(root).due, ["conventions-full:Wording"]);
 });
 test("due: 10 commits since the documents changed, and 9 is not", () => {
-  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "src/app.js": "0\n" });
+  const root = reached({ "product-design/DECISION_LOG.md": tableLog(), "src/app.js": "0\n" });
   const git = gitRepo(root);
   git("add", "-A");
   git("commit", "-q", "-m", "documents");
@@ -293,8 +299,8 @@ test("due: 10 commits since the documents changed, and 9 is not", () => {
 test("due: core documents of 60,001 characters, and 60,000 is not", () => {
   const log = tableLog();
   const fill = (total) => "字".repeat(total - Array.from(log).length);
-  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60000) })).due, []);
-  const report = status(project({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60001) }));
+  assert.deepEqual(status(reached({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60000) })).due, []);
+  const report = status(reached({ "product-design/DECISION_LOG.md": log, "product-design/EXPERIENCE_MAP.md": fill(60001) }));
   assert.equal(report.coreCharacters, 60001);
   assert.deepEqual(report.due, ["core-size"]);
 });
@@ -330,7 +336,7 @@ test("status: a log written newest first measures its first ten entries", () => 
   assert.deepEqual(readLog(log).recent, { count: 10, average: 101, over: 0, threshold: 400 });
 });
 
-test("status: 34 entries, 9 PM questions and a block without a version name three things due", () => {
+test("status: 34 entries, 9 PM questions, a block without a version and no AGENTS.md name four things due", () => {
   const root = project({
     "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 34), open: Array(9).fill("PM") }),
     "CLAUDE.md": `# Project\n\n${block(null)}\n`,
@@ -343,11 +349,53 @@ test("status: 34 entries, 9 PM questions and a block without a version name thre
   assert.match(out, /CLAUDE\.md outdated/);
   assert.match(out, /AGENTS\.md no-file/);
   const report = JSON.parse(run(["status", root, "--json"]).out);
-  assert.deepEqual(report.due, ["rotate", "confirm-open-questions", "refresh-block"]);
+  assert.deepEqual(report.due, ["rotate", "confirm-open-questions", "refresh-block", "write-block"]);
   assert.deepEqual(report.instructionBlock, [
     { file: "AGENTS.md", state: "no-file" },
-    { file: "CLAUDE.md", state: "outdated", version: null, current: currentBlock().version },
+    { file: "CLAUDE.md", state: "outdated", importsAgents: false, version: null, current: currentBlock().version },
   ]);
+  assert.match(out, /- write-block: run `write-block`/);
+});
+
+// The four rows the spec's "what is due" table has about the instruction files.
+test("due: write-block when the block has not reached both instruction files", () => {
+  const log = { "product-design/DECISION_LOG.md": tableLog() };
+  const full = `${currentBlock().text}\n`;
+  const due = (files) => status(project({ ...log, ...files })).due;
+  assert.deepEqual(due({ "CLAUDE.md": full }), ["write-block"], "AGENTS.md absent, CLAUDE.md current");
+  assert.deepEqual(due({ "AGENTS.md": full, "CLAUDE.md": "@AGENTS.md\n" }), [], "AGENTS.md current, CLAUDE.md imports it");
+  assert.deepEqual(due({ "AGENTS.md": full, "CLAUDE.md": "# Project\n\nRun the tests.\n" }), ["write-block"], "CLAUDE.md has no block and no import");
+  const declined = tableLog().replace("Designer: none\n", "Designer: none\n\nInstruction block: declined 2026-12-01\n");
+  assert.deepEqual(status(project({ "product-design/DECISION_LOG.md": declined })).due, [], "declined");
+
+  // The other states that leave a file without the full block.
+  assert.deepEqual(due({}), ["write-block"], "neither file");
+  assert.deepEqual(due({ "AGENTS.md": full }), ["write-block"], "CLAUDE.md absent");
+  assert.deepEqual(due({ "AGENTS.md": "# Agents\n", "CLAUDE.md": "@./AGENTS.md\n" }), ["write-block"], "AGENTS.md has no block");
+  assert.deepEqual(due({ "AGENTS.md": `${SETUP_BLOCK}\n`, "CLAUDE.md": "@AGENTS.md\n" }), ["write-block"], "AGENTS.md holds the setup block");
+  assert.deepEqual(due({ "AGENTS.md": full, "CLAUDE.md": `${SETUP_BLOCK}\n` }), ["write-block"], "CLAUDE.md holds the setup block");
+  assert.deepEqual(due({ "AGENTS.md": full, "CLAUDE.md": full }), [], "both hold the block");
+  // A newer or broken block is not something write-block changes, so it is not due for it.
+  assert.deepEqual(due({ "AGENTS.md": `${block(currentBlock().version + 1)}\n`, "CLAUDE.md": `${BLOCK_START}\nno end\n` }), []);
+});
+
+test("status: reports whether CLAUDE.md imports AGENTS.md, and running write-block clears what was due", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": "# Agents\n", "CLAUDE.md": "# Claude\n\n@AGENTS.md\n" });
+  const report = status(root);
+  assert.deepEqual(report.instructionBlock, [
+    { file: "AGENTS.md", state: "no-block" },
+    { file: "CLAUDE.md", state: "no-block", importsAgents: true },
+  ]);
+  assert.match(run(["status", root]).out, /CLAUDE\.md no-block \(imports AGENTS\.md\)/);
+  assert.deepEqual(report.due, ["write-block"]);
+  assert.equal(run(["write-block", root]).code, 0);
+  assert.deepEqual(status(root).due, []);
+
+  const bare = project({ "product-design/DECISION_LOG.md": tableLog() });
+  assert.equal(status(bare).instructionBlock[1].importsAgents, false);
+  writeBlock(bare);
+  assert.deepEqual(status(bare).due, []);
+  assert.equal(status(bare).instructionBlock[1].importsAgents, true);
 });
 
 // ---------- Team and person ----------
@@ -371,27 +419,27 @@ test("team: counts who decides each area, and leaves out a row whose Until is fi
 });
 
 test("person: the git user name matches a Team row, so nothing is asked", () => {
-  const report = status(project(teamLog([["Tester", "PM", "product", "2026-12-01", ""], ["Amy", "designer", "design", "2026-12-02", ""]])));
+  const report = status(reached(teamLog([["Tester", "PM", "product", "2026-12-01", ""], ["Amy", "designer", "design", "2026-12-02", ""]])));
   assert.deepEqual(report.team, { exists: true, people: 2, decides: { product: ["Tester"], design: ["Amy"], engineering: [] } });
   assert.deepEqual(report.person, { gitName: "Tester", known: true, who: "Tester", role: "PM", decides: ["product"], matches: ["Tester"] });
   assert.deepEqual(report.due, []);
 });
 
 test("person: a git user name the Team does not hold makes ask-role due", () => {
-  const report = status(project(teamLog([["Amy", "designer", "design", "2026-12-02", ""]])));
+  const report = status(reached(teamLog([["Amy", "designer", "design", "2026-12-02", ""]])));
   assert.deepEqual(report.person, { gitName: "Tester", known: false, who: null, role: null, decides: [], matches: [] });
   assert.deepEqual(report.due, ["ask-role"]);
 });
 
 test("person: a log from before the Team section existed makes ask-role due", () => {
-  const report = status(project(teamLog(null)));
+  const report = status(reached(teamLog(null)));
   assert.deepEqual(report.team, { exists: false, people: 0, decides: { product: [], design: [], engineering: [] } });
   assert.equal(report.person.known, false);
   assert.deepEqual(report.due, ["ask-role"]);
 });
 
 test("person: someone who left is no longer recognized", () => {
-  const report = status(project(teamLog([["Tester", "PM", "product", "2026-11-01", "2026-12-05"], ["Amy", "PM", "product", "2026-12-05", ""]])));
+  const report = status(reached(teamLog([["Tester", "PM", "product", "2026-11-01", "2026-12-05"], ["Amy", "PM", "product", "2026-12-05", ""]])));
   assert.equal(report.person.known, false);
   assert.deepEqual(report.team.decides.product, ["Amy"]);
   assert.deepEqual(report.due, ["ask-role"]);
@@ -406,16 +454,16 @@ test("person: the name a person gave and the git user name in parentheses both m
 });
 
 test("person: without a git user name, a team of one is that person and a larger team is asked", () => {
-  const one = status(project(teamLog([["Mia", "founder", "product, design, engineering", "2026-12-06", ""]])), { gitName: null });
+  const one = status(reached(teamLog([["Mia", "founder", "product, design, engineering", "2026-12-06", ""]])), { gitName: null });
   assert.deepEqual(one.person, { gitName: null, known: true, who: "Mia", role: "founder", decides: ["product", "design", "engineering"], matches: ["Mia"] });
   assert.deepEqual(one.due, []);
-  const two = status(project(teamLog([["Mia", "founder", "product", "2026-12-06", ""], ["Amy", "designer", "design", "2026-12-06", ""]])), { gitName: null });
+  const two = status(reached(teamLog([["Mia", "founder", "product", "2026-12-06", ""], ["Amy", "designer", "design", "2026-12-06", ""]])), { gitName: null });
   assert.deepEqual(two.person, { gitName: null, known: false, who: null, role: null, decides: [], matches: [] });
   assert.deepEqual(two.due, ["ask-role"]);
 });
 
 test("person: a git user name that two Team rows hold tells nobody apart, so ask-role is due", () => {
-  const root = project(teamLog([["Ray (Tester)", "engineer", "engineering", "2026-12-08", ""], ["小陳 (tester)", "PM", "product, design", "2026-12-08", ""]]));
+  const root = reached(teamLog([["Ray (Tester)", "engineer", "engineering", "2026-12-08", ""], ["小陳 (tester)", "PM", "product, design", "2026-12-08", ""]]));
   const report = status(root);
   assert.equal(report.person.known, false);
   assert.deepEqual(report.person.matches, ["Ray (Tester)", "小陳 (tester)"]);
@@ -424,7 +472,7 @@ test("person: a git user name that two Team rows hold tells nobody apart, so ask
 });
 
 test("person: ask-role comes after everything else that is due", () => {
-  const root = project(teamLog(null, { entries: dates(2026, 31), open: Array(8).fill("PM") }));
+  const root = reached(teamLog(null, { entries: dates(2026, 31), open: Array(8).fill("PM") }));
   assert.deepEqual(status(root).due, ["rotate", "confirm-open-questions", "ask-role"]);
 });
 
@@ -452,7 +500,7 @@ test("status never writes the Team section", () => {
 test("rotate: 31 entries across two years keep every line", () => {
   const all = [...dates(2025, 5), ...dates(2026, 26)];
   const log = tableLog({ entries: all });
-  const root = project({ "product-design/DECISION_LOG.md": log });
+  const root = reached({ "product-design/DECISION_LOG.md": log });
   const { code, out } = run(["rotate", root]);
   assert.equal(code, 0);
   assert.match(out, /moved 11 entries and 0 answered questions/);
@@ -818,7 +866,7 @@ test("status: counts the conventions a redesign has not settled", () => {
   assert.equal(readRedesignWaiting(text, null), 0);
 
   const log = setRedesignLine(tableLog({ entries: dates(2026, 2) }), "Redesign: 2026-12-10 (archive/2026-12-10/)");
-  const root = project({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": text });
+  const root = reached({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": text });
   const report = status(root);
   assert.deepEqual(report.redesign, { date: "2026-12-10", folder: "archive/2026-12-10/", waiting: 2 });
   assert.deepEqual(report.due, ["redesign-pass"]);
@@ -838,7 +886,7 @@ test("status: without a Redesign line nothing about a redesign is reported", () 
 
 test("status: redesign-pass is due before the one pass, and not once every earlier convention is settled", () => {
   const log = setRedesignLine(tableLog({ open: Array(8).fill("PM") }), "Redesign: 2026-12-10 (archive/2026-12-10/)");
-  const root = project({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": conventions({ Layout: ["confirmed", "unconfirmed"] }) });
+  const root = reached({ "product-design/DECISION_LOG.md": log, "product-design/DESIGN_CONVENTIONS.md": conventions({ Layout: ["confirmed", "unconfirmed"] }) });
   assert.deepEqual(status(root).due, ["redesign-pass", "confirm-open-questions"]);
   const settled = conventions({ Layout: ["confirmed", "unconfirmed"] }).replaceAll("PM, 2026-12-08", "PM, 2026-12-08; kept in redesign 2026-12-10");
   fs.writeFileSync(path.join(root, "product-design/DESIGN_CONVENTIONS.md"), settled);
@@ -888,7 +936,7 @@ test("refresh-block: replaces an outdated block and keeps the rest of the file",
   const again = run(["refresh-block", root]);
   assert.match(again.out, /CLAUDE\.md: block is current/);
   assert.equal(fs.readFileSync(path.join(root, "CLAUDE.md"), "utf8"), text);
-  assert.deepEqual(status(root).due, []);
+  assert.deepEqual(status(root).due, ["write-block"], "refresh-block is no longer due; AGENTS.md is still absent");
 });
 
 test("refresh-block: leaves a newer block, a setup block, and a file without a block", () => {
@@ -913,6 +961,304 @@ test("refresh-block: --dry-run changes nothing", () => {
   const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": `${block(1)}\n` });
   const before = snapshot(root);
   assert.match(run(["refresh-block", root, "--dry-run"]).out, /would replace block 1 with block/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+// ---------- write-block ----------
+
+const INSTRUCTIONS = "# Project\n\nRun the tests with `npm test`.\n";
+const read = (root, file) => fs.readFileSync(path.join(root, file), "utf8");
+const actions = (result) => Object.fromEntries(result.entries.map((entry) => [entry.file, entry.action]));
+const blocksIn = (text) => text.split(BLOCK_START).length - 1;
+
+test("write-block: creates both files in a project with documents, and a second run writes nothing", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog() });
+  const first = run(["write-block", root]);
+  assert.equal(first.code, 0);
+  assert.match(first.out, /AGENTS\.md: created holding the full block/);
+  assert.match(first.out, /CLAUDE\.md: created holding the line @AGENTS\.md/);
+  assert.match(first.out, /next: .*AGENTS\.md and CLAUDE\.md were written.*committing.*removed/);
+  assert.equal(read(root, "AGENTS.md"), `${currentBlock().text}\n`);
+  assert.equal(read(root, "CLAUDE.md"), "@AGENTS.md\n");
+
+  const before = snapshot(root);
+  const again = run(["write-block", root, "--json"]);
+  assert.deepEqual(JSON.parse(again.out), {
+    form: "full",
+    status: null,
+    entries: [
+      { file: "AGENTS.md", action: "unchanged" },
+      { file: "CLAUDE.md", action: "imports-agents" },
+    ],
+  });
+  assert.doesNotMatch(run(["write-block", root]).out, /next:/);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test("write-block: appends the block after one blank line and leaves a CLAUDE.md that imports AGENTS.md", () => {
+  for (const [ending, joint] of [["\n", "\n"], ["", "\n\n"], ["\n\n", ""]]) {
+    const agents = `${INSTRUCTIONS.trimEnd()}${ending}`;
+    for (const importLine of ["@AGENTS.md", "@./AGENTS.md"]) {
+      const claude = `# Claude\n\n${importLine}\n\nAsk before deploying.\n`;
+      const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": agents, "CLAUDE.md": claude });
+      assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "added", "CLAUDE.md": "imports-agents" });
+      assert.equal(read(root, "AGENTS.md"), `${agents}${joint}${currentBlock().text}\n`);
+      assert.equal(read(root, "CLAUDE.md"), claude);
+      assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "imports-agents" });
+    }
+  }
+});
+
+test("write-block: each of the two files gains a block when neither imports the other", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": INSTRUCTIONS, "CLAUDE.md": "# Claude\n\nSee AGENTS.md for the rest.\n" });
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "added", "CLAUDE.md": "added" });
+  assert.equal(read(root, "CLAUDE.md"), `# Claude\n\nSee AGENTS.md for the rest.\n\n${currentBlock().text}\n`);
+  assert.equal(blocksIn(read(root, "AGENTS.md")), 1);
+
+  const onlyClaude = project({ "product-design/DECISION_LOG.md": tableLog(), "CLAUDE.md": INSTRUCTIONS });
+  assert.deepEqual(actions(writeBlock(onlyClaude)), { "AGENTS.md": "created", "CLAUDE.md": "added" });
+  assert.equal(read(onlyClaude, "AGENTS.md"), `${currentBlock().text}\n`);
+  assert.equal(read(onlyClaude, "CLAUDE.md"), `${INSTRUCTIONS}\n${currentBlock().text}\n`);
+
+  const onlyAgents = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": INSTRUCTIONS });
+  assert.deepEqual(actions(writeBlock(onlyAgents)), { "AGENTS.md": "added", "CLAUDE.md": "created-import" });
+  assert.equal(read(onlyAgents, "AGENTS.md"), `${INSTRUCTIONS}\n${currentBlock().text}\n`);
+  assert.equal(read(onlyAgents, "CLAUDE.md"), "@AGENTS.md\n");
+});
+
+test("write-block: a setup block becomes the full block once documents exist", () => {
+  const before = "# Project\n\nRun the tests with `npm test`.\n\n";
+  const after = "\n\n## Deploy\n\nAsk first.\n";
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    "AGENTS.md": `${currentBlock().text}\n`,
+    "CLAUDE.md": `${before}${setupBlock("started 2026-12-10")}${after}`,
+  });
+  const { code, out } = run(["write-block", root]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: unchanged/);
+  assert.match(out, /CLAUDE\.md: its block was replaced with the full block/);
+  const text = read(root, "CLAUDE.md");
+  assert.equal(text, `${before}${currentBlock().text}${after}`);
+  assert.equal(blocksIn(text), 1);
+  assert.doesNotMatch(text, /^Status:/m);
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "unchanged" });
+});
+
+test("write-block: replaces an earlier full block, keeps a block of its own version, and leaves a newer or broken one", () => {
+  const current = currentBlock();
+  const own = `# Agents\n\n${block(current.version)}\n`;
+  const root = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": own, "CLAUDE.md": `# Claude\n\n${block(null)}\n\nMore.\n` });
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "replaced" });
+  assert.equal(read(root, "AGENTS.md"), own);
+  assert.equal(read(root, "CLAUDE.md"), `# Claude\n\n${current.text}\n\nMore.\n`);
+
+  const newer = `# Agents\n\n${block(current.version + 1)}\n`;
+  const broken = `# Claude\n\n${block(current.version)}\n\n${BLOCK_START}\n`;
+  const kept = project({ "product-design/DECISION_LOG.md": tableLog(), "AGENTS.md": newer, "CLAUDE.md": broken });
+  const snap = snapshot(kept);
+  const { code, out } = run(["write-block", kept]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: block is newer than this skill's; left as it is/);
+  assert.match(out, /CLAUDE\.md: the START and END markers are not one pair; left as it is/);
+  assert.deepEqual(actions(writeBlock(kept)), { "AGENTS.md": "newer", "CLAUDE.md": "broken" });
+  assert.deepEqual(snapshot(kept), snap);
+});
+
+test("write-block: two names for one file are written once, through the link", () => {
+  for (const [real, link] of [["AGENTS.md", "CLAUDE.md"], ["CLAUDE.md", "AGENTS.md"]]) {
+    const root = project({ "product-design/DECISION_LOG.md": tableLog(), [real]: INSTRUCTIONS });
+    fs.symlinkSync(real, path.join(root, link));
+    assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "added", "CLAUDE.md": "same-file" });
+    assert.equal(read(root, real), `${INSTRUCTIONS}\n${currentBlock().text}\n`);
+    assert.ok(fs.lstatSync(path.join(root, link)).isSymbolicLink(), `${link} is still a link`);
+    assert.ok(!fs.lstatSync(path.join(root, real)).isSymbolicLink());
+    assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "same-file" });
+  }
+});
+
+test("write-block: without product-design/ it writes the setup block", () => {
+  const root = project({ "src/app.js": "0\n" });
+  const result = JSON.parse(run(["write-block", root, "--json"]).out);
+  assert.deepEqual(result, {
+    form: "setup",
+    status: "not started",
+    entries: [
+      { file: "AGENTS.md", action: "created" },
+      { file: "CLAUDE.md", action: "created-import" },
+    ],
+  });
+  assert.equal(read(root, "AGENTS.md"), `${setupBlock()}\n`);
+  assert.match(read(root, "AGENTS.md"), /^Status: not started$/m);
+  assert.equal(readBlock(read(root, "AGENTS.md"), currentBlock().version).state, "setup");
+  assert.ok(!fs.existsSync(path.join(root, "product-design")));
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "imports-agents" });
+});
+
+test("write-block: --dry-run reports and writes nothing", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog() });
+  const before = snapshot(root);
+  const { code, out } = run(["write-block", root, "--dry-run"]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: would be created holding the full block/);
+  assert.match(out, /CLAUDE\.md: would be created holding the line @AGENTS\.md/);
+  assert.doesNotMatch(out, /next:/);
+  assert.deepEqual(snapshot(root), before);
+  assert.ok(!fs.existsSync(path.join(root, "AGENTS.md")) && !fs.existsSync(path.join(root, "CLAUDE.md")));
+});
+
+const declinedLog = (line = "Instruction block: declined 2026-12-01") => tableLog().replace("Designer: none\n", `Designer: none\n\n${line}\n`);
+
+test("write-block: a recorded status survives a rewrite, and a deferred project gains no file", () => {
+  const agents = `${INSTRUCTIONS}\n${setupBlock("deferred 2026-12-03")}\n`;
+  const root = project({ "AGENTS.md": agents });
+  const result = writeBlock(root);
+  assert.equal(result.status, "deferred 2026-12-03");
+  assert.deepEqual(actions(result), { "AGENTS.md": "unchanged", "CLAUDE.md": "absent" });
+  assert.equal(read(root, "AGENTS.md"), agents);
+  assert.ok(!fs.existsSync(path.join(root, "CLAUDE.md")));
+  assert.match(run(["write-block", root]).out, /CLAUDE\.md: no such file; none is created for this status/);
+
+  // A file with no block takes the status the other file records.
+  const pair = project({ "AGENTS.md": agents, "CLAUDE.md": INSTRUCTIONS });
+  assert.deepEqual(actions(writeBlock(pair)), { "AGENTS.md": "unchanged", "CLAUDE.md": "added" });
+  assert.match(read(pair, "CLAUDE.md"), /^Status: deferred 2026-12-03$/m);
+
+  // An earlier wording of the setup block is rewritten, with its status kept.
+  const earlier = project({ "AGENTS.md": `${SETUP_BLOCK.replace("not started", "started 2026-12-05")}\n` });
+  assert.deepEqual(actions(writeBlock(earlier)), { "AGENTS.md": "replaced", "CLAUDE.md": "created-import" });
+  assert.equal(read(earlier, "AGENTS.md"), `${setupBlock("started 2026-12-05")}\n`);
+});
+
+test("write-block: --status off writes the answer where a file exists and creates none", () => {
+  const root = project({ "CLAUDE.md": INSTRUCTIONS });
+  const { code, out } = run(["write-block", root, "--status", "off", "--date", "2026-12-16"]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: no such file; none is created for this status/);
+  assert.match(out, /CLAUDE\.md: gained the setup block \(Status: off 2026-12-16\)/);
+  assert.equal(read(root, "CLAUDE.md"), `${INSTRUCTIONS}\n${setupBlock("off 2026-12-16")}\n`);
+  assert.ok(!fs.existsSync(path.join(root, "AGENTS.md")));
+
+  for (const value of ["off", "deferred"]) {
+    const empty = project({ "src/app.js": "0\n" });
+    const before = snapshot(empty);
+    assert.deepEqual(actions(writeBlock(empty, { status: value, date: "2026-12-16" })), { "AGENTS.md": "absent", "CLAUDE.md": "absent" });
+    assert.match(run(["write-block", empty, "--status", value]).out, /next: nothing holds the answer; say in one sentence that it will not be remembered/);
+    assert.deepEqual(snapshot(empty), before);
+  }
+});
+
+test("write-block: --status writes the answer into every block, and started creates the files", () => {
+  const root = project({ "AGENTS.md": `${setupBlock()}\n`, "CLAUDE.md": `${INSTRUCTIONS}\n${setupBlock("deferred 2026-12-03")}\n` });
+  const result = writeBlock(root, { status: "started", date: "2026-12-16" });
+  assert.equal(result.status, "started 2026-12-16");
+  assert.deepEqual(actions(result), { "AGENTS.md": "replaced", "CLAUDE.md": "replaced" });
+  assert.equal(read(root, "AGENTS.md"), `${setupBlock("started 2026-12-16")}\n`);
+  assert.equal(read(root, "CLAUDE.md"), `${INSTRUCTIONS}\n${setupBlock("started 2026-12-16")}\n`);
+
+  assert.equal(run(["write-block", root, "--status=not-started"]).code, 0);
+  assert.match(read(root, "AGENTS.md"), /^Status: not started$/m);
+  assert.match(read(root, "CLAUDE.md"), /^Status: not started$/m);
+
+  const empty = project({ "src/app.js": "0\n" });
+  assert.deepEqual(actions(writeBlock(empty, { status: "started", date: "2026-12-16" })), { "AGENTS.md": "created", "CLAUDE.md": "created-import" });
+  assert.equal(read(empty, "AGENTS.md"), `${setupBlock("started 2026-12-16")}\n`);
+  assert.match(read(empty, "AGENTS.md"), new RegExp(`^Status: started ${"2026-12-16"}$`, "m"));
+});
+
+test("write-block: with documents --status is not used, and the output says so", () => {
+  const root = project({ "product-design/DECISION_LOG.md": tableLog() });
+  const { code, out } = run(["write-block", root, "--status", "off"]);
+  assert.equal(code, 0);
+  assert.match(out, /AGENTS\.md: created holding the full block/);
+  assert.match(out, /--status was not used/);
+  assert.equal(read(root, "AGENTS.md"), `${currentBlock().text}\n`);
+  assert.equal(read(root, "CLAUDE.md"), "@AGENTS.md\n");
+  assert.equal(JSON.parse(run(["write-block", root, "--status", "off", "--json"]).out).statusIgnored, true);
+});
+
+test("write-block: a refusal stops the command until --enable", () => {
+  const log = declinedLog();
+  const root = project({ "product-design/DECISION_LOG.md": log });
+  const before = snapshot(root);
+  const first = run(["write-block", root]);
+  assert.equal(first.code, 0);
+  assert.match(first.out, /AGENTS\.md: not written: DECISION_LOG\.md holds `Instruction block: declined`/);
+  assert.match(first.out, /CLAUDE\.md: not written/);
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "declined", "CLAUDE.md": "declined" });
+  assert.deepEqual(snapshot(root), before);
+
+  assert.match(run(["write-block", root, "--enable", "--dry-run"]).out, /would remove the line Instruction block: declined/);
+  assert.deepEqual(snapshot(root), before);
+
+  const second = run(["write-block", root, "--enable"]);
+  assert.equal(second.code, 0);
+  assert.match(second.out, /removed the line Instruction block: declined from product-design\/DECISION_LOG\.md/);
+  assert.equal(read(root, "product-design/DECISION_LOG.md"), tableLog());
+  assert.equal(read(root, "AGENTS.md"), `${currentBlock().text}\n`);
+  assert.equal(read(root, "CLAUDE.md"), "@AGENTS.md\n");
+  assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "unchanged", "CLAUDE.md": "imports-agents" });
+});
+
+test("write-block: --enable creates the missing file and keeps a status already recorded", () => {
+  const claude = `${INSTRUCTIONS}\n${setupBlock("off 2026-12-03")}\n`;
+  const root = project({ "CLAUDE.md": claude });
+  const result = writeBlock(root, { enable: true });
+  assert.equal(result.status, "off 2026-12-03");
+  assert.deepEqual(actions(result), { "AGENTS.md": "created", "CLAUDE.md": "unchanged" });
+  assert.equal(read(root, "AGENTS.md"), `${setupBlock("off 2026-12-03")}\n`);
+  assert.equal(read(root, "CLAUDE.md"), claude);
+  assert.ok(!fs.existsSync(path.join(root, "product-design")));
+
+  const fresh = project({ "CLAUDE.md": INSTRUCTIONS });
+  assert.equal(run(["write-block", fresh, "--enable"]).code, 0);
+  assert.match(read(fresh, "CLAUDE.md"), /^Status: not started$/m);
+  assert.equal(read(fresh, "AGENTS.md"), `${setupBlock()}\n`);
+});
+
+test("write-block: a refusal holds with an outdated block in place, and the words in a comment or a section are not one", () => {
+  const withBlock = project({ "product-design/DECISION_LOG.md": declinedLog(), "CLAUDE.md": `${block(null)}\n` });
+  const before = snapshot(withBlock);
+  assert.deepEqual(actions(writeBlock(withBlock)), { "AGENTS.md": "declined", "CLAUDE.md": "declined" });
+  assert.deepEqual(snapshot(withBlock), before);
+
+  // After the template's comment the line still counts; inside the comment or a section it does not.
+  const afterComment = tableLog().replace("-->\n", "-->\n\nInstruction block: declined 2026-12-01\n");
+  assert.deepEqual(actions(writeBlock(project({ "product-design/DECISION_LOG.md": afterComment }))), { "AGENTS.md": "declined", "CLAUDE.md": "declined" });
+  const inComment = tableLog().replace("<!--\n", "<!--\nInstruction block: declined <YYYY-MM-DD>\n");
+  const inSection = tableLog().replace("## Entries（紀錄）\n", "## Entries（紀錄）\n\nInstruction block: declined 2026-12-01\n");
+  for (const log of [inComment, inSection]) {
+    const root = project({ "product-design/DECISION_LOG.md": log });
+    assert.deepEqual(actions(writeBlock(root)), { "AGENTS.md": "created", "CLAUDE.md": "created-import" });
+    assert.equal(read(root, "product-design/DECISION_LOG.md"), log);
+  }
+
+  // --enable with nothing to remove only writes the block.
+  const plain = project({ "product-design/DECISION_LOG.md": tableLog() });
+  assert.equal(writeBlock(plain, { enable: true }).declinedRemoved, undefined);
+  assert.equal(read(plain, "product-design/DECISION_LOG.md"), tableLog());
+});
+
+test("write-block: a wrong status, date or root stops with code 1 and writes nothing", () => {
+  const root = project({ "src/app.js": "0\n" });
+  const before = snapshot(root);
+  const cases = [
+    [["write-block", root, "--status", "maybe"], /--status must be one of not-started, started, deferred, off, not maybe/],
+    [["write-block", root, "--status"], /--status needs a value/],
+    [["write-block", root, "--status", "started", "--date", "2026-13-40"], /--date must be a date written YYYY-MM-DD/],
+    [["write-block", root, "--date", "tomorrow"], /--date must be a date written YYYY-MM-DD/],
+    [["write-block", path.join(root, "src", "app.js")], /is not a folder/],
+    [["write-block", path.join(root, "nowhere")], /is not a folder/],
+    [["write-block", root, "--force"], /Unknown option --force/],
+    [["status", root, "--status", "off"], /--status does not apply to status/],
+    [["refresh-block", root, "--enable"], /--enable does not apply to refresh-block/],
+  ];
+  for (const [argv, message] of cases) {
+    const { code, err } = run(argv);
+    assert.equal(code, 1, argv.join(" "));
+    assert.match(err, message);
+    assert.match(err, /Usage:[\s\S]*write-block <project-root>/);
+  }
   assert.deepEqual(snapshot(root), before);
 });
 

@@ -47,7 +47,7 @@ Ask before changing any UI file, in the conversation language, with the recommen
 | Not in this project | The skill stops acting and the request is done the ordinary way | `Status: off <YYYY-MM-DD>` |
 | No choice: the PM goes on with the request | Treated as "do this request now" | `Status: deferred <YYYY-MM-DD>` |
 
-- **Recording.** Write the status into the block in each existing `AGENTS.md` and `CLAUDE.md`, adding the setup block to a file that has none. When neither file exists, create no file and ask nothing more: say in one sentence that the answer will not be remembered in another session.
+- **Recording.** Run `node <this skill's folder>/scripts/project-memory.mjs write-block <project root> --status <started|deferred|off>`: it writes the answer on the `Status:` line of the block in `AGENTS.md` and `CLAUDE.md`, and its `next:` line says what to tell the PM. `started` puts the skill in use, so a missing file is created without asking (Writing The Block). `deferred` and `off` are written only where a file exists and create none; when neither exists, ask nothing more and say in one sentence that the answer will not be remembered in another session.
 - **`started`.** A review or a direction was chosen. In that session, carry on with `review` or `discover`, then make the screen that prompted the question: after the review's hand-back, with the project's existing styles and the review's findings in mind (SKILL.md › Modes would otherwise ask for a direction first), adding it to `EXPERIENCE_MAP.md`; or in `build` once the direction is chosen. In a later session where `product-design/` still does not exist, for example because the first one ended during the interview, never ask again: do the request (Without A Direction) and offer once per session, in one sentence, to continue.
 - **`deferred`.** Never ask again. End at most one reply per session with one sentence: no design direction is recorded yet, and 「定設計方向」 starts one.
 - **`off`.** Do not act and do not mention the skill unless the PM names it.
@@ -61,16 +61,18 @@ A deferred request is still done with care and without ceremony. Follow the targ
 
 「在這個專案啟用 uiux-director」 (啟用, enable, set up) is a setup action, not a mode: name no mode and ask no interview question. It lets a lead switch the skill on for the whole team before anyone has run an interview.
 
-1. When `product-design/` documents exist, write the full block (Writing The Block) and stop. An `Instruction block: declined` line in `DECISION_LOG.md` is removed: enabling is the newer answer.
-2. Otherwise write the setup block into each existing `AGENTS.md` and `CLAUDE.md`. When neither exists, ask which to create: `AGENTS.md` is read by Codex and Cursor, `CLAUDE.md` by Claude Code, or both.
+1. Run `write-block <project root> --enable` (Writing The Block). It creates a missing `AGENTS.md` or `CLAUDE.md`; which one to create is never asked.
+2. When `product-design/` documents exist, that writes the full block and removes an `Instruction block: declined` line from `DECISION_LOG.md`, since enabling is the newer answer; stop there. Otherwise it writes the setup block, with `Status: not started` unless another status is already recorded.
 3. Create no `product-design/` folder.
-4. Say what happens next: once the file is committed, each teammate's agent asks the first-touch question at the first UI request, and the answer is recorded on the `Status:` line. When a block already records another status, which Writing The Block keeps, say which one, and that naming the skill or asking for a direction or a review starts it regardless.
+4. Say what happens next: once the files are committed, each teammate's agent asks the first-touch question at the first UI request, and the answer is recorded on the `Status:` line. When a block already records another status, which Writing The Block keeps, say which one, and that naming the skill or asking for a direction or a review starts it regardless.
 
-To switch it off before a direction exists, set `Status: off <YYYY-MM-DD>`. In a project that already has documents, remove the block when the PM asks, append the reason to `DECISION_LOG.md`, and set its `Instruction block: declined <YYYY-MM-DD>` line (Writing The Block, step 3) so that no later session writes the block back.
+To switch it off before a direction exists, run `write-block <project root> --status off`. In a project that already has documents, remove the block when the PM asks (Writing The Block, step 6), so that no later session writes it back.
 
 ## The Block In The Instruction Files
 
-The documents and the status are only useful if the next agent reads them. Each instruction file holds one block, always between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->`, in one of two forms:
+The documents and the status are only useful if the next agent reads them: Codex and Cursor read `AGENTS.md`, Claude Code reads `CLAUDE.md`. Once the skill is **in use** in a project, it writes its block into both without asking. In use means that `product-design/DECISION_LOG.md` exists, that the first-touch answer was the review or the direction, or that someone asked to enable the skill.
+
+The block always sits between `<!-- uiux-director:START -->` and `<!-- uiux-director:END -->`, in one of two forms:
 
 | Form | Source | Used when |
 | --- | --- | --- |
@@ -81,21 +83,37 @@ Both are written so an agent that has not loaded this skill can follow them from
 
 ### Writing The Block
 
-Do this after creating `product-design/` for the first time, when the documents exist and a root instruction file has no full block (unless `DECISION_LOG.md` holds an `Instruction block: declined` line, or an earlier entry records that the PM declined the file or had the block removed), when enabling, and when recording a status:
+A script does the writing; never paste the block by hand:
 
-1. Look for `AGENTS.md` and `CLAUDE.md` at the target project root.
-2. In each file that exists: when it already contains the two markers, replace everything between and including them with the snippet; otherwise append the snippet after one blank line. Never change text outside the markers.
-3. When neither file exists and the full block or an enabling is due, ask which to create and write nothing until the user answers. When exactly one exists, write into it and do not ask about the other.
-   - **Enabling** asks before anything else: creating the file is what was asked for.
-   - **`discover` and `review`** ask when they write the full block: at the Pointer step, and at the hand-back.
-   - **`build`, `fix`, `feature-change`, and `designer-check`** do the requested work first and ask after the result, at most once per session, and only in a reply that asks nothing else ([build-rules.md](build-rules.md) › The Reply): 「這個專案沒有 `CLAUDE.md` 或 `AGENTS.md`，下次的 AI 不會自動讀這些設計文件。要我建一個嗎？（`CLAUDE.md` 給 Claude Code，`AGENTS.md` 給 Codex 和 Cursor，也可以兩個都建）」
-   - **A first-touch answer** creates no file by itself (Recording above).
-   - **The PM declines** (any no, 「先不用」 included): write `Instruction block: declined <YYYY-MM-DD>` among the header lines of `DECISION_LOG.md`, after `Designer:` and `Spec rules:`, and never ask again in any session; the PM can still ask for the file later. The header line is the record: no entry is appended. A missing line means the question was not asked yet. Naming the skill still works without the block; say so in the one sentence that acknowledges the answer.
-   - **The host cannot ask** (a non-interactive run): do not ask and record nothing.
-4. Writing the setup block again keeps the status already recorded, unless this action is the one changing it. The full block has no `Status:` line and replaces a setup block.
-5. Running this again leaves exactly one block per file.
-   - **A full block from an earlier version of the skill** (a lower number, or no version line) is replaced once per session, the first time a mode runs: `project-memory.mjs refresh-block` does it between the two markers and touches nothing else, and the reply says so in one sentence ([project-memory.md](project-memory.md) › The Status Check). A block with a higher number was written by a newer skill: leave it, and say that the installed skill is older than the project's block. Compare the numbers only, never the text.
-6. At the Pointer step of `discover`, when the project uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, ask about the spec rules now ([spec-changes.md](spec-changes.md) › Adding The Rules).
+```
+node <this skill's folder>/scripts/project-memory.mjs write-block <project root>
+```
+
+It needs no `product-design/` and picks the form itself: the full block once `product-design/DECISION_LOG.md` exists, the setup block before that. Run it:
+
+- right after creating `product-design/` for the first time: `discover` at its Pointer step, `review` at its hand-back;
+- when the status check lists `write-block` ([project-memory.md](project-memory.md) › The Status Check);
+- to record a first-touch answer, with `--status` (First Touch › Recording);
+- to enable the skill, with `--enable` (Enabling The Skill For A Project).
+
+| File before | After |
+| --- | --- |
+| `AGENTS.md` absent | created, holding the block |
+| `CLAUDE.md` absent | created, holding only the line `@AGENTS.md`, so Claude Code reads `AGENTS.md` whole |
+| no block | the block appended after one blank line; a `CLAUDE.md` with a line `@AGENTS.md` or `@./AGENTS.md` is left alone |
+| a setup block, or an earlier full block | replaced, markers included |
+| a block with a higher version, or markers that are not one pair | left alone; say what the output says |
+
+1. **Nothing else changes.** Text outside the markers is never touched, a second run writes nothing, and two names for one file (a symbolic link) are written once.
+2. **No question.** Never ask which file to create, or whether to, before or after the work; a host that cannot ask gets the same files. Write no other tool's file, such as one under `.cursor/rules/`: Cursor reads `AGENTS.md`.
+3. **One sentence, once.** When the output ends with a `next:` line naming files (one was created or gained the block), end the reply, after the result, with one sentence: which files were written, that they need committing before teammates' agents follow them, and that the block can be removed. 「我在 `AGENTS.md` 和 `CLAUDE.md` 加了一段說明，之後的 AI 會先讀設計文件再動畫面；commit 後隊友的 AI 也會照做，不需要的話跟我說，我會移掉。」 It is not a question and waits for nothing. Without that line, say nothing about the files.
+4. **The status.** Writing the setup block again keeps the recorded status unless `--status` gives a new one. The full block has no `Status:` line and replaces a setup block.
+5. **A refusal is kept.** While the header lines of `DECISION_LOG.md` hold `Instruction block: declined`, the command writes nothing, the status check does not list it, and no reply mentions instruction files; only enabling removes the line. When an older log records the refusal as an entry instead, write the header line and do not run the command.
+6. **Removing the block.** The PM says no after the sentence in 3, or asks to remove it (「不要，移掉」):
+   - **With documents:** delete the block and its markers from both files, delete an `AGENTS.md` this leaves empty together with a `CLAUDE.md` holding only the line `@AGENTS.md`, and write `Instruction block: declined <YYYY-MM-DD>` among the header lines of `DECISION_LOG.md`, after `Designer:` and `Spec rules:`. That line is the record; append an entry only when the PM gives a reason. Naming the skill still works without the block; say so in the one sentence that acknowledges the answer.
+   - **Before documents exist:** run `write-block <project root> --status off`; the block stays and tells every agent to leave the skill alone.
+7. **A full block from an earlier version of the skill** (a lower number, or no version line) is replaced once per session, the first time a mode runs: `project-memory.mjs refresh-block` does it between the two markers and touches nothing else, and the reply says so in one sentence (project-memory.md › The Status Check). A block with a higher number was written by a newer skill: leave it, and say that the installed skill is older than the project's block. Compare the numbers only, never the text.
+8. At the Pointer step of `discover`, when the project uses spec changes and `DECISION_LOG.md` has no `Spec rules:` line, ask about the spec rules now ([spec-changes.md](spec-changes.md) › Adding The Rules).
 
 ## Offers
 

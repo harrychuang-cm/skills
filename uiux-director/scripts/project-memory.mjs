@@ -5,6 +5,8 @@
 //   node project-memory.mjs status <project-root> [--json]
 //   node project-memory.mjs rotate <project-root> [--dry-run] [--json]
 //   node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]
+//   node project-memory.mjs write-block <project-root> [--status <not-started|started|deferred|off>]
+//                                   [--enable] [--date <YYYY-MM-DD>] [--dry-run] [--json]
 //   node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]
 //
 // status         sizes, row counts, conventions per section, how far the documents are behind
@@ -12,14 +14,21 @@
 // rotate         moves the oldest decision entries and answered questions, text unchanged, to
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
+// write-block    makes the block reach AGENTS.md and CLAUDE.md without product-design/ having to
+//                exist: the full block once the decision log is there, the setup block (with its
+//                Status: line) before that. Creates a missing AGENTS.md holding the block and a
+//                missing CLAUDE.md holding the line @AGENTS.md; appends the block to a file that has
+//                none; writes nothing while the log holds `Instruction block: declined`, until --enable.
 // redesign       before a redesign rewrites the documents: copies them unchanged to
 //                product-design/archive/<date>/, moves the log rows dated before the date to
 //                product-design/log/<YYYY>.md, and writes the Redesign: line (references/redesign.md).
 //
 // It writes only product-design/DECISION_LOG.md, files in product-design/log/ and
-// product-design/archive/, and root instruction files that already hold a block. Exit codes:
-// 0 done, 1 wrong arguments or no product-design/DECISION_LOG.md (redesign: also no brief and no
-// direction), 2 a rotation or redesign that did not verify (nothing written).
+// product-design/archive/, and root instruction files that already hold a block; write-block alone
+// also creates a root instruction file or adds a block to one that has none. Exit codes:
+// 0 done, 1 wrong arguments or, for every command but write-block, no product-design/DECISION_LOG.md
+// (redesign: also no brief and no direction), 2 a rotation or redesign that did not verify (nothing
+// written).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -61,7 +70,14 @@ export const BLOCK_START = "<!-- uiux-director:START -->";
 export const BLOCK_END = "<!-- uiux-director:END -->";
 const BLOCK_VERSION = /<!--\s*uiux-director:block\s+(\d+)\s*-->/;
 const INSTRUCTION_FILES = ["AGENTS.md", "CLAUDE.md"];
-const SNIPPET = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "agent-pointer.snippet.md");
+const ASSETS = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets");
+const SNIPPET = path.join(ASSETS, "agent-pointer.snippet.md");
+const SETUP_SNIPPET = path.join(ASSETS, "agent-pointer.setup.snippet.md");
+// The Status: line of a setup block, and the line by which CLAUDE.md takes in AGENTS.md.
+const STATUS_LINE = /^Status:[ \t]*(.*)$/m;
+const IMPORT_LINE = /^@(?:\.\/)?AGENTS\.md[ \t]*$/m;
+const IMPORT_TEXT = "@AGENTS.md\n";
+export const STATUS_VALUES = ["not-started", "started", "deferred", "off"];
 const POINTERS = { entries: "Earlier entries:", resolved: "Earlier answers:" };
 // What a person on the team can settle. A role is only what they call themselves.
 export const AREAS = ["product", "design", "engineering"];
@@ -463,8 +479,11 @@ export function status(root, { gitName } = {}) {
   const freshness = readFreshness(root);
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
-    const read = readBlock(readIfPresent(path.join(root, file)), current.version);
+    const text = readIfPresent(path.join(root, file));
+    const read = readBlock(text, current.version);
     const entry = { file, state: read.state };
+    // Claude Code reads AGENTS.md only through this line, so such a CLAUDE.md needs no block.
+    if (file === "CLAUDE.md") entry.importsAgents = text !== null && IMPORT_LINE.test(text);
     if (read.state === "outdated" || read.state === "newer" || read.state === "current") {
       entry.version = read.version;
       entry.current = current.version;
@@ -488,6 +507,13 @@ export function status(root, { gitName } = {}) {
   if (redesign && redesign.waiting > 0) due.push("redesign-pass");
   if (waitingForPm.total >= OPEN_PM_LIMIT) due.push("confirm-open-questions");
   if (instructionBlock.some((entry) => entry.state === "outdated")) due.push("refresh-block");
+  // The block has to reach both files, and the full block once these documents exist.
+  const [agents, claude] = instructionBlock;
+  const unreached =
+    ["no-file", "no-block", "setup"].includes(agents.state) ||
+    ["no-file", "setup"].includes(claude.state) ||
+    (claude.state === "no-block" && !claude.importsAgents);
+  if (unreached && declinedLines(logText).length === 0) due.push("write-block");
   for (const topic of TOPICS) if (conventions.byTopic[topic] >= TOPIC_LIMIT) due.push(`conventions-full:${topic}`);
   if (freshness.checked && freshness.commitsSince >= BEHIND_LIMIT) due.push("documents-behind");
   if (coreCharacters > CORE_SIZE_LIMIT) due.push("core-size");
@@ -501,6 +527,7 @@ const DUE_TEXT = {
   "redesign-pass": "offer once to go through the earlier conventions the redesign has not settled",
   "confirm-open-questions": "offer to go through what waits for the PM in one pass",
   "refresh-block": "run `refresh-block` and say in one sentence that the block was updated",
+  "write-block": "run `write-block`: the block has not reached both instruction files; say one sentence when it creates a file or adds the block",
   "documents-behind": "say how far the documents are behind and offer a review",
   "core-size": "the core documents are large: see which one, and tidy it",
   "ask-role": "after the result, ask once what the person in the conversation is responsible for",
@@ -567,7 +594,7 @@ function formatStatus(report) {
   out.push(
     "instruction block: " +
       report.instructionBlock
-        .map((entry) => `${entry.file} ${entry.state}${entry.version != null ? ` (block ${entry.version}, skill ${entry.current})` : ""}`)
+        .map((entry) => `${entry.file} ${entry.state}${entry.version != null ? ` (block ${entry.version}, skill ${entry.current})` : ""}${entry.importsAgents ? " (imports AGENTS.md)" : ""}`)
         .join("; "),
   );
   if (report.due.length === 0) out.push("due: nothing");
@@ -833,6 +860,7 @@ export const REDESIGN_FILES = [
 ];
 // Lines at the top of DECISION_LOG.md that read "Name: value", before its first comment or heading.
 const HEADER_LINE = /^(Document Language|Designer|Spec rules|Instruction block|Screen history|Redesign):/;
+const DECLINED_LINE = /^Instruction block:\s*declined\b/;
 const REDESIGN_LINE = /^Redesign:\s*(\d{4}-\d{2}-\d{2})\s*\(([^)]*)\)/;
 
 export function today() {
@@ -1000,6 +1028,152 @@ function formatRefresh(entries, dryRun) {
     .join("\n");
 }
 
+// ---------- Write block ----------
+
+// The setup block with `status` on its Status: line ("not started", "started 2026-12-16", ...).
+export function setupBlock(status = "not started") {
+  const text = fs.readFileSync(SETUP_SNIPPET, "utf8").trimEnd();
+  if (!STATUS_LINE.test(text)) throw new Error(`${SETUP_SNIPPET} has no "Status:" line`);
+  return text.replace(STATUS_LINE, `Status: ${status}`);
+}
+
+// The index of each `Instruction block: declined` line: before the first section, outside comments.
+function declinedLines(logText) {
+  const found = [];
+  let inComment = false;
+  for (const [index, line] of (logText ?? "").split("\n").entries()) {
+    if (!inComment && /^##\s/.test(line)) break;
+    if (!inComment && DECLINED_LINE.test(line)) found.push(index);
+    if (line.includes("<!--")) inComment = true;
+    if (line.includes("-->")) inComment = false;
+  }
+  return found;
+}
+
+// The log without those lines, and without the blank line each one leaves doubled.
+function removeDeclined(logText) {
+  const lines = logText.split("\n");
+  for (const index of declinedLines(logText).reverse()) {
+    const doubled = lines[index - 1] === "" && lines[index + 1] === "";
+    lines.splice(index, doubled ? 2 : 1);
+  }
+  return lines.join("\n");
+}
+
+// The text to append a block to, ending in exactly one blank line unless it is empty.
+function withBlankLine(text) {
+  if (text === "" || text.endsWith("\n\n")) return text;
+  return text.endsWith("\n") ? `${text}\n` : `${text}\n\n`;
+}
+
+function sameFile(one, other) {
+  try {
+    return fs.realpathSync(one) === fs.realpathSync(other);
+  } catch {
+    return false;
+  }
+}
+
+// Makes the block reach AGENTS.md and CLAUDE.md: the full block once product-design/DECISION_LOG.md
+// exists, the setup block before that. The one command that creates an instruction file or adds a
+// block to a file that has none. `status` is one of STATUS_VALUES, or null to keep what is recorded.
+export function writeBlock(root, { status: asked = null, date = today(), enable = false, dryRun = false } = {}) {
+  if (!fs.statSync(root, { throwIfNoEntry: false })?.isDirectory()) throw new UsageError(`${root} is not a folder`);
+  if (asked !== null && !STATUS_VALUES.includes(asked)) throw new UsageError(`--status must be one of ${STATUS_VALUES.join(", ")}, not ${asked}`);
+  if (!isDate(date)) throw new UsageError(`--date must be a date written YYYY-MM-DD, not ${date}`);
+
+  const logFile = path.join(root, "product-design", "DECISION_LOG.md");
+  const logText = readIfPresent(logFile);
+  const form = logText === null ? "setup" : "full";
+  const result = { form, status: null, entries: [] };
+  if (form === "full" && asked !== null) result.statusIgnored = true;
+
+  const files = [];
+  if (declinedLines(logText).length > 0) {
+    if (!enable) {
+      result.entries = INSTRUCTION_FILES.map((file) => ({ file, action: "declined" }));
+      return result;
+    }
+    result.declinedRemoved = true;
+    files.push([logFile, removeDeclined(logText)]);
+  }
+
+  const current = currentBlock();
+  const [agents, claude] = INSTRUCTION_FILES.map((file) => {
+    const target = path.join(root, file);
+    const text = readIfPresent(target);
+    return { file, target, text, read: readBlock(text, current.version) };
+  });
+  const recordedIn = (one) => (one.read.state === "setup" ? one.text.slice(one.read.start, one.read.stop).match(STATUS_LINE)[1].trim() : null);
+  const given = asked === null ? null : asked === "not-started" ? "not started" : `${asked} ${date}`;
+  // One status for the files that record none: what was asked for, else what either file records.
+  const fallback = given ?? recordedIn(agents) ?? recordedIn(claude) ?? "not started";
+  if (form === "setup") result.status = fallback;
+  // An answer that puts the skill off is written only where a file already exists. Enabling
+  // creates the missing file all the same, and keeps the answer on record.
+  const putOff = (status) => /^(off|deferred)\b/.test(status);
+  const mayCreate = form === "full" || (given === null ? enable || !putOff(fallback) : !putOff(given));
+  const wanted = (one) => (form === "full" ? current.text : setupBlock(given ?? recordedIn(one) ?? fallback));
+
+  for (const one of [agents, claude]) {
+    const isClaude = one.file === "CLAUDE.md";
+    const entry = { file: one.file };
+    result.entries.push(entry);
+    const write = (content) => files.push([one.text === null ? one.target : fs.realpathSync(one.target), content]);
+    if (isClaude && one.text !== null && agents.text !== null && sameFile(agents.target, one.target)) entry.action = "same-file";
+    else if (one.read.state === "no-file") {
+      entry.action = mayCreate ? (isClaude ? "created-import" : "created") : "absent";
+      if (mayCreate) write(isClaude ? IMPORT_TEXT : `${wanted(one)}\n`);
+    } else if (one.read.state === "broken" || one.read.state === "newer") entry.action = one.read.state;
+    else if (one.read.state === "no-block") {
+      if (isClaude && IMPORT_LINE.test(one.text)) entry.action = "imports-agents";
+      else {
+        entry.action = "added";
+        write(`${withBlankLine(one.text)}${wanted(one)}\n`);
+      }
+    } else {
+      // A setup block, or a full block that is not newer. A full block of the skill's own version
+      // is left as it is while the full block is what belongs there, as refresh-block leaves it.
+      const next = one.text.slice(0, one.read.start) + wanted(one) + one.text.slice(one.read.stop);
+      const keep = next === one.text || (form === "full" && one.read.state === "current");
+      entry.action = keep ? "unchanged" : "replaced";
+      if (!keep) write(next);
+    }
+  }
+  if (!dryRun && files.length > 0) writeAll(files);
+  return result;
+}
+
+const WROTE = ["created", "created-import", "added"];
+function formatWrite(result, dryRun) {
+  const block = result.form === "full" ? "the full block" : `the setup block (Status: ${result.status})`;
+  const did = (done, would) => (dryRun ? would : done);
+  const text = {
+    created: `${did("created", "would be created")} holding ${block}`,
+    "created-import": `${did("created", "would be created")} holding the line @AGENTS.md`,
+    added: `${did("gained", "would gain")} ${block}; the rest of the file is unchanged`,
+    replaced: `its block ${did("was replaced", "would be replaced")} with ${block}`,
+    unchanged: "unchanged",
+    "imports-agents": "takes in AGENTS.md through its @AGENTS.md line; left as it is",
+    "same-file": "is the same file as AGENTS.md; written once",
+    newer: "block is newer than this skill's; left as it is. The installed skill is older than the project's block",
+    broken: "the START and END markers are not one pair; left as it is",
+    absent: "no such file; none is created for this status",
+    declined: "not written: DECISION_LOG.md holds `Instruction block: declined`. Run with --enable when the user asks to enable the skill",
+  };
+  const out = result.entries.map((entry) => `${entry.file}: ${text[entry.action]}`);
+  if (result.declinedRemoved) out.push(`${did("removed", "would remove")} the line Instruction block: declined from product-design/DECISION_LOG.md`);
+  if (result.statusIgnored) out.push("--status was not used: product-design/DECISION_LOG.md exists, so the full block is what belongs in the files");
+  const wrote = result.entries.filter((entry) => WROTE.includes(entry.action)).map((entry) => entry.file);
+  if (!dryRun && result.form === "setup" && result.entries.every((entry) => entry.action === "absent")) {
+    out.push("next: nothing holds the answer; say in one sentence that it will not be remembered in another session");
+  }
+  if (!dryRun && wrote.length > 0) {
+    out.push(`next: after the requested result, say in one sentence that ${wrote.join(" and ")} ${wrote.length > 1 ? "were" : "was"} written, that the change needs committing before teammates' agents follow it, and that the block can be removed`);
+  }
+  return out.join("\n");
+}
+
 // ---------- Command line ----------
 
 const USAGE = [
@@ -1007,6 +1181,7 @@ const USAGE = [
   "  node project-memory.mjs status <project-root> [--json]",
   "  node project-memory.mjs rotate <project-root> [--dry-run] [--json]",
   "  node project-memory.mjs refresh-block <project-root> [--dry-run] [--json]",
+  "  node project-memory.mjs write-block <project-root> [--status <not-started|started|deferred|off>] [--enable] [--date <YYYY-MM-DD>] [--dry-run] [--json]",
   "  node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]",
 ].join("\n");
 
@@ -1014,20 +1189,24 @@ export function main(argv, { check = verifyRotation, checkRedesign = verifyRedes
   try {
     const flags = new Set();
     const positional = [];
-    let date = null;
+    const values = { "--date": null, "--status": null };
     for (let index = 0; index < argv.length; index++) {
       const arg = argv[index];
-      if (arg === "--date") {
-        if (index + 1 >= argv.length) throw new UsageError("--date needs a date");
-        date = argv[++index];
-      } else if (arg.startsWith("--date=")) date = arg.slice("--date=".length);
-      else if (arg.startsWith("--")) flags.add(arg);
+      const name = arg.split("=", 1)[0];
+      if (name in values) {
+        if (arg.includes("=")) values[name] = arg.slice(name.length + 1);
+        else if (index + 1 >= argv.length) throw new UsageError(`${name} needs a value`);
+        else values[name] = argv[++index];
+      } else if (arg.startsWith("--")) flags.add(arg);
       else positional.push(arg);
     }
     const [command, root, ...extra] = positional;
-    for (const flag of flags) if (!["--json", "--dry-run"].includes(flag)) throw new UsageError(`Unknown option ${flag}`);
+    const { "--date": date, "--status": statusValue } = values;
+    for (const flag of flags) if (!["--json", "--dry-run", "--enable"].includes(flag)) throw new UsageError(`Unknown option ${flag}`);
     if (!command || !root || extra.length > 0) throw new UsageError("A command and one project root are needed");
-    if (date !== null && command !== "redesign") throw new UsageError(`--date does not apply to ${command}`);
+    if (date !== null && !["redesign", "write-block"].includes(command)) throw new UsageError(`--date does not apply to ${command}`);
+    if (statusValue !== null && command !== "write-block") throw new UsageError(`--status does not apply to ${command}`);
+    if (flags.has("--enable") && command !== "write-block") throw new UsageError(`--enable does not apply to ${command}`);
     const json = flags.has("--json");
     const dryRun = flags.has("--dry-run");
     const resolved = path.resolve(root);
@@ -1045,6 +1224,11 @@ export function main(argv, { check = verifyRotation, checkRedesign = verifyRedes
     if (command === "refresh-block") {
       const entries = refreshBlock(resolved, { dryRun });
       out(json ? JSON.stringify(entries, null, 2) : formatRefresh(entries, dryRun));
+      return 0;
+    }
+    if (command === "write-block") {
+      const result = writeBlock(resolved, { status: statusValue, date: date ?? today(), enable: flags.has("--enable"), dryRun });
+      out(json ? JSON.stringify(result, null, 2) : formatWrite(result, dryRun));
       return 0;
     }
     if (command === "redesign") {

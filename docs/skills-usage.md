@@ -159,7 +159,10 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件
 - `archive/日期/` 底下大改版前的文件（原樣複製，平常不讀）
 - `history/` 底下每次改到畫面留下的截圖與索引（哪一天、哪個畫面、看得出來改了什麼）；第一次留時會說一句，可以回「不用留」
+- 專案根目錄的 `AGENTS.md` 與 `CLAUDE.md`：開始使用後，它會自動在這兩個檔案加一小段說明（缺的檔案直接建立，不會先問），之後 Cursor、Codex、Claude Code 不用點名就會先讀設計文件再做畫面；寫完會用一句話告訴你，不想要可以請它移掉。
 - `stories/` 底下的演變簡報：故事檔（`.json`）、簡報頁（單一 `.html`，圖都包在裡面，← → 換頁、F 全螢幕、P 自動播放），要影片時加上 `.mp4`
+
+和 AI 記憶、規格文件的差別：AI 記憶記的是 AI 對你個人的了解，只有你看得到；`openspec/` 這類規格文件記每個功能怎麼運作、怎麼驗收；`product-design/` 記整個產品給誰用、長什麼樣、怎麼走，放在專案裡給整個團隊和每個 AI 工具讀。對照表在 `uiux-director/README.md` 的「和 AI 記憶、規格文件有什麼不同」。
 
 搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。
 
