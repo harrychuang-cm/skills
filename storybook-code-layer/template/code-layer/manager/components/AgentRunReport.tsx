@@ -3,12 +3,19 @@ import React, { useState } from "react";
 import { t, tCode } from "../../shared/i18n";
 import { rowLabel } from "../../shared/labels";
 import { buildReference } from "../../shared/reference";
-import { cancelAgentRun, changedRows, dismissAgentRun, openAgentDialog, revertAgentImport } from "../agent";
+import { SCENE_MATERIALS_ROW, cancelAgentRun, changedRows, dismissAgentRun, openAgentDialog, revertAgentImport } from "../agent";
 import { CloseIcon } from "../icons";
 import { useStore } from "../store";
 import { Button, Detail, Headline, IconButton, Plain, ReportBox, ReportLine, StatusIcon, Warn } from "../styles";
 import { agentReasonText, useElapsedSeconds } from "./AgentDialog";
 import { Part } from "./Report";
+
+/** A file size for people: bytes, KB or MB. */
+function size(bytes: number | undefined): string {
+  if (bytes === undefined) return "—";
+  if (bytes < 1024) return `${bytes} B`;
+  return bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+}
 
 const TONE: Record<string, string> = { imported: "verified", "needs-decision": "busy", rejected: "error", failed: "error", denied: "error", cancelled: "error", interrupted: "error" };
 
@@ -27,6 +34,7 @@ export function AgentRunReport() {
   const tone = run.final ? TONE[run.state] ?? "error" : "busy";
   const rows = run.state === "imported" && !agent.undone ? changedRows(selection, agent.before) : [];
   const unchanged = run.final && run.state !== "imported";
+  const scene = run.scope === "scene" ? run.scene ?? null : null;
   const copyReference = async () => {
     if (!selection) return;
     try {
@@ -85,15 +93,37 @@ export function AgentRunReport() {
       ) : null}
       {run.state === "needs-decision" && run.result?.question ? <Plain data-code-layer-agent-report-question>{run.result.question}</Plain> : null}
 
+      {/* A 3D run: what the agent asked for, in the designer's terms, before the files it touched. */}
+      {scene && (run.state === "imported" || !run.final) ? (
+        <div data-code-layer-agent-scene>
+          {scene.changed.map((c) => (
+            <Detail key={`palette-${c.name}`} data-code-layer-agent-scene-palette={c.name}>
+              {t("agent.report.scenePalette", { token: c.name, from: c.before, to: c.after })}
+            </Detail>
+          ))}
+          {scene.assign.map((a, i) => {
+            const target = a.part ? `${a.object} › ${a.part}` : a.object;
+            return (
+              <Detail key={`assign-${i}`} data-code-layer-agent-scene-assign={target}>
+                {a.from ? t("agent.report.sceneAssignFrom", { target, from: a.from, token: a.token }) : t("agent.report.sceneAssign", { target, token: a.token })}
+              </Detail>
+            );
+          })}
+          {scene.affected.length ? <Detail>{t("agent.report.sceneModels", { objects: scene.affected.join(", ") })}</Detail> : null}
+        </div>
+      ) : null}
       {run.state === "imported" && run.changes?.length ? (
-        <Part id="agent-files" startOpen label={t("agent.report.files", { count: run.changes.length })}>
+        <Part id="agent-files" startOpen={!scene} label={t("agent.report.files", { count: run.changes.length })}>
           {run.changes.map((change) => (
             <Detail key={change.file} data-code-layer-agent-file={change.file}>
-              {t("agent.report.file", { file: change.file, added: change.added, removed: change.removed })}
+              {change.binary
+                ? t("agent.report.fileBinary", { file: change.file, before: size(change.bytesBefore), after: size(change.bytesAfter) })
+                : t("agent.report.file", { file: change.file, added: change.added ?? 0, removed: change.removed ?? 0 })}
             </Detail>
           ))}
         </Part>
       ) : null}
+      {scene && run.state === "imported" ? <Detail data-code-layer-agent-reloaded>{t(agent.undone ? "agent.report.sceneReloadUndone" : "agent.report.sceneReload")}</Detail> : null}
       {run.checks && run.checks.length > 0 ? (
         <Part id="agent-checks" label={t("agent.report.checks", { count: run.checks.length })}>
           {run.checks.map((check) => (
@@ -107,7 +137,7 @@ export function AgentRunReport() {
             const traced = selection?.rows.find((r) => r.id === row.id);
             return (
               <Detail key={row.id} data-code-layer-agent-row={row.id}>
-                {t("agent.report.row", { row: traced ? rowLabel(traced) : row.id, from: row.from, to: row.to })}
+                {t("agent.report.row", { row: traced ? rowLabel(traced) : row.id === SCENE_MATERIALS_ROW ? t("scene.section.materials") : row.id, from: row.from, to: row.to })}
               </Detail>
             );
           })}

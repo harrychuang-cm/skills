@@ -106,7 +106,7 @@ export function AgentDialog({ trace, onClose }: Props) {
             ref={input}
             value={text}
             maxLength={max}
-            placeholder={asking ? t("agent.answerPlaceholder") : t("agent.placeholder")}
+            placeholder={asking ? t("agent.answerPlaceholder") : trace.scene ? t("agent.placeholderScene") : t("agent.placeholder")}
             aria-label={asking ? t("agent.answerPlaceholder") : t("agent.dialogTitle")}
             data-code-layer-agent-input
             onChange={(event) => setAgentDraft(key, event.target.value)}

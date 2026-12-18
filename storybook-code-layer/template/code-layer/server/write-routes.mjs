@@ -3,6 +3,7 @@
 // Sec-Fetch-Site, JSON content type, session header) before reaching here.
 import { ApiError, ID_PATTERN } from "../shared/api-contract.mjs";
 import { registerAgentRoutes, registerReadOnlyAgentRoutes } from "./agent/routes.mjs";
+import { createSceneEngine } from "./scene-engine.mjs";
 import { createEngine } from "./transaction.mjs";
 
 function applyIdBody(body) {
@@ -16,6 +17,10 @@ function applyIdBody(body) {
 
 /** agentOptions: test doubles for the AI routes (confirmer, launchImpl, probeImpl). */
 export async function extendWithWrites(app, agentOptions = {}) {
+  if (sceneWritable(app)) {
+    extendWithSceneWrites(app, agentOptions);
+    return;
+  }
   if (!app.config || !app.postcss || app.readOnlyReasons.length > 0) {
     // No writes, so no AI runs either; the status route still says why.
     registerReadOnlyAgentRoutes(app);
@@ -84,5 +89,26 @@ export async function extendWithWrites(app, agentOptions = {}) {
     },
   });
   // AI runs: answer "disabled" with the reason unless the binding and this machine both enable them.
+  registerAgentRoutes(app, engine, agentOptions);
+}
+
+/** A scene-only binding with `scene.write`: CSS writes stay unavailable (no-token-system), 3D edits by AI runs do not. */
+function sceneWritable(app) {
+  return Boolean(app.config?.scene?.write) && !app.config.tokens && app.readOnlyReasons.every((r) => r.code === "no-token-system");
+}
+
+function extendWithSceneWrites(app, agentOptions) {
+  const engine = createSceneEngine({ config: app.config, log: app.log, notifyChanged: app.notifyChanged });
+  app.engine = engine;
+  app.stateExtras = () => engine.state();
+  if (engine.readOnly.length > 0) app.log.warn(`3D edits disabled: ${engine.readOnly.map((r) => r.code).join(", ")}`);
+  app.routes.set("POST /undo", { handler: ({ body }) => engine.undo(applyIdBody(body)) });
+  app.routes.set("POST /undo/skip", { handler: ({ body }) => engine.skip(applyIdBody(body)) });
+  app.routes.set("GET /applies/:id", {
+    handler: ({ params }) => {
+      if (!ID_PATTERN.test(params.id)) throw new ApiError("schema-invalid", "invalid apply id");
+      return engine.applyReport(params.id);
+    },
+  });
   registerAgentRoutes(app, engine, agentOptions);
 }

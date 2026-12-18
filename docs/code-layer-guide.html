@@ -732,6 +732,7 @@
       <div class="row"><span>關掉浮層</span><span><kbd>Esc</kbd></span></div>
       <div class="row"><span>在「請 AI 修改」裡</span><span><kbd>Enter</kbd> 送出，<kbd>Shift</kbd> <kbd>Enter</kbd> 換行，<kbd>Esc</kbd> 關閉（打的字會留著）</span></div>
       <div class="row"><span>移動檢視器</span><span>拖曳標題列，位置會記住</span></div>
+      <div class="row"><span>3D 場景裡</span><span>點一下選整個物件，雙擊進入部件，按住 <kbd>⌘</kbd>（<kbd>Ctrl</kbd>）點選到滑鼠下的網格；<kbd>Shift</kbd> <kbd>Enter</kbd> 一路回到畫布，在畫布上按 <kbd>Enter</kbd> 進入場景</span></div>
     </div>
   </div>
 </section>
@@ -740,6 +741,10 @@
   <div class="inner">
     <div class="head"><h2 id="h-faq">常見問題。</h2></div>
     <div class="faq">
+      <details>
+        <summary>3D 的物件可以選嗎？可以改嗎？</summary>
+        <div class="a"><p>可以選（1.6.0 起）；顏色可以請 AI 改（1.7.0 起，要先啟用）。story 用 three.js 畫的場景裡，點一下選到整個物件，雙擊進入部件；框線貼著物件在畫面上的範圍，標籤寫出寬 × 高 × 深。檢視器列出位置、旋轉、縮放、網格數，以及每個材質對應的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的顏色。</p><p>檢視器的列不能直接點開修改。專案的物件由 Blender 原始檔匯出、而且啟用了 AI 修改時，選一個物件或部件按 ✦，寫「鼻子改成紫色」這樣的需求：AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。之後 Blender 會在專案的複本裡更新受影響的物件、重新匯出模型和預覽圖（每個物件大約多半分鐘），通過檢查才整筆寫進專案；story 會自動重新載入，按「還原」就逐位元組放回去。</p><p>形狀、位置、新增物件不在範圍內，請改模型的原始檔再重新匯出。「複製參照」會寫出物件、尺寸和每個 token 在色盤檔的哪一行，可以直接交給 AI。沒有啟用 3D 的 AI 修改時，檢視器上方會說明整個工具是唯讀的。</p></div>
+      </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
         <div class="a"><p>還沒有。挑了 token 之後只是暫存，畫面是預覽。檢視器底部會一直顯示「預覽中 · n 項變更尚未寫入檔案」，直到你按「套用到檔案」或「捨棄」。</p></div>
@@ -838,6 +843,24 @@
     </div>
     <div class="log">
       <article>
+        <div class="v">1.7.0<small>2026-12-18</small></div>
+        <ul>
+          <li>可以請 AI 改 3D 物件的顏色（要先啟用）：選一個物件或部件按 ✦，AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質。</li>
+          <li>AI 完成後，Blender 在專案的複本裡更新受影響物件的原始檔，再跑專案自己的匯出；狀態顯示「用 Blender 更新模型中」，這段時間可以取消。原始檔、模型與預覽圖通過第二道檢查才整筆寫進專案。</li>
+          <li>匯入後 story 自動重新載入，顯示新的模型；報告列出改了哪些色盤顏色、哪個部件換成哪個 token、重新匯出了哪些物件，以及每個檔的大小變化。「還原」把每個檔逐位元組放回去，再重新載入一次。</li>
+          <li>安裝時，偵測到每個物件的 Blender 原始檔與匯出腳本，會提出 3D 修改的設定，讓你確認；不會自動開啟。</li>
+        </ul>
+      </article>
+      <article>
+        <div class="v">1.6.0<small>2026-12-18</small></div>
+        <ul>
+          <li>可以選取 3D 物件：story 用 three.js（React Three Fiber 或直接用 three）畫的場景，點一下選到整個物件，雙擊進入部件，按住 ⌘（Ctrl）點選到滑鼠下的網格。專案不用改任何程式。</li>
+          <li>檢視器列出物件的類型、尺寸、網格與三角面數、位置、旋轉、縮放，以及每個材質的色盤 token 與色值；story 執行時改了顏色，會多一列「畫面上」的實際顏色。3D 物件只能檢視，不能修改。</li>
+          <li>只有 3D、沒有 CSS token 的專案也能安裝：整個工具唯讀，檢視器上方用灰色說明一次，不再顯示成警告。</li>
+          <li>安裝時只會提出屬於這個 Storybook 的 token 檔，不會誤用同一個資料夾裡其他專案的檔案。</li>
+        </ul>
+      </article>
+      <article>
         <div class="v">1.5.0<small>2026-12-01</small></div>
         <ul>
           <li>檢視器標題列多了語言按鈕（「中」或「EN」），按一下就換成另一種語言，不用改專案設定，也不用重新啟動。</li>
@@ -922,8 +945,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.5.0";
-  const GUIDE_UPDATED = "2026-12-01";
+  const GUIDE_VERSION = "1.7.0";
+  const GUIDE_UPDATED = "2026-12-18";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

@@ -1,6 +1,7 @@
 // AI runs: one request from the inspector, from confirmation to an undoable import.
 //
 //   awaiting-confirmation -> preparing (working copy) -> running (agent)
+//     -> [building (3D: edit gate, Blender apply, project export)]
 //     -> checking (scope gate, import) -> imported
 //   final otherwise: needs-decision | rejected | failed | denied | cancelled | interrupted
 //
@@ -17,6 +18,9 @@ import path from "node:path";
 import process from "node:process";
 
 import { ApiError, ID_PATTERN } from "../../shared/api-contract.mjs";
+import { parsePalette } from "../scene-index.mjs";
+import { buildSceneEdits } from "../scene-build.mjs";
+import { judgeSceneEdits, judgeSceneOutputs, sceneObjects, sceneRel, tokenUsage } from "../scene-edits.mjs";
 import { listSpecFiles } from "../spec-rows.mjs";
 import { buildContract, readRunSummary, writeContract } from "./contract.mjs";
 import { confirmationSummary } from "./confirm.mjs";
@@ -36,6 +40,9 @@ function newRunId() {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace("T", "-").slice(0, 15);
   return `${stamp}-ai-${crypto.randomBytes(3).toString("hex")}`;
 }
+
+/** A file that is not text: a NUL byte in its first 8 KiB. */
+const isBinary = (bytes) => bytes.subarray(0, 8192).includes(0);
 
 /** Lines added and removed between two texts (common prefix and suffix trimmed, then a longest common subsequence). */
 export function lineChanges(before, after) {
@@ -60,6 +67,14 @@ export function lineChanges(before, after) {
   }
   const common = previous[y.length];
   return { added: y.length - common, removed: x.length - common };
+}
+
+/** The 3D object a selection belongs to, from its descriptor; null for a DOM selection. */
+function sceneObjectOf(descriptor) {
+  const tag = descriptor?.signature?.tag;
+  if (typeof tag !== "string" || !tag.startsWith("3d:")) return { scene: false, object: null };
+  const object = descriptor?.anchor?.component;
+  return { scene: true, object: typeof object === "string" ? object : null };
 }
 
 function validateSubmission(body, limits) {
@@ -93,10 +108,12 @@ function validateSubmission(body, limits) {
  * engine: the write engine (lockForAgent, unlockAgent, importAgentChanges, journal, readOnly).
  * indexFor(): the current index (for the stylesheets a reference may name).
  */
-export function createAgentRuns({ config, engine, postcss, log = { info() {}, warn() {}, error() {} }, confirmer, launchImpl = launch, indexFor = null, probeImpl = probeRunner }) {
+export function createAgentRuns({ config, engine, postcss, log = { info() {}, warn() {}, error() {} }, confirmer, launchImpl = launch, indexFor = null, probeImpl = probeRunner, blenderSpawn = undefined }) {
   const area = path.join(config.stateDir, "agent");
   fs.mkdirSync(area, { recursive: true, mode: 0o700 });
   const specFiles = listSpecFiles(config.governance.componentSpecsDir);
+  // A scene engine (scene-only binding with scene.write): requests are about 3D objects, edited through the palette and part assignments.
+  const sceneMode = engine.mode === "scene";
   const runs = new Map();
   let active = null;
   /** Readiness probes of the runner commands, by the runner file and the commands as installed (probeKey). */
@@ -130,6 +147,13 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     const read = readRunnerFile(config.stateDir);
     const problems = staticProblems(config, read);
     if (engine.readOnly.length > 0) problems.push({ code: "read-only", detail: engine.readOnly.map((r) => r.code).join(", ") });
+    if (sceneMode && config.agent.enabled) {
+      try {
+        fs.accessSync(config.scene.write.blender, fs.constants.X_OK);
+      } catch {
+        problems.push({ code: "scene-blender-missing", detail: config.scene.write.blender });
+      }
+    }
     if (problems.length === 0 && read.state === "ok") {
       startProbe(read);
       if (!probed.done) problems.push({ code: "checking", detail: "checking the command line tools" });
@@ -150,6 +174,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     return {
       ok: true,
       enabled: config.agent.enabled,
+      scope: sceneMode ? "scene" : "dom",
       ready: problems.length === 0,
       reasons: problems,
       runners: read.state === "ok" ? read.data.runners.map((r) => ({ id: r.id, label: r.label })) : [],
@@ -181,6 +206,8 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       reasons: run.reasons,
       applyId: run.applyId,
       followUpOf: run.followUpOf,
+      scope: run.scope ?? "dom",
+      scene: run.scene ?? null,
     };
   }
 
@@ -258,6 +285,78 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     return known;
   }
 
+  // ---- 3D requests -------------------------------------------------------------------------
+
+  /** What a 3D request file shows: the palette with each token's users, and the selected object's parts. */
+  function sceneInfo(root, objectName) {
+    const rel = sceneRel(config);
+    const objects = sceneObjects(config, root);
+    const usage = tokenUsage(objects);
+    const entries = parsePalette(fs.readFileSync(path.join(root, rel.palette), "utf8"), config.scene.palette.block).entries.map((e) => ({ name: e.name, value: e.value, objects: usage.get(e.name) ?? [] }));
+    const object = objects.get(objectName);
+    return {
+      palette: { file: rel.palette, block: config.scene.palette.block },
+      entries,
+      object: { name: objectName, source: object.source, parts: object.parts },
+      maxObjects: config.scene.write.maxObjects,
+    };
+  }
+
+  /** What changed in one file of an import: lines for text, sizes for binary files. */
+  function describeChange(copyRoot, change) {
+    const before = fs.readFileSync(path.join(config.workspaceRoot, change.path));
+    const after = fs.readFileSync(path.join(copyRoot, change.path));
+    if (isBinary(before) || isBinary(after)) return { file: change.path, role: change.role, binary: true, bytesBefore: before.length, bytesAfter: after.length };
+    return { file: change.path, role: change.role, ...lineChanges(before.toString("utf8"), after.toString("utf8")) };
+  }
+
+  /** After a 3D agent's result: gate A, Blender in the copy, gate B. Returns { ok, changes } or a final state already set. */
+  async function buildScene(run, copy, result) {
+    setState(run, "building");
+    const gate = judgeSceneEdits({ config, copyRoot: copy.root, snapshot: copy.snapshot, assign: result.assign ?? [] });
+    if (!gate.ok) {
+      const reasons = gate.violations.map((v) => ({ code: v.code, path: v.path ?? null, detail: v.detail ?? null }));
+      setState(run, reasons.length === 1 && reasons[0].code === "no-changes" ? "failed" : "rejected", { reasons });
+      return null;
+    }
+    run.scene = { changed: gate.plan.changed, assign: gate.plan.assign, affected: gate.plan.affected };
+    persist(run);
+    if (run.cancelRequested) {
+      setState(run, "cancelled");
+      return null;
+    }
+    const built = await buildSceneEdits({
+      config,
+      copyRoot: copy.root,
+      runDir: runDir(run.runId),
+      plan: gate.plan,
+      onProcess: (handle) => {
+        run.launcher = handle;
+        run.pid = handle?.pid ?? null;
+        persist(run);
+      },
+      cancelled: () => run.cancelRequested,
+      ...(blenderSpawn ? { spawnImpl: blenderSpawn } : {}),
+    });
+    run.launcher = null;
+    run.pid = null;
+    if (run.cancelRequested || built.cancelled) {
+      setState(run, "cancelled");
+      return null;
+    }
+    if (!built.ok) {
+      setState(run, "failed", { reasons: [built.reason] });
+      return null;
+    }
+    setState(run, "checking");
+    const outputs = judgeSceneOutputs({ config, copyRoot: copy.root, snapshot: copy.snapshot, plan: gate.plan });
+    if (!outputs.ok) {
+      setState(run, "rejected", { reasons: outputs.violations.map((v) => ({ code: v.code, path: v.path ?? null, detail: v.detail ?? null })) });
+      return null;
+    }
+    return outputs.changes;
+  }
+
   // ---- the pipeline ---------------------------------------------------------------------
 
   async function pipeline(run, { text, reference, locale }) {
@@ -265,10 +364,10 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     let locked = false;
     try {
       // 1. Approval outside the page.
-      const allowed = allowedSet(config, specFiles).describe();
+      const allowed = sceneMode ? { paths: [sceneRel(config).palette], narrowedTo: null } : allowedSet(config, specFiles).describe();
       // A follow-up shows the answer in full first: the earlier request and the question are only context.
       const followUp = run.followUp ? { original: run.followUp.originalText, question: run.followUp.question, answer: run.answerText } : null;
-      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp });
+      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp, scene: sceneMode ? { palette: sceneRel(config).palette } : null });
       const ticket = confirmer.request({
         runId: run.runId,
         runDir: runDir(run.runId),
@@ -308,8 +407,9 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
         throw error;
       }
       // A follow-up's request file shows the earlier request, the question and this answer in their own sections.
-      writeRequestFile(copy.root, requestMarkdown({ runId: run.runId, text: run.followUp ? run.answerText : run.composedText, reference, element: run.element, allowed, followUp: run.followUp }));
-      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs }));
+      const scene = sceneMode ? sceneInfo(copy.root, run.sceneObject) : null;
+      writeRequestFile(copy.root, requestMarkdown({ runId: run.runId, text: run.followUp ? run.answerText : run.composedText, reference, element: run.element, allowed, followUp: run.followUp, scene }));
+      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs, scene: sceneMode }));
       if (run.cancelRequested) return setState(run, "cancelled");
 
       // 3. The agent, through the orchestrator.
@@ -347,26 +447,29 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       if (summaryFile.phase !== "completed" && summaryFile.phase !== "verification-failed") {
         return setState(run, "failed", { reasons: [{ code: "launcher-interrupted", detail: String(summaryFile.phase) }] });
       }
-      const result = readResult(copy.root, run.runId);
+      const result = readResult(copy.root, run.runId, { scene: sceneMode });
       if (!result.ok) return setState(run, "failed", { reasons: [{ code: "agent-result-invalid", detail: result.reason }] });
       if (summaryFile.phase !== "completed") return setState(run, "failed", { reasons: [{ code: "verification-failed" }] });
       run.result = result.result;
       if (result.result.status === "needs-decision") return setState(run, "needs-decision");
       if (result.result.status === "cannot") return setState(run, "failed", { reasons: [{ code: "agent-cannot" }] });
 
-      // 5. The scope gate, then one undoable apply.
-      setState(run, "checking");
-      const gate = judgeWorkCopy({ config, postcss, copyRoot: copy.root, snapshot: copy.snapshot, specFiles });
-      if (!gate.ok) return setState(run, "rejected", { reasons: gate.violations.map((v) => ({ code: v.code, path: v.path, detail: v.detail ?? null })) });
-      if (gate.changes.length === 0) return setState(run, "failed", { reasons: [{ code: "no-changes" }] });
-      const changes = gate.changes.map((change) => {
-        const before = fs.readFileSync(path.join(config.workspaceRoot, change.path), "utf8");
-        const after = fs.readFileSync(path.join(copy.root, change.path), "utf8");
-        return { file: change.path, role: change.role, ...lineChanges(before, after) };
-      });
+      // 5. The scope gate (3D: the edit gate, Blender and the output gate), then one undoable apply.
+      let gateChanges;
+      if (sceneMode) {
+        gateChanges = await buildScene(run, copy, result.result);
+        if (!gateChanges) return run;
+      } else {
+        setState(run, "checking");
+        const gate = judgeWorkCopy({ config, postcss, copyRoot: copy.root, snapshot: copy.snapshot, specFiles });
+        if (!gate.ok) return setState(run, "rejected", { reasons: gate.violations.map((v) => ({ code: v.code, path: v.path, detail: v.detail ?? null })) });
+        if (gate.changes.length === 0) return setState(run, "failed", { reasons: [{ code: "no-changes" }] });
+        gateChanges = gate.changes;
+      }
+      const changes = gateChanges.map((change) => describeChange(copy.root, change));
       let imported;
       try {
-        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gate.changes });
+        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gateChanges });
       } catch (error) {
         if (error instanceof ApiError) {
           const details = error.details ?? {};
@@ -405,9 +508,23 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       throw new ApiError(ready.reasons.some((r) => r.code === "binding-disabled" || r.code === "runner-file-missing") ? "agent-disabled" : "agent-not-ready", "AI runs are not ready", { reasons: ready.reasons });
     }
     if (active) throw new ApiError("agent-run-active", "another AI run is in progress", { runId: active.runId });
+    const selected = sceneObjectOf(request.element.descriptor);
+    if (sceneMode) {
+      // AI requests here change 3D objects: the selection must be one of the binding's objects or a part of one.
+      if (!selected.scene || !selected.object) throw new ApiError("scene-selection-invalid", "select a 3D object in a story (or one of its parts) to ask for a change");
+      let listed = false;
+      try {
+        listed = sceneObjects(config, config.workspaceRoot).has(selected.object);
+      } catch {
+        listed = false;
+      }
+      if (!listed) throw new ApiError("scene-selection-invalid", `${selected.object} is not in the binding's object list`, { object: selected.object });
+    } else if (selected.scene) {
+      throw new ApiError("scene-selection-invalid", "AI requests for 3D objects need a scene-only binding with scene.write");
+    }
     // The rule lines of a reference ("CSS: <file> · <selector> …") name the element's stylesheets: each must be indexed,
     // with or without a selector after the file name.
-    const known = knownStylesheets();
+    const known = sceneMode ? new Set() : knownStylesheets();
     const named = [...new Set(request.reference.split("\n").map((line) => /^CSS(?:\uFF1A|:)\s*(\S+\.css)(?:\s|$)/.exec(line.trim())?.[1]).filter(Boolean))];
     const unknown = named.filter((file) => !known.has(file));
     if (unknown.length) throw new ApiError("schema-invalid", "the reference names stylesheets that are not in the index", { stylesheets: unknown.slice(0, 5) });
@@ -453,6 +570,8 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       reasons: null,
       applyId: null,
       followUpOf: request.followUp?.runId ?? null,
+      scope: sceneMode ? "scene" : "dom",
+      scene: null,
       followUp,
       composedText,
       pid: null,
@@ -464,6 +583,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     Object.defineProperty(run, "composedText", { value: composedText, enumerable: false });
     Object.defineProperty(run, "followUp", { value: followUp, enumerable: false });
     Object.defineProperty(run, "answerText", { value: request.text, enumerable: false });
+    Object.defineProperty(run, "sceneObject", { value: selected.object, enumerable: false });
     persist(run);
     void pipeline(run, { text: composedText, reference: request.reference, locale: request.locale ?? config.locale ?? "zh-Hant" });
     return { ok: true, runId, state: run.state, confirm: run.confirm };

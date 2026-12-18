@@ -77,6 +77,8 @@ export const IDLE_APPLY: ApplyState = {
 /** GET /agent/status */
 export type AgentStatus = {
   enabled: boolean;
+  /** What AI runs change: elements ("dom") or 3D objects ("scene"). Absent from an older server: "dom". */
+  scope?: "dom" | "scene";
   ready: boolean;
   reasons: Array<{ code: string; detail?: string | null; runner?: string }>;
   runners: Array<{ id: string; label: string }>;
@@ -98,11 +100,19 @@ export type AgentRunView = {
   elapsedMs: number;
   confirm: { mode: string; fallback: boolean };
   result: { status: string; summary: string; question: string | null } | null;
-  changes: Array<{ file: string; role: string; added: number; removed: number }> | null;
+  /** Text files by lines; binary files (models, images) by size. */
+  changes: Array<{ file: string; role: string; added?: number; removed?: number; binary?: boolean; bytesBefore?: number; bytesAfter?: number }> | null;
   checks: Array<{ id: string; ok: boolean }> | null;
   reasons: Array<{ code: string; path?: string | null; detail?: string | null }> | null;
   applyId: string | null;
   followUpOf: string | null;
+  scope?: "dom" | "scene";
+  /** A 3D run once its edits were accepted: palette colors changed, part assignments, objects exported again. */
+  scene?: {
+    changed: Array<{ name: string; before: string; after: string }>;
+    assign: Array<{ object: string; part?: string; from?: string; token: string }>;
+    affected: string[];
+  } | null;
 };
 
 export type AgentState = {

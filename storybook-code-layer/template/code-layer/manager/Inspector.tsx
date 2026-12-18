@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { useGlobals } from "storybook/manager-api";
 
 import { getLocale, t } from "../shared/i18n";
-import { sectionLabel, suspendText } from "../shared/labels";
+import { formatDimensions, sectionLabel, suspendText } from "../shared/labels";
 import { SECTIONS } from "../shared/properties";
 import { GLOBAL_KEY, type ElementTrace, type IndexJson, type LayoutPayload } from "../shared/protocol";
 import { buildReference } from "../shared/reference";
@@ -24,6 +24,7 @@ import { Field, hasSource } from "./components/Field";
 import { Notices } from "./components/Notices";
 import { Report } from "./components/Report";
 import { RowPopover } from "./components/RowPopover";
+import { SceneSections } from "./components/SceneSections";
 import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
 import { DEFAULT_INSPECTOR_PREFS, loadInspectorPrefs, saveInspectorPrefs, type InspectorPrefs } from "./persist";
@@ -212,7 +213,10 @@ function Inspector() {
   const active = effective?.state === "active";
   const readOnly = Boolean(status?.serverReadOnly);
   const openRow = trace && openKey ? trace.rows.find((row) => rowKey(trace, row) === openKey) ?? null : null;
-  const showAgent = agentDialog && Boolean(trace) && Boolean(index) && active;
+  // AI runs change one kind of selection: elements, or (scope "scene") 3D objects of the binding's object list.
+  const sceneScope = agentStatus?.scope === "scene";
+  const kindMismatch = !trace ? null : sceneScope ? (!trace.scene ? "agent.sceneDomOnly" : !trace.scene.component ? "agent.sceneNoObject" : null) : trace.scene ? "agent.sceneReadOnly" : null;
+  const showAgent = agentDialog && Boolean(trace) && !kindMismatch && Boolean(index) && active;
   const popKey = showAgent ? "agent" : openRow ? openKey : null;
   const position = canvas ? place(prefs.placed ? prefs : { ...prefs, right: clearSide(canvas, layout) }, canvas) : null;
 
@@ -291,7 +295,7 @@ function Inspector() {
   const applying = phase === "arming" || phase === "writing" || phase === "verifying" || phase === "undoing";
   const hint = !writable ? t("apply.hintReadOnly") : agentBusy ? t("agent.busyHint") : drifting ? t("apply.hintDrift") : t("apply.hint");
   const agentReason = agentUnavailable(agentStatus);
-  const agentOffered = Boolean(trace) && active && !agentReason;
+  const agentOffered = Boolean(trace) && active && !agentReason && !kindMismatch;
 
   let content: React.ReactNode;
   if (!effective || effective.state === "off") content = <Message>{t("panel.indexLoading")}</Message>;
@@ -312,6 +316,7 @@ function Inspector() {
     content = (
       <>
         <Navigation trace={trace} dev={prefs.dev} />
+        {trace.scene ? <SceneSections scene={trace.scene} dev={prefs.dev} /> : null}
         {SECTIONS.map((section) => {
           const rows = trace.rows.filter((row) => row.section === section);
           if (rows.length === 0) return null;
@@ -384,7 +389,7 @@ function Inspector() {
           pressed={showAgent}
           aria-pressed={showAgent}
           aria-label={agentReason ? t("agent.unavailable", { reason: agentReason }) : t("agent.open")}
-          title={agentReason ? t("agent.unavailable", { reason: agentReason }) : !trace ? t("agent.selectFirst") : t("agent.open")}
+          title={agentReason ? t("agent.unavailable", { reason: agentReason }) : !trace ? t("agent.selectFirst") : kindMismatch ? t(kindMismatch) : t("agent.open")}
           style={agentOffered ? undefined : { opacity: 0.45, cursor: "not-allowed" }}
           onClick={() => {
             if (!agentOffered) return;
@@ -392,7 +397,7 @@ function Inspector() {
             else openAgentDialog();
           }}
           data-code-layer-action="agent"
-          data-ready={agentReason ? "false" : "true"}
+          data-ready={agentReason || kindMismatch ? "false" : "true"}
         >
           <SparkleIcon />
         </IconButton>
@@ -470,7 +475,8 @@ function Navigation({ trace, dev }: { trace: ElementTrace; dev: boolean }) {
     <Nav data-code-layer-header>
       <Meta data-code-layer-meta>
         {trace.componentId ? trace.componentId : t("header.noComponent")}
-        {trace.variant ? ` · ${trace.variant}` : ""} · {trace.size.width} × {trace.size.height}
+        {trace.variant ? ` · ${trace.variant}` : ""} ·{" "}
+        {trace.scene ? formatDimensions(trace.scene.dimensions, trace.scene.units) || trace.scene.type : `${trace.size.width} × ${trace.size.height}`}
       </Meta>
       {breadcrumb.length > 1 ? (
         <Crumbs data-code-layer-breadcrumb aria-label={t("header.breadcrumb")}>
@@ -525,7 +531,11 @@ function Navigation({ trace, dev }: { trace: ElementTrace; dev: boolean }) {
           ))}
         </Crumbs>
       ) : null}
-      {dev ? (
+      {dev && trace.scene ? (
+        <DevLine data-code-layer-own-rule>
+          <div>{t("header.path", { path: trace.pathText })}</div>
+        </DevLine>
+      ) : dev ? (
         <DevLine data-code-layer-own-rule>
           {trace.ownRule ? t("header.rule", { file: trace.ownRule.workspacePath, selector: trace.ownRule.selector, line: trace.ownRule.line }) : t("header.noRule")}
           <div>{t("header.path", { path: trace.pathText })}</div>

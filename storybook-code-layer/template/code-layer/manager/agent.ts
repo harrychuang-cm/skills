@@ -58,12 +58,23 @@ export async function fetchAgentStatus(): Promise<AgentStatus | null> {
   const status = result.ok ? result.data : null;
   const previous = store.get().agent.status;
   patch({ status });
-  if (Boolean(previous?.ready) !== Boolean(status?.ready) || !previous) emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready) });
+  if (Boolean(previous?.ready) !== Boolean(status?.ready) || previous?.scope !== status?.scope || !previous) emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready), scope: status?.scope ?? "dom" });
   return status;
 }
 
 export function announceAgentReadiness(): void {
-  emitToPreview(EVENTS.agent, { ready: Boolean(store.get().agent.status?.ready) });
+  const status = store.get().agent.status;
+  emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready), scope: status?.scope ?? "dom" });
+}
+
+/** Whether AI runs change 3D objects in this project. */
+export function agentScope(): "dom" | "scene" {
+  return store.get().agent.status?.scope ?? "dom";
+}
+
+/** Model files changed under the story: load the preview again (the selection comes back from its descriptor). */
+function reloadPreview(): void {
+  emitToPreview(EVENTS.reload, {});
 }
 
 export function openAgentDialog(): void {
@@ -84,8 +95,18 @@ export function setAgentDraft(key: string, text: string): void {
   writeSession(DRAFTS_KEY, drafts);
 }
 
+/** The row a 3D selection's materials are compared by, before and after a run. */
+export const SCENE_MATERIALS_ROW = "scene-materials";
+
 function rowsOf(trace: ElementTrace): Record<string, string> {
-  return Object.fromEntries(trace.rows.map((row) => [row.id, row.computedDisplay]));
+  const rows = Object.fromEntries(trace.rows.map((row) => [row.id, row.computedDisplay]));
+  if (trace.scene) rows[SCENE_MATERIALS_ROW] = sceneMaterialsText(trace);
+  return rows;
+}
+
+/** A 3D selection's materials in one line: each one's token (or name) and the color on screen. */
+function sceneMaterialsText(trace: ElementTrace): string {
+  return (trace.scene?.materials ?? []).map((m) => `${m.token ?? m.name ?? "—"} ${m.shown ?? m.tokenValue ?? ""}`.trim()).join(", ");
 }
 
 /** Once per run: a request that was carried out leaves an empty box; a denied, cancelled or failed one keeps its text. */
@@ -131,6 +152,8 @@ async function poll(runId: string): Promise<void> {
     patch({ run: result.data });
     if (result.data.final && !wasFinal) {
       settleDraft(result.data);
+      // New model files: the story only shows them after it loads again.
+      if (result.data.state === "imported" && result.data.scope === "scene") reloadPreview();
       // The project changed (or not): what the server knows is refreshed; the page updates by itself.
       void refreshServer();
       void fetchAgentStatus();
@@ -218,6 +241,7 @@ export async function revertAgentImport(): Promise<void> {
   patch({ busy: true, error: null });
   const result = await postJson<{ undoId: string }>("/undo", { applyId: run.applyId });
   patch({ busy: false, ...(result.ok ? { undone: true } : { error: result.error }) });
+  if (result.ok && run.scope === "scene") reloadPreview();
   void refreshServer();
 }
 
@@ -249,5 +273,10 @@ export async function resumeAgentRun(): Promise<void> {
 /** Rows of the selected element whose value differs from what it was when the request was sent. */
 export function changedRows(trace: ElementTrace | null, before: AgentState["before"]): Array<{ id: string; from: string; to: string }> {
   if (!trace || !before || agentElementKey(trace) !== before.key) return [];
-  return trace.rows.filter((row) => row.id in before.rows && before.rows[row.id] !== row.computedDisplay).map((row) => ({ id: row.id, from: before.rows[row.id], to: row.computedDisplay }));
+  const rows = trace.rows.filter((row) => row.id in before.rows && before.rows[row.id] !== row.computedDisplay).map((row) => ({ id: row.id, from: before.rows[row.id], to: row.computedDisplay }));
+  if (trace.scene && SCENE_MATERIALS_ROW in before.rows) {
+    const now = sceneMaterialsText(trace);
+    if (now !== before.rows[SCENE_MATERIALS_ROW]) rows.push({ id: SCENE_MATERIALS_ROW, from: before.rows[SCENE_MATERIALS_ROW], to: now });
+  }
+  return rows;
 }

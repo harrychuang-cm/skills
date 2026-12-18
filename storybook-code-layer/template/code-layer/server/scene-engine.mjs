@@ -1,0 +1,320 @@
+// The write engine of a scene-only binding with `scene.write`: AI imports of
+// 3D edits and their undo. No tokens, no PostCSS, no checks: what an import
+// may contain was decided by the scene gates (scene-edits.mjs).
+//
+// It keeps the token engine's guarantees and formats: one dev server holds the
+// state directory's lock; an unfinished transaction is recovered at start;
+// every file is written through a synced temporary file and a rename after its
+// backup and a pending journal record; only files of the writable set,
+// enumerated now with their realpath chains, can be written; an import is
+// undone as whole files. Journal records ("agent-import", "undo") are the
+// token engine's, so the undo stack and recovery read them unchanged.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import process from "node:process";
+
+import { ApiError } from "../shared/api-contract.mjs";
+import { diskHash } from "./css-source.mjs";
+import { Journal, newApplyId } from "./journal.mjs";
+import { isInside, realpathChain, relativePosix, writableProblems } from "./paths.mjs";
+import { acquireLock, recoverUnfinished } from "./recovery.mjs";
+import { objectNames, objectPath, sceneRel } from "./scene-edits.mjs";
+
+// Files the dev server does not serve first, then the ones a story loads.
+const ROLE_ORDER = { palette: 0, "scene-source": 1, "scene-output": 2 };
+
+export function createSceneEngine({ config, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null }) {
+  const journal = new Journal(config.stateDir);
+  const tmpDir = path.join(config.stateDir, "tmp");
+  fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
+  const readOnly = [];
+  const relW = (abs) => relativePosix(config.workspaceRoot, abs);
+  const rel = sceneRel(config);
+
+  // The closed writable set: the palette, and each listed object's source and outputs, plus the shared outputs.
+  const targets = new Set([path.join(config.workspaceRoot, rel.palette)]);
+  let names = [];
+  try {
+    names = objectNames(config, config.workspaceRoot);
+  } catch (error) {
+    log.warn(`scene objects could not be listed: ${error.message}`);
+  }
+  for (const name of names) {
+    targets.add(path.join(config.workspaceRoot, objectPath(rel.source, name)));
+    for (const output of rel.outputs) if (output.includes("{object}")) targets.add(path.join(config.workspaceRoot, objectPath(output, name)));
+  }
+  for (const output of rel.outputs) if (!output.includes("{object}")) targets.add(path.join(config.workspaceRoot, output));
+  const chains = new Map();
+  const stateDev = fs.statSync(config.stateDir).dev;
+  for (const target of targets) {
+    try {
+      if (fs.statSync(path.dirname(target)).dev !== stateDev) {
+        log.warn(`${relW(target)} is on another volume than the state directory; it stays read-only`);
+        continue;
+      }
+      chains.set(target, realpathChain(target));
+    } catch {
+      // missing file: not writable
+    }
+  }
+
+  let agentRunId = null;
+  for (const dir of [config.stateDir, tmpDir]) {
+    if (fs.lstatSync(dir).isSymbolicLink()) readOnly.push({ code: "state-dir-symlink", message: `${dir} must not be a symlink` });
+  }
+
+  function rawWrite(target, bytes) {
+    const { mode } = fs.statSync(target);
+    const temp = path.join(tmpDir, `.${path.basename(target)}.${process.pid}.${crypto.randomUUID()}.tmp`);
+    const fd = fs.openSync(temp, "wx", 0o600);
+    try {
+      fs.writeSync(fd, bytes);
+      fs.fchmodSync(fd, mode & 0o7777);
+      fs.fsyncSync(fd);
+    } finally {
+      fs.closeSync(fd);
+    }
+    fs.renameSync(temp, target);
+    try {
+      const dirFd = fs.openSync(path.dirname(target), "r");
+      fs.fsyncSync(dirFd);
+      fs.closeSync(dirFd);
+    } catch {
+      // directory fsync is best effort
+    }
+  }
+
+  function scheduleNotify(paths) {
+    const watched = [...new Set(paths)].filter((p) => isInside(config.projectRoot, p));
+    if (watched.length === 0) return;
+    setTimeout(() => notifyChanged(watched), 60).unref?.();
+  }
+
+  const lock = acquireLock(config.stateDir, { port });
+  if (!lock.ok) {
+    readOnly.push({ code: "locked", message: `another dev server (pid ${lock.owner.pid}) holds ${lock.file}; run only one Storybook, or delete this file once that process has stopped` });
+  } else {
+    const result = recoverUnfinished(journal, { writeFile: rawWrite, log: (m) => log.info(m) });
+    if (result.restored.length) scheduleNotify(result.restored);
+    if (result.conflicts.length) {
+      readOnly.push({
+        code: "recovery-required",
+        message: "files of an interrupted write were changed afterwards; they are not overwritten. Compare them with the backups and resolve by hand.",
+        details: result.conflicts.map((c) => ({ ...c, backup: path.join(config.stateDir, c.backup ?? "") })),
+      });
+    }
+  }
+
+  let queue = Promise.resolve();
+  const serialize = (fn) => {
+    const run = queue.then(fn, fn);
+    queue = run.catch(() => undefined);
+    return run;
+  };
+
+  function assertWritable(abs) {
+    const chain = chains.get(abs);
+    if (!chain) throw new ApiError("read-only", `${relW(abs)} is not in the writable set (objects added since Storybook started need a restart)`, { file: relW(abs) });
+    const problems = writableProblems(abs, chain);
+    if (problems.length) throw new ApiError("read-only", `${relW(abs)} cannot be written: ${problems.join(", ")}`, { file: relW(abs), problems });
+  }
+
+  function requireWritable() {
+    if (readOnly.length) throw new ApiError("read-only", readOnly.map((r) => r.message).join(" "), { reasons: readOnly });
+  }
+
+  function requireNoAgentRun() {
+    if (agentRunId) throw new ApiError("agent-run-active", "an AI run is in progress; try again when it has finished", { runId: agentRunId });
+  }
+
+  function writePlans(transactionId, plans) {
+    const written = [];
+    try {
+      for (const plan of plans) {
+        if (diskHash(fs.readFileSync(plan.abs)) !== plan.beforeHash) throw new ApiError("stale-before", `${relW(plan.abs)} changed while the transaction was running`);
+        rawWrite(plan.abs, plan.newBytes);
+        written.push(plan);
+        if (diskHash(fs.readFileSync(plan.abs)) !== plan.afterHash) throw new ApiError("write-failed", `${relW(plan.abs)} did not read back as written`);
+      }
+    } catch (error) {
+      const failedRestores = [];
+      for (const plan of [...written].reverse()) {
+        try {
+          rawWrite(plan.abs, plan.beforeBytes);
+          if (diskHash(fs.readFileSync(plan.abs)) !== plan.beforeHash) failedRestores.push(relW(plan.abs));
+        } catch {
+          failedRestores.push(relW(plan.abs));
+        }
+      }
+      if (failedRestores.length) {
+        journal.append({ type: "rollback-failed", applyId: transactionId, files: failedRestores });
+        readOnly.push({ code: "rollback-failed", message: `rollback failed for ${failedRestores.join(", ")}; restore them from the backups by hand` });
+      } else {
+        journal.append({ type: "rolled-back", applyId: transactionId, reason: error.code ?? error.message });
+      }
+      scheduleNotify(written.map((p) => p.abs));
+      throw error instanceof ApiError ? error : new ApiError("write-failed", error.message);
+    }
+  }
+
+  async function lockForAgent(runId) {
+    return serialize(async () => {
+      requireWritable();
+      requireNoAgentRun();
+      agentRunId = runId;
+    });
+  }
+
+  function unlockAgent(runId) {
+    if (agentRunId === runId) agentRunId = null;
+  }
+
+  /**
+   * Import what the scene gates accepted, as one transaction.
+   * changes: [{ path (workspace-relative), role }]; snapshot: Map<path, sha256 hex> of the copy at creation.
+   */
+  async function importAgentChanges({ runId, copyRoot, snapshot, changes }) {
+    return serialize(async () => {
+      requireWritable();
+      if (agentRunId !== runId) throw new ApiError("agent-run-active", "this AI run does not hold the write lock", { runId: agentRunId });
+      const plain = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
+      const plans = [];
+      for (const change of changes) {
+        const abs = path.join(config.workspaceRoot, change.path);
+        assertWritable(abs);
+        const current = fs.readFileSync(abs);
+        if (plain(current) !== snapshot.get(change.path)) {
+          throw new ApiError("stale-base", `${change.path} changed in the project while the AI was working; nothing was imported`, { file: change.path });
+        }
+        const newBytes = fs.readFileSync(path.join(copyRoot, change.path));
+        plans.push({ abs, role: change.role, beforeBytes: current, beforeHash: diskHash(current), newBytes, afterHash: diskHash(newBytes) });
+      }
+      plans.sort((a, b) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[b.role] ?? 9));
+      const applyId = newApplyId("agent");
+      const fileRecords = plans.map((p, i) => ({ path: p.abs, rel: relW(p.abs), role: p.role, beforeHash: p.beforeHash, afterHash: p.afterHash, backup: journal.backup(applyId, i, p.beforeBytes) }));
+      journal.append({ type: "pending", applyId, kind: "agent-import", runId, files: fileRecords });
+      writePlans(applyId, plans);
+      journal.append({ type: "committed", applyId, checks: [] });
+      scheduleNotify(plans.map((p) => p.abs));
+      log.info(`imported AI run ${runId} as ${applyId}: ${fileRecords.map((f) => f.rel).join(", ")}`);
+      return {
+        applyId,
+        files: fileRecords.map((f) => ({ file: f.rel, role: f.role, beforeHash: f.beforeHash, afterHash: f.afterHash, bytesBefore: plans.find((p) => p.abs === f.path).beforeBytes.length, bytesAfter: plans.find((p) => p.abs === f.path).newBytes.length })),
+        checks: [],
+        postApply: { status: "none", commands: [] },
+      };
+    });
+  }
+
+  function latestUndoable(applyId, verb) {
+    const stack = journal.undoStack();
+    if (stack.length === 0) throw new ApiError("nothing-to-undo", `there is no apply to ${verb}`);
+    const top = stack[stack.length - 1];
+    if (applyId !== top) throw new ApiError("not-latest", `only the most recent apply can be ${verb === "skip" ? "skipped" : "undone"}`, { latest: top });
+    return journal.transactions().get(top);
+  }
+
+  async function undo(body) {
+    return serialize(async () => {
+      requireWritable();
+      requireNoAgentRun();
+      const tx = latestUndoable(body?.applyId, "undo");
+      const top = tx.applyId;
+      const conflicts = [];
+      for (const file of tx.pending.files) {
+        let current = null;
+        try {
+          current = diskHash(fs.readFileSync(file.path));
+        } catch {
+          current = null;
+        }
+        if (current !== file.afterHash) conflicts.push({ file: file.rel, backup: path.join(config.stateDir, file.backup) });
+      }
+      if (conflicts.length) {
+        throw new ApiError("undo-conflict", "files changed after the apply, so whole files cannot be restored; skip the entry (its backup is kept)", { conflicts, canReverse: false });
+      }
+      const plans = tx.pending.files.map((file) => {
+        assertWritable(file.path);
+        const current = fs.readFileSync(file.path);
+        return { abs: file.path, role: file.role, beforeBytes: current, beforeHash: file.afterHash, newBytes: journal.readBackup(file.backup), afterHash: file.beforeHash };
+      });
+      const undoId = newApplyId("undo");
+      journal.append({
+        type: "pending",
+        applyId: undoId,
+        kind: "undo",
+        undoes: top,
+        files: plans.map((p, i) => ({ path: p.abs, rel: relW(p.abs), role: p.role, beforeHash: p.beforeHash, afterHash: p.afterHash, backup: journal.backup(undoId, i, p.beforeBytes) })),
+      });
+      writePlans(undoId, plans);
+      journal.append({ type: "committed", applyId: undoId });
+      journal.append({ type: "undone", applyId: top, by: undoId });
+      scheduleNotify(plans.map((p) => p.abs));
+      log.info(`undid ${top} (${undoId})`);
+      return { ok: true, mode: "exact", undoId, undone: top, postApply: { status: "none", commands: [] }, files: plans.map((p) => ({ file: relW(p.abs), afterHash: p.afterHash })), expect: { css: [], tokens: [] } };
+    });
+  }
+
+  async function skip(body) {
+    return serialize(async () => {
+      requireWritable();
+      requireNoAgentRun();
+      const stack = journal.undoStack();
+      const top = stack[stack.length - 1];
+      if (!top) throw new ApiError("nothing-to-undo", "there is no apply to skip");
+      if (body?.applyId !== top) throw new ApiError("not-latest", "only the most recent apply can be skipped", { latest: top });
+      journal.append({ type: "skipped", applyId: top });
+      return { ok: true, skipped: top };
+    });
+  }
+
+  function writableSet() {
+    const unwritable = [];
+    for (const target of targets) {
+      const problems = chains.has(target) ? writableProblems(target, chains.get(target)) : ["not-enumerated"];
+      if (problems.length) unwritable.push({ file: relW(target), problems });
+    }
+    return { files: targets.size, unwritable };
+  }
+
+  function applyReport(applyId) {
+    const tx = journal.transactions().get(applyId);
+    if (!tx?.pending) throw new ApiError("not-found", `no transaction ${applyId}`);
+    return {
+      ok: true,
+      applyId,
+      kind: tx.pending.kind,
+      undoes: tx.pending.undoes ?? null,
+      committedAt: tx.committed?.at ?? null,
+      undoneBy: tx.undoneBy,
+      skipped: tx.skipped,
+      operations: [],
+      files: tx.pending.files.map((f) => ({ file: f.rel, role: f.role })),
+      documents: [],
+      pending: [],
+      verification: tx.verification,
+      postApply: { status: "none", commands: [], results: [], stale: false },
+    };
+  }
+
+  function state() {
+    const transactions = journal.transactions();
+    return {
+      write: readOnly.length === 0,
+      readOnlyReasons: readOnly,
+      writableSet: writableSet(),
+      pendingDocs: [],
+      postApply: { commands: [], refused: [], running: false, last: null },
+      governance: { componentSpecsDir: null, drift: null },
+      undoStack: journal.undoStack().map((id) => {
+        const tx = transactions.get(id);
+        return { applyId: id, kind: tx.pending.kind, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
+      }),
+      agentRunId,
+      baseline: null,
+    };
+  }
+
+  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agentRunId };
+}

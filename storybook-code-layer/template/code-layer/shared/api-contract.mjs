@@ -54,6 +54,7 @@ export const ERROR_CODES = {
   "scope-violation": { status: 422 },
   "stale-base": { status: 409 },
   "agent-result-invalid": { status: 422 },
+  "scene-selection-invalid": { status: 422 },
   "nothing-to-undo": { status: 409 },
   "not-latest": { status: 409 },
   "proof-failed": { status: 500 },

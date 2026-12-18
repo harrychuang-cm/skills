@@ -9,7 +9,7 @@ import { loadConfig } from "./config.mjs";
 import { loadPostcss } from "./css-source.mjs";
 import { guardRequest } from "./guard.mjs";
 import { readJsonBody, sendError, sendJson } from "./http.mjs";
-import { createIndexCache, serializeIndex } from "./index-builder.mjs";
+import { createIndexCache, createSceneOnlyIndexCache, serializeIndex } from "./index-builder.mjs";
 import { isInside } from "./paths.mjs";
 import { patcherSelfTest } from "./self-test.mjs";
 
@@ -68,7 +68,20 @@ export async function createApp({ projectRoot, configFile, servedRoots = [projec
   } catch (error) {
     readOnlyReasons.push({ code: "config-invalid", message: `${configFile}: ${error.message}` });
   }
-  if (config) {
+  if (config && !config.tokens) {
+    // A scene-only binding: no CSS to parse or write, so no PostCSS and no token engine.
+    // With scene.write, 3D objects still change through AI runs (write-routes.mjs).
+    readOnlyReasons.push({
+      code: "no-token-system",
+      message: config.scene?.write
+        ? "The binding has no token system: CSS tokens cannot be edited here; 3D objects change only through AI requests."
+        : "The binding has no token system: CSS tokens cannot be edited here; 3D objects are inspected read-only.",
+    });
+    if (servedRoots.some((root) => root && isInside(root, config.stateDir))) {
+      readOnlyReasons.push({ code: "state-dir-served", message: `State directory ${config.stateDir} is inside a directory the dev server serves.` });
+    }
+    indexCache = createSceneOnlyIndexCache({ config });
+  } else if (config) {
     if (!postcss) {
       try {
         postcss = loadPostcss(projectRoot);
@@ -110,7 +123,18 @@ export async function createApp({ projectRoot, configFile, servedRoots = [projec
     },
     routes,
     capabilities: { write: false },
-    stateExtras: (_index) => ({}),
+    /** Without a write engine (read-only from the start, or a scene-only binding): the same shape, with nothing in it. */
+    stateExtras: (_index) => ({
+      write: false,
+      readOnlyReasons: [],
+      writableSet: { files: 0, unwritable: [] },
+      pendingDocs: [],
+      postApply: { commands: [], refused: [], running: false, last: null },
+      governance: { componentSpecsDir: null, drift: null },
+      undoStack: [],
+      agentRunId: null,
+      baseline: null,
+    }),
     requireIndex() {
       if (!indexCache) throw new ApiError("read-only", "Code Layer is not configured.", { reasons: readOnlyReasons });
       return indexCache.get();

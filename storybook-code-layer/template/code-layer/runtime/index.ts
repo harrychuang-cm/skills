@@ -31,6 +31,13 @@ import { flattenStyleRules } from "./sheets";
 import { specificity } from "./cascade";
 import { buildContext, probeScope, traceElement, type ProbeResult, type TraceContext } from "./tracer";
 import { measure, runVerification, saveArmed, type VerifyRequest, type Witness } from "./verify";
+import { installSceneCapture, sceneViews, viewOfCanvas } from "./scene/capture";
+import * as scene from "./scene/model";
+import { meshAt } from "./scene/pick";
+import { formatDimensions } from "../shared/labels";
+import { SceneTarget } from "./scene/target";
+import { traceSceneNode } from "./scene/trace";
+import type { Obj3D, SceneView } from "./scene/types";
 
 type Globals = Record<string, unknown>;
 type AnyPayload = Record<string, unknown> | undefined;
@@ -65,6 +72,8 @@ export class Runtime {
   readonly missing: string[] = missingCapabilities();
   effective: EffectiveState = { state: "off", reason: null };
   selected: Element | null = null;
+  /** A selected scene node (then `selected` is null). */
+  selected3d: SceneTarget | null = null;
   selectedDescriptor: Descriptor | null = null;
   lastTrace: ElementTrace | null = null;
   context: TraceContext | null = null;
@@ -84,7 +93,7 @@ export class Runtime {
     (payload: PreviewStatePayload) => emitToManager(this.channel, EVENTS.previewState, payload),
   );
   /** Exposed for the scripted browser checks. */
-  readonly debug = { flattenStyleRules, specificity };
+  readonly debug = { flattenStyleRules, specificity, sceneViews };
 
   get prefixes(): string[] {
     return this.index?.components?.classPrefixes ?? [];
@@ -113,13 +122,22 @@ export class Runtime {
       }),
       onManager<NavigatePayload>(c, EVENTS.navigate, (p) => {
         if (!this.active) return;
-        if ("descriptor" in p) {
+        if ("descriptor" in p && scene.isSceneDescriptor(p.descriptor)) {
+          const found = scene.resolve(p.descriptor);
+          if (found) this.select3d(found.node, found.view, "panel");
+        } else if ("descriptor" in p) {
           const element = resolve(p.descriptor);
           if (element) this.select(element, "panel");
         } else this.navigate(p.action, "panel");
       }),
       onManager<{ descriptor: Descriptor | null }>(c, EVENTS.highlight, (p) => {
-        const element = p.descriptor && this.active ? resolve(p.descriptor) : null;
+        const descriptor = this.active ? p.descriptor : null;
+        if (descriptor && scene.isSceneDescriptor(descriptor)) {
+          const found = scene.resolve(descriptor);
+          this.overlay?.setHighlight(found ? new SceneTarget(found.node, found.view) : null, found ? scene.labelFor(found.node) : "");
+          return;
+        }
+        const element = descriptor ? resolve(descriptor) : null;
         this.overlay?.setHighlight(element, element ? labelFor(element, this.prefixes) : "");
       }),
       onManager<SyncPayload>(c, EVENTS.sync, (p) => this.live.sync(p)),
@@ -127,10 +145,13 @@ export class Runtime {
       onManager<{ locale: string | null }>(c, EVENTS.locale, (p) => {
         if (setViewerLocale(p.locale ?? null)) this.overlay?.relabel();
       }),
-      onManager<{ ready: boolean }>(c, EVENTS.agent, (p) => {
+      onManager<{ ready: boolean; scope?: "dom" | "scene" }>(c, EVENTS.agent, (p) => {
         this.agentReady = Boolean(p.ready);
-        this.overlay?.setAgentReady(this.agentReady);
+        this.agentScope = p.scope === "scene" ? "scene" : "dom";
+        this.overlay?.setAgentReady(this.agentOffered());
       }),
+      // An AI import replaced model files: the story's loaders cache them, so the page loads again; the selection is restored from its descriptor.
+      onManager(c, EVENTS.reload, () => window.location.reload()),
       onManager<{ armId: string; draftIds: string[] }>(c, EVENTS.applyArm, (p) => void this.arm(p.armId, p.draftIds)),
       onManager<{ armId: string; draftIds: string[] }>(c, EVENTS.applyCancel, (p) => {
         this.live.unsettleLocal(p.draftIds);
@@ -191,6 +212,7 @@ export class Runtime {
       this.serverReadOnly = Boolean(state?.readOnly?.active);
       this.unwritable = new Set((state?.writableSet?.unwritable ?? []).map((entry) => entry.file));
       this.indexState = "ok";
+      scene.setComponentNames(this.index.scene?.components.names);
       // The binding's language wins over the browser's (the viewer's choice wins over both); chrome already on screen is relabelled.
       if (applyBindingLocale(this.index.locale ?? null)) this.overlay?.relabel();
     } catch {
@@ -248,7 +270,7 @@ export class Runtime {
       () => void this.copyReference(),
       () => emitToManager(this.channel, EVENTS.request, { action: "agent" }),
     );
-    this.overlay.setAgentReady(this.agentReady);
+    this.overlay.setAgentReady(this.agentOffered());
     this.guards ??= new Guards({
       onMove: (x, y) => this.onMove(x, y),
       onClick: (info) => this.onClick(info),
@@ -270,6 +292,7 @@ export class Runtime {
     this.guards?.detach();
     window.removeEventListener("resize", this.onResize);
     window.clearTimeout(this.layoutTimer);
+    window.clearTimeout(this.restoreTimer);
     this.overlay?.unmount();
     cancelAnimationFrame(this.moveFrame);
   }
@@ -374,6 +397,12 @@ export class Runtime {
       if (!move || !this.overlay) return;
       // The hover outline shows what a plain click here would select.
       const hit = pickAt(move.x, move.y, this.overlay.host);
+      const inScene = this.sceneHit(move.x, move.y, hit);
+      const node = inScene ? scene.clickTarget(inScene.mesh, this.selected3d?.node ?? null) : null;
+      if (inScene && node) {
+        this.overlay.setHover(new SceneTarget(node, inScene.view), scene.labelFor(node));
+        return;
+      }
       const target = hit ? clickTarget(hit, this.selected, this.selected ? levelOf(this.selected) : null) : null;
       this.overlay.setHover(target, target ? labelFor(target, this.prefixes) : "");
     });
@@ -382,9 +411,27 @@ export class Runtime {
   /** The selection before the first click of a possible double-click. */
   private clickBase: Element | null = null;
 
+  private clickBase3d: Obj3D | null = null;
+
   /** A pointer selection; a click that resolves to the current selection changes nothing. */
   private pick(target: Element): void {
     if (target !== this.selected) this.select(target, "pointer");
+  }
+
+  private pick3d(node: Obj3D, view: SceneView): void {
+    if (node !== this.selected3d?.node) this.select3d(node, view, "pointer");
+  }
+
+  /** The mesh under the point when the element hit there is a canvas that draws an observed scene. */
+  private sceneHit(x: number, y: number, hit: Element | null): { mesh: Obj3D; view: SceneView } | null {
+    const view = hit instanceof HTMLCanvasElement ? viewOfCanvas(hit) : null;
+    const found = view ? meshAt(view, x, y) : null;
+    return view && found ? { mesh: found.object, view } : null;
+  }
+
+  /** The scene drawn on this element, or on a canvas inside it. */
+  private viewInside(element: Element): SceneView | null {
+    return sceneViews().find((view) => view.canvas === element || element.contains(view.canvas)) ?? null;
   }
 
   private onClick(info: ClickInfo): void {
@@ -392,7 +439,16 @@ export class Runtime {
     const host = this.overlay.host;
     // Deep select: the deepest selectable element, whatever the current level,
     // including elements that do not receive pointer events.
+    // A scene is found with the plain hit test: layers over a canvas that take no
+    // pointer events (a flash, a vignette) are decoration, not what is pointed at.
+    const sceneAt = () => this.sceneHit(info.x, info.y, pickAt(info.x, info.y, host));
     if (info.primaryModifier) {
+      const inScene = sceneAt();
+      const node = inScene ? scene.selectableAt(inScene.mesh) : null;
+      if (inScene && node) {
+        this.pick3d(node, inScene.view);
+        return;
+      }
       const deep = pickDeepAt(info.x, info.y, host);
       const target = deep ? selectableAt(deep) : null;
       if (target) this.pick(target);
@@ -403,6 +459,17 @@ export class Runtime {
     // so the level is taken from the selection before that click when the
     // pointer is inside it, and from the current selection otherwise.
     if (info.detail >= 2) {
+      const inScene = sceneAt();
+      if (inScene) {
+        for (const base of [this.clickBase3d, this.selected3d?.node ?? null]) {
+          const child = base ? scene.childContaining(base, inScene.mesh) : null;
+          if (child) {
+            this.pick3d(child, inScene.view);
+            return;
+          }
+        }
+        return;
+      }
       const deep = pickDeepAt(info.x, info.y, host);
       for (const base of [this.clickBase, this.selected]) {
         const child = deep && base?.isConnected ? childContaining(base, deep) : null;
@@ -414,9 +481,16 @@ export class Runtime {
       return;
     }
     this.clickBase = this.selected;
+    this.clickBase3d = this.selected3d?.node ?? null;
     const hit = pickAt(info.x, info.y, host);
     if (!hit) {
       this.clearSelection("cleared");
+      return;
+    }
+    const inScene = this.sceneHit(info.x, info.y, hit);
+    const node = inScene ? scene.clickTarget(inScene.mesh, this.selected3d?.node ?? null) : null;
+    if (inScene && node) {
+      this.pick3d(node, inScene.view);
       return;
     }
     this.pick(clickTarget(hit, this.selected, this.selected ? levelOf(this.selected) : null));
@@ -430,8 +504,30 @@ export class Runtime {
 
   /** Move the selection one step; a step without a target leaves it unchanged. */
   navigate(action: "parent" | "first-child" | "next" | "previous", reason: SelectionPayload["reason"]): void {
+    const current3d = this.selected3d;
+    if (current3d) {
+      const node = current3d.node;
+      if (action === "parent") {
+        // Above the outermost scene node is the canvas that draws it.
+        const parent = scene.selectableParent(node);
+        const canvas = parent ? null : selectableAt(current3d.view.canvas);
+        if (parent) this.select3d(parent, current3d.view, reason);
+        else if (canvas) this.select(canvas, reason);
+        return;
+      }
+      const target = action === "first-child" ? scene.selectableChildren(node)[0] ?? null : scene.siblingOf(node, action === "next" ? 1 : -1);
+      if (target) this.select3d(target, current3d.view, reason);
+      return;
+    }
     const current = this.selected;
     if (!current) return;
+    if (action === "first-child" && selectableChildren(current).length === 0) {
+      // Below a canvas that draws a scene are the scene's objects.
+      const view = this.viewInside(current);
+      const first = view ? scene.firstNode(view) : null;
+      if (view && first) this.select3d(first, view, reason);
+      return;
+    }
     const target =
       action === "parent"
         ? selectableParent(current)
@@ -443,6 +539,8 @@ export class Runtime {
 
   select(element: Element, reason: SelectionPayload["reason"]): void {
     this.selected = element;
+    this.selected3d = null;
+    this.overlay?.setAgentReady(this.agentOffered());
     this.selectedDescriptor = describe(element, this.storyId, this.prefixes);
     const html = element as HTMLElement;
     const width = html.offsetWidth ?? Math.round(element.getBoundingClientRect().width);
@@ -451,9 +549,30 @@ export class Runtime {
     void this.traceSelected(reason);
   }
 
-  clearSelection(reason: SelectionPayload["reason"]): void {
-    const had = this.selected !== null || this.selectedDescriptor !== null;
+  /** Select a scene node; its label offers the AI control only when AI runs change 3D objects. */
+  select3d(node: Obj3D, view: SceneView, reason: SelectionPayload["reason"]): void {
+    const target = new SceneTarget(node, view);
     this.selected = null;
+    this.selected3d = target;
+    this.selectedDescriptor = scene.describe(node, this.storyId);
+    this.overlay?.setSelection(target, scene.labelFor(node), formatDimensions(target.dimensions(), this.index?.scene?.units ?? null));
+    this.overlay?.setAgentReady(this.agentOffered());
+    void this.traceSelected(reason);
+  }
+
+  /** The AI control is offered for the kind of selection AI runs change: elements, or 3D objects that belong to a listed object. */
+  private agentOffered(): boolean {
+    if (!this.agentReady) return false;
+    if (this.agentScope === "scene") return Boolean(this.selected3d && this.selectedDescriptor?.anchor.component);
+    return !this.selected3d;
+  }
+
+  clearSelection(reason: SelectionPayload["reason"]): void {
+    const had = this.selected !== null || this.selected3d !== null || this.selectedDescriptor !== null;
+    window.clearTimeout(this.restoreTimer);
+    this.selected = null;
+    this.selected3d = null;
+    this.overlay?.setAgentReady(this.agentOffered());
     this.selectedDescriptor = null;
     this.lastTrace = null;
     this.traceSeq += 1;
@@ -464,23 +583,70 @@ export class Runtime {
     }
   }
 
+  private breadcrumbOf(element: Element): ChildrenPayload["breadcrumb"] {
+    return ancestry(element).flatMap((node) => {
+      const descriptor = describe(node, this.storyId, this.prefixes);
+      return descriptor ? [{ label: labelFor(node, this.prefixes), descriptor, componentRoot: node.hasAttribute("data-component") }] : [];
+    });
+  }
+
   /** Breadcrumb (selectable ancestors) and children of the selection, for the panel. */
   private relatives(element: Element, traceId: string): ChildrenPayload {
-    const entry = (node: Element) => ({ label: labelFor(node, this.prefixes), descriptor: describe(node, this.storyId, this.prefixes) });
     return {
       traceId,
-      breadcrumb: ancestry(element).flatMap((node) => {
-        const { label, descriptor } = entry(node);
-        return descriptor ? [{ label, descriptor, componentRoot: node.hasAttribute("data-component") }] : [];
-      }),
+      breadcrumb: this.breadcrumbOf(element),
       children: selectableChildren(element).flatMap((node) => {
-        const { label, descriptor } = entry(node);
-        return descriptor ? [{ label, descriptor }] : [];
+        const descriptor = describe(node, this.storyId, this.prefixes);
+        return descriptor ? [{ label: labelFor(node, this.prefixes), descriptor }] : [];
       }),
     };
   }
 
+  /** For a scene node: the elements down to its canvas, then the scene nodes down to it; its children, at most 60. */
+  private relatives3d(target: SceneTarget, traceId: string): ChildrenPayload {
+    const canvas = selectableAt(target.view.canvas);
+    return {
+      traceId,
+      breadcrumb: [
+        ...(canvas ? this.breadcrumbOf(canvas) : []),
+        ...scene.ancestry(target.node).map((node) => ({ label: scene.labelFor(node), descriptor: scene.describe(node, this.storyId), componentRoot: scene.isComponentRoot(node) })),
+      ],
+      children: scene
+        .selectableChildren(target.node)
+        .slice(0, 60)
+        .map((node) => ({ label: scene.labelFor(node), descriptor: scene.describe(node, this.storyId) })),
+    };
+  }
+
+  private restoreTimer = 0;
+
+  /** Models load after the story renders: a scene selection is looked for again, for up to 10 seconds. */
+  private restore3d(descriptor: Descriptor, reason: SelectionPayload["reason"], attempt = 0): void {
+    window.clearTimeout(this.restoreTimer);
+    const found = scene.resolve(descriptor);
+    if (found) {
+      this.select3d(found.node, found.view, reason);
+      return;
+    }
+    this.selected = null;
+    this.selected3d = null;
+    this.selectedDescriptor = descriptor;
+    this.overlay?.setSelection(null, "", "");
+    if (descriptor.storyId !== null && descriptor.storyId !== this.storyId) return;
+    if (attempt >= 40) {
+      this.clearSelection("lost");
+      return;
+    }
+    this.restoreTimer = window.setTimeout(() => {
+      if (this.active && this.selectedDescriptor === descriptor) this.restore3d(descriptor, reason, attempt + 1);
+    }, 250);
+  }
+
   private restoreFrom(descriptor: Descriptor, reason: SelectionPayload["reason"]): void {
+    if (scene.isSceneDescriptor(descriptor)) {
+      this.restore3d(descriptor, reason);
+      return;
+    }
     const element = resolve(descriptor);
     if (element) {
       this.select(element, reason);
@@ -505,6 +671,23 @@ export class Runtime {
 
   private async traceSelected(reason: SelectionPayload["reason"]): Promise<void> {
     const sequence = ++this.traceSeq;
+    const target3d = this.selected3d;
+    if (target3d) {
+      const meta = await this.storyMetaFor(this.storyId);
+      const descriptor = this.selectedDescriptor;
+      if (sequence !== this.traceSeq || target3d !== this.selected3d || !descriptor) return;
+      const trace = traceSceneNode(target3d, this.index, {
+        storyId: this.storyId,
+        storyTitle: meta?.title ?? null,
+        storyName: meta?.name ?? null,
+        traceId: `t${sequence}`,
+        descriptor,
+      });
+      this.lastTrace = trace;
+      emitToManager(this.channel, EVENTS.selection, { trace, reason });
+      emitToManager(this.channel, EVENTS.children, this.relatives3d(target3d, trace.traceId));
+      return;
+    }
     const element = this.selected;
     if (!element || !this.index) return;
     const context = await this.ensureContext();
@@ -523,6 +706,7 @@ export class Runtime {
 
   /** Whether the manager said agent runs are ready (the label's AI control). */
   private agentReady = false;
+  private agentScope: "dom" | "scene" = "dom";
 
   /** The last text handed to the clipboard (kept for scripted checks). */
   lastCopied: string | null = null;
@@ -608,6 +792,8 @@ export class Runtime {
 
 export function bootRuntime(): Runtime | null {
   if (!isMainPreviewFrame()) return null;
+  // Before any story renders, so the scenes three.js creates are announced to Code Layer.
+  installSceneCapture();
   const scope = globalThis as unknown as Record<string, Runtime | undefined>;
   const existing = scope[RUNTIME_KEY];
   if (existing) return existing;
