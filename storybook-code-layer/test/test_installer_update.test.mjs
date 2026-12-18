@@ -378,26 +378,65 @@ test("uninstall with a 0.1.0 receipt (format 1) removes only the preset element 
   assert.deepEqual(fs.readdirSync(installDir), ["code-layer.config.json"]);
 });
 
-test("update from 1.4.0 to 1.5.0: changed files are updated, the binding untouched; a file the person edited blocks it", async () => {
-  // A 1.4.0 installation as this release finds it: the files 1.5.0 changed hold older content the receipt records.
-  const CHANGED = ["shared/i18n.ts", "shared/protocol.ts", "manager/Inspector.tsx", "manager/persist.ts", "runtime/index.ts"];
-  const { ws, project, installDir } = await olderInstallation({ outdated: CHANGED, version: "1.4.0" });
+test("update from 1.6.0 to 1.7.0: changed files are updated, new files installed, the binding untouched; a file the person edited blocks it", async () => {
+  // A 1.6.0 installation as this release finds it: the files 1.7.0 changed hold older content the receipt records,
+  // and the files 1.7.0 added (3D edits through AI requests) are not there.
+  const CHANGED = [
+    "manager/Inspector.tsx",
+    "manager/agent.ts",
+    "manager/components/AgentDialog.tsx",
+    "manager/components/AgentRunReport.tsx",
+    "manager/components/Notices.tsx",
+    "manager/components/SceneSections.tsx",
+    "manager/store.ts",
+    "package.json",
+    "runtime/index.ts",
+    "server/agent/check-result.mjs",
+    "server/agent/confirm.mjs",
+    "server/agent/contract.mjs",
+    "server/agent/messages.confirm.mjs",
+    "server/agent/request-file.mjs",
+    "server/agent/runs.mjs",
+    "server/app.mjs",
+    "server/config.mjs",
+    "server/plugin.mjs",
+    "server/scene-index.mjs",
+    "server/write-routes.mjs",
+    "shared/api-contract.mjs",
+    "shared/messages.en.ts",
+    "shared/messages.zh-Hant.ts",
+    "shared/protocol.ts",
+  ];
+  const ADDED = manifest.files.map((file) => file.path).filter((p) => ["server/scene-build.mjs", "server/scene-edits.mjs", "server/scene-engine.mjs"].includes(p) || p.startsWith("server/blender/"));
+  assert.equal(ADDED.length, 4, ADDED.join(", "));
+  const older = async () => {
+    const made = await olderInstallation({ outdated: CHANGED, version: "1.6.0" });
+    const receipt = readReceipt(made.installDir);
+    for (const relative of ADDED) {
+      fs.rmSync(path.join(made.installDir, relative));
+      delete receipt.files[relative];
+    }
+    fs.rmdirSync(path.join(made.installDir, "server/blender"));
+    writeReceipt(made.installDir, receipt);
+    return made;
+  };
+  const { ws, project, installDir } = await older();
   const bindingFile = path.join(installDir, "code-layer.config.json");
   const binding = fs.readFileSync(bindingFile);
 
   const real = await run({ projectRoot: project, mode: "update" });
-  assert.deepEqual([real.ok, real.result, real.installed.version], [true, "updated", "1.4.0"]);
+  assert.deepEqual([real.ok, real.result, real.installed.version], [true, "updated", "1.6.0"]);
   assert.deepEqual(
     real.actions.filter((a) => a.action !== "write-receipt").map((a) => [a.action, a.path.slice(AT.length + 1)]).sort(),
-    CHANGED.map((p) => ["update", p]).sort(),
+    [...CHANGED.map((p) => ["update", p]), ...ADDED.map((p) => ["install", p])].sort(),
   );
   for (const file of manifest.files) assert.equal(sha(path.join(installDir, file.path)), file.sha256, file.path);
   assert.ok(fs.readFileSync(bindingFile).equals(binding), "the binding is byte-identical");
   assert.equal(readReceipt(installDir).version, manifest.version);
-  assert.equal(manifest.version, "1.5.0");
+  assert.equal(manifest.version, "1.7.0");
 
-  // A second 1.4.0 installation in which the person edited a managed file: nothing is written, the edit stays.
-  const other = await olderInstallation({ outdated: CHANGED, version: "1.4.0" });
+  // A second 1.6.0 installation in which the person edited a managed file: nothing is written, the edit stays.
+  const other = await older();
   const edited = path.join(other.installDir, "manager/Tool.tsx");
   fs.writeFileSync(edited, `// my change\n${fs.readFileSync(edited, "utf8")}`);
   const before = treeHash(other.ws);

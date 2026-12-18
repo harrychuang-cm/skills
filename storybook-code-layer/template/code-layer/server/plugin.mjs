@@ -41,8 +41,12 @@ export function createCodeLayerPlugin({ configDir, extend = null }) {
       server.middlewares.use(API_BASE, (req, res) => {
         void app.handle(req, res);
       });
-      if (app.readOnlyReasons.length > 0) {
+      const reasons = app.readOnlyReasons.filter((r) => r.code !== "no-token-system");
+      if (reasons.length > 0) {
         log.warn(`read-only: ${app.readOnlyReasons.map((r) => `${r.code} (${r.message})`).join("; ")}`);
+      } else if (app.readOnlyReasons.length > 0) {
+        // A scene-only binding is read-only by design, not because something is wrong.
+        log.info(`ready at ${API_BASE} (3D inspection; ${app.config?.scene?.write ? "3D edits through AI requests; no CSS writes" : "read-only"}: the binding has no token system)`);
       } else {
         log.info(`ready at ${API_BASE} (writes ${app.capabilities.write ? "enabled" : "disabled"})`);
       }

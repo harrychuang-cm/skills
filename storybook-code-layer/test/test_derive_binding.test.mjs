@@ -99,6 +99,8 @@ test("identical token files in two directories: the source-of-truth question nam
   assert.deepEqual(alone.binding.tokens.entry, { source: "tokens/tokens.css" });
   assert.ok(alone.binding.tokens.tiers.every((tier) => !("mirror" in tier)));
   assert.equal(alone.binding.workspaceRoot, ".");
+  // Beside the project, in a folder of its own: sibling projects never share a lock or a journal.
+  assert.equal(alone.binding.stateDir, "../.code-layer/fixture-v1-storybook");
   assert.equal(byKey(alone.needsConfirmation, "stateDir")[0].facts.outsideStorybookRoot, true);
   // No token files at all.
   const none = fixtureProject({ mirror: false, outside: false });
@@ -290,4 +292,148 @@ test("lab (optional): the proposal differs from the hand-written binding only in
   for (const key of differing) assert.ok(asked.has(key), `${key} differs (${JSON.stringify(mine[key])} vs ${JSON.stringify(theirs[key])}) and is not among the questions ${[...asked].join(", ")}`);
   // What the evidence settles is the same as what was written by hand.
   for (const key of ["projectId", "tokens.prefix", "tokens.sourceOfTruth", "tokens.readonlySources", "components.classPrefixes", "governance.componentSpecsDir", "workspaceRoot", "stateDir"]) assert.deepEqual(mine[key], theirs[key], key);
+});
+
+/** A minimal binary glTF whose only content is its list of materials. */
+function glb(materials) {
+  let json = Buffer.from(JSON.stringify({ asset: { version: "2.0" }, materials: materials.map((name) => ({ name })) }));
+  if (json.length % 4) json = Buffer.concat([json, Buffer.alloc(4 - (json.length % 4), 0x20)]);
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + json.length, 8);
+  header.writeUInt32LE(json.length, 12);
+  header.writeUInt32LE(0x4e4f534a, 16);
+  return Buffer.concat([header, json]);
+}
+
+/** A workspace folder holding an unrelated project with tokens, and a Storybook without any beside it. */
+function crowdedWorkspace() {
+  const ws = tempDir("code-layer-crowded-");
+  fs.cpSync(path.join(FIXTURE_V1_ROOT, "workspace", "tokens"), path.join(ws, "other-project", "tokens"), { recursive: true });
+  const project = path.join(ws, "little-world");
+  fs.mkdirSync(path.join(project, ".storybook"), { recursive: true });
+  fs.writeFileSync(path.join(project, ".storybook/main.ts"), "export default { stories: ['../src/**/*.stories.tsx'], framework: { name: '@storybook/react-vite', options: {} }, addons: [] };\n");
+  fs.writeFileSync(path.join(project, ".storybook/preview.ts"), "export default {};\n");
+  fs.mkdirSync(path.join(project, "src"), { recursive: true });
+  fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name: "little-world" }));
+  return { ws, project };
+}
+
+test("token files of an unrelated sibling project are never proposed, listed or used as a fallback", async () => {
+  const { ws, project } = crowdedWorkspace();
+  const before = treeHash(ws);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, codes(result)], [false, "refused", ["token-entry-not-found"]]);
+  assert.equal(JSON.stringify(result).includes("other-project"), false, "the other project is not mentioned");
+  assert.equal(treeHash(ws), before, "derivation reads only");
+});
+
+test("a three.js project without tokens gets a scene-only proposal from its models, palette and object list", async () => {
+  const { ws, project } = crowdedWorkspace();
+  const pkg = { name: "little-world", dependencies: { three: "^0.187.0" } };
+  fs.writeFileSync(path.join(project, "package.json"), JSON.stringify(pkg));
+  fs.mkdirSync(path.join(project, "models"), { recursive: true });
+  fs.writeFileSync(path.join(project, "models/bunny.glb"), glb(["clay-pink", "clay-cloud", "clay-ink"]));
+  fs.writeFileSync(path.join(project, "models/tree.glb"), glb(["clay-leaf", "clay-bark"]));
+  fs.writeFileSync(path.join(project, "models/cat.glb"), glb(["clay-orange", "clay-ink"]));
+  fs.writeFileSync(path.join(project, "models/manifest.json"), JSON.stringify({ bunny: {}, tree: {}, cat: {} }));
+  fs.mkdirSync(path.join(project, "blender"), { recursive: true });
+  const names = ["pink", "cloud", "ink", "leaf", "bark", "orange", "sky", "stone", "gold"];
+  fs.writeFileSync(path.join(project, "blender/clay.py"), `PREVIEW = "#F3EDE3"\n\nPALETTE = {\n${names.map((n, i) => `    "${n}": "#${String(i).repeat(6).slice(0, 6)}",`).join("\n")}\n}\n`);
+  // A built copy the .gitignore names is not a source.
+  fs.writeFileSync(path.join(project, ".gitignore"), "site-dist\n");
+  fs.mkdirSync(path.join(project, "site-dist/models"), { recursive: true });
+  fs.writeFileSync(path.join(project, "site-dist/models/manifest.json"), JSON.stringify({ bunny: {}, tree: {}, cat: {} }));
+
+  const before = treeHash(ws);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, result.issues.filter((i) => i.severity === "error")], [true, "proposed", []]);
+  assert.equal(treeHash(ws), before, "derivation reads only");
+  assert.deepEqual(result.binding, {
+    schemaVersion: 1,
+    projectId: "little-world",
+    apiPath: "/__code-layer",
+    workspaceRoot: ".",
+    stateDir: "../.code-layer/little-world",
+    scene: { materialToken: "^clay-(.+)$", palette: { source: "blender/clay.py", block: "PALETTE" }, components: { source: "models/manifest.json" } },
+  });
+  assert.deepEqual(result.needsConfirmation.map((item) => item.key).sort(), ["scene.components", "scene.materialToken", "scene.palette", "stateDir"]);
+  assert.deepEqual(byKey(result.needsConfirmation, "scene.components")[0].options, [{ source: "models/manifest.json" }], "the gitignored copy is not offered");
+  const palette = byKey(result.needsConfirmation, "scene.palette")[0];
+  assert.deepEqual(palette.facts.candidates[0], { source: "blender/clay.py", block: "PALETTE", colors: 9, covered: 6 });
+  assert.equal(JSON.stringify(result).includes("other-project"), false);
+  // The proposal is a valid binding.
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig(result.binding, { projectRoot: project });
+  assert.equal(config.tokens, null);
+  assert.equal(config.scene.materialToken, "^clay-(.+)$");
+});
+
+/** The scene-only project of the test above, with a .blend source and a picture per object and a Blender on this machine. */
+function blenderProject({ script } = {}) {
+  const { ws, project } = crowdedWorkspace();
+  const fakeBlender = path.join(ws, "Blender.app", "blender");
+  fs.mkdirSync(path.dirname(fakeBlender), { recursive: true });
+  fs.writeFileSync(fakeBlender, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+  const scripts = {
+    lint: "eslint . && prettier --check .",
+    models: script ?? `${fakeBlender} -b --python-exit-code 1 -P blender/export.py --`,
+    build: `${fakeBlender} -b --python-exit-code 1 -P blender/build.py --`,
+  };
+  fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name: "little-world", dependencies: { three: "^0.187.0" }, scripts }));
+  fs.mkdirSync(path.join(project, "models"), { recursive: true });
+  fs.mkdirSync(path.join(project, "previews"), { recursive: true });
+  fs.mkdirSync(path.join(project, "blender/source"), { recursive: true });
+  const objects = { bunny: ["clay-pink", "clay-cloud", "clay-ink"], tree: ["clay-leaf", "clay-bark"], cat: ["clay-orange", "clay-ink"] };
+  for (const [name, materials] of Object.entries(objects)) {
+    fs.writeFileSync(path.join(project, `models/${name}.glb`), glb(materials));
+    fs.writeFileSync(path.join(project, `previews/${name}.png`), "png");
+    fs.writeFileSync(path.join(project, `blender/source/${name}.blend`), "BLENDER");
+    fs.writeFileSync(path.join(project, `blender/source/${name}.blend1`), "backup");
+  }
+  fs.writeFileSync(path.join(project, "models/manifest.json"), JSON.stringify({ bunny: {}, tree: {}, cat: {} }));
+  const names = ["pink", "cloud", "ink", "leaf", "bark", "orange", "sky", "stone", "gold"];
+  fs.writeFileSync(path.join(project, "blender/clay.py"), `PALETTE = {\n${names.map((n, i) => `    "${n}": "#${String(i).repeat(6).slice(0, 6)}",`).join("\n")}\n}\n`);
+  fs.writeFileSync(path.join(project, "blender/export.py"), "import bpy\n");
+  fs.writeFileSync(path.join(project, "blender/build.py"), "import bpy\n");
+  return { ws, project, fakeBlender };
+}
+
+test("a scene-only proposal offers scene.write from the .blend sources and the export script, outside the binding", async () => {
+  const { ws, project, fakeBlender } = blenderProject();
+  const before = treeHash(ws);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result], [true, "proposed"]);
+  assert.equal(treeHash(ws), before, "derivation reads only and starts nothing");
+  assert.equal("write" in result.binding.scene, false, "scene.write is never in the proposed binding");
+  const [item] = byKey(result.needsConfirmation, "scene.write");
+  const write = {
+    blender: fakeBlender,
+    source: "blender/source/{object}.blend",
+    export: { args: ["-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "1", "-P", "blender/export.py", "--", "{objects}"] },
+    outputs: ["models/{object}.glb", "models/manifest.json", "previews/{object}.png"],
+  };
+  assert.deepEqual(item.proposed, write, "the export script wins over the build script; the one with && is skipped");
+  assert.deepEqual(item.facts.argumentsAdded, ["--factory-startup", "--disable-autoexec"]);
+  assert.match(item.question, /left out of the binding/);
+  assert.match(byKey(result.needsConfirmation, "stateDir")[0].question, /backups of every imported 3D change/);
+  // Once confirmed, it is a valid binding.
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig({ ...result.binding, scene: { ...result.binding.scene, write } }, { projectRoot: project });
+  assert.deepEqual(config.scene.write.rel, { source: "blender/source/{object}.blend", outputs: write.outputs });
+});
+
+test("scene.write is not proposed when the export enables embedded scripts or no Blender script exists", async () => {
+  const unsafe = blenderProject({ script: "blender -b -y -P blender/export.py --" });
+  const refused = await derive({ projectRoot: unsafe.project });
+  assert.equal(byKey(refused.needsConfirmation, "scene.write").length, 0);
+  assert.ok(refused.notes.some((note) => /enables scripts embedded/.test(note)), refused.notes.join("\n"));
+  assert.ok(refused.notes.some((note) => /nothing can be written/.test(note)));
+
+  const none = blenderProject({ script: "node scripts/models.mjs" });
+  fs.writeFileSync(path.join(none.project, "package.json"), JSON.stringify({ name: "little-world", dependencies: { three: "^0.187.0" }, scripts: { models: "node scripts/models.mjs" } }));
+  const missing = await derive({ projectRoot: none.project });
+  assert.equal(byKey(missing.needsConfirmation, "scene.write").length, 0);
+  assert.ok(missing.notes.some((note) => /no package\.json script runs Blender/.test(note)), missing.notes.join("\n"));
 });

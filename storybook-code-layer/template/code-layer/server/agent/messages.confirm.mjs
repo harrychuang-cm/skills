@@ -23,6 +23,8 @@ export const CONFIRM_TEXT = {
     original: "原本的需求",
     truncated: (n, limit = SUMMARY_TEXT_LIMIT) => `（只顯示前 ${limit} 字，全文 ${n} 字）`,
     cost: "每次請求會使用你自己帳號的額度。AI 在專案的複本上工作，結果通過檢查才會寫入，而且可以還原。",
+    sceneAllowed: (file) => [`${file}（只改既有色票的色碼）`, "部件改用哪個既有色票"],
+    sceneNote: "AI 改完並通過檢查後，Code Layer 會在複本裡用 Blender 更新受影響的模型（不執行 .blend 內嵌的腳本），再執行專案自己的匯出。",
     code: (code) => `在 Storybook 的對話框輸入這個代碼以允許：${code}`,
   },
   en: {
@@ -41,6 +43,8 @@ export const CONFIRM_TEXT = {
     original: "Original request",
     truncated: (n, limit = SUMMARY_TEXT_LIMIT) => `(first ${limit} of ${n} characters shown)`,
     cost: "Each request uses your own account's quota. The agent works on a copy of the project; its result is written only after it passes the checks, and it can be undone.",
+    sceneAllowed: (file) => [`${file} (colors of existing palette entries only)`, "which existing palette token a part uses"],
+    sceneNote: "Once the agent's change passes the checks, Code Layer updates the affected models with Blender in the copy (scripts embedded in .blend files do not run), then runs the project's own export.",
     code: (code) => `To allow it, type this code in the Storybook dialog: ${code}`,
   },
 };

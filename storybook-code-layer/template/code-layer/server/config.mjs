@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { API_BASE } from "../shared/api-contract.mjs";
+import { isInside, relativePosix } from "./paths.mjs";
 
 export const CONFIG_FILE_NAME = "code-layer.config.json";
 
@@ -26,6 +27,7 @@ const DEFAULT_LIMITS = {
 
 export const AGENT_CONFIRM_MODES = ["native-dialog", "terminal-code", "off"];
 const AGENT_DEFAULTS = { maxFiles: 20000, maxBytes: 500 * 1024 * 1024, timeoutMs: 300000 };
+const SCENE_WRITE_DEFAULTS = { exportTimeoutMs: 900000, maxObjects: 12 };
 
 export const LOCALES = ["zh-Hant", "en"];
 export const DEFAULT_PAIRING = { containerSuffix: "-container-color", contentSuffix: "-text-color" };
@@ -53,18 +55,32 @@ export function loadConfig({ projectRoot, configFile }) {
 
 export function resolveConfig(raw, { projectRoot, configFile = null }) {
   requireType(raw, "object", "config");
-  onlyKeys(raw, ["schemaVersion", "projectId", "apiPath", "workspaceRoot", "stateDir", "locale", "tokens", "components", "checks", "governance", "postApply", "limits", "agent"], "config");
+  onlyKeys(raw, ["schemaVersion", "projectId", "apiPath", "workspaceRoot", "stateDir", "locale", "tokens", "components", "checks", "governance", "postApply", "limits", "agent", "scene"], "config");
   if (raw.schemaVersion !== 1) throw new ConfigError("config.schemaVersion must be 1");
   requireType(raw.projectId, "string", "config.projectId");
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(raw.projectId)) throw new ConfigError("config.projectId must be kebab-case");
   if ((raw.apiPath ?? API_BASE) !== API_BASE) throw new ConfigError(`config.apiPath must be ${API_BASE}`);
   const abs = (value, where) => path.resolve(projectRoot, requireType(value, "string", where));
 
-  const tokens = requireType(raw.tokens, "object", "config.tokens");
-  onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
-  requireType(tokens.prefix, "string", "config.tokens.prefix");
-  const entry = requireType(tokens.entry, "object", "config.tokens.entry");
-  const tiers = requireType(tokens.tiers, "array", "config.tokens.tiers").map((tier, index) => {
+  // A binding describes a CSS token system, a 3D scene, or both. Without tokens
+  // the server only inspects (read-only, reason "no-token-system").
+  if (raw.tokens === undefined && raw.scene === undefined) {
+    throw new ConfigError("config needs tokens (a CSS token system), scene (3D inspection), or both");
+  }
+  const scene = resolveScene(raw.scene, abs);
+  const hasTokens = raw.tokens !== undefined;
+  const tokens = hasTokens ? requireType(raw.tokens, "object", "config.tokens") : null;
+  if (tokens && scene?.write) {
+    // With tokens, AI runs change stylesheets; 3D edits are for a binding without them.
+    throw new ConfigError("config.scene.write is for a binding without tokens: with config.tokens, AI requests change stylesheets only");
+  }
+  if (tokens) {
+    onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
+    requireType(tokens.prefix, "string", "config.tokens.prefix");
+    requireType(tokens.entry, "object", "config.tokens.entry");
+  }
+  const entry = tokens ? tokens.entry : null;
+  const tiers = (tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : []).map((tier, index) => {
     const where = `config.tokens.tiers[${index}]`;
     requireType(tier, "object", where);
     onlyKeys(tier, ["tier", "source", "mirror", "writable"], where);
@@ -84,7 +100,8 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     throw new ConfigError(`config.locale must be one of ${LOCALES.join(", ")}`);
   }
 
-  const components = requireType(raw.components, "object", "config.components");
+  // Component stylesheets belong to the token system: optional without one.
+  const components = requireType(raw.components ?? (hasTokens ? undefined : { roots: [] }), "object", "config.components");
   onlyKeys(components, ["roots", "classPrefixes"], "config.components");
 
   const checks = requireType(raw.checks ?? [], "array", "config.checks").map((check, index) => {
@@ -157,26 +174,43 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   });
 
   const agent = resolveAgent(raw.agent);
+  const workspaceRoot = abs(raw.workspaceRoot ?? ".", "config.workspaceRoot");
+  if (scene?.write) {
+    // A run works on a copy of the workspace: everything it reads or regenerates must be inside it.
+    const inside = (file, where) => {
+      if (!isInside(workspaceRoot, file)) throw new ConfigError(`${where} must be inside the workspace root`);
+      return relativePosix(workspaceRoot, file);
+    };
+    inside(scene.palette.source, "config.scene.palette.source");
+    if (scene.components.source) inside(scene.components.source, "config.scene.components.source");
+    scene.write.rel = {
+      source: inside(scene.write.source, "config.scene.write.source"),
+      outputs: scene.write.outputs.map((file, i) => inside(file, `config.scene.write.outputs[${i}]`)),
+    };
+  }
 
   return {
     configFile,
     projectRoot,
     projectId: raw.projectId,
     apiPath: API_BASE,
-    workspaceRoot: abs(raw.workspaceRoot ?? ".", "config.workspaceRoot"),
+    workspaceRoot,
     stateDir: abs(requireType(raw.stateDir, "string", "config.stateDir"), "config.stateDir"),
     locale: raw.locale ?? null,
-    tokens: {
-      prefix: tokens.prefix,
-      entry: {
-        source: abs(entry.source, "config.tokens.entry.source"),
-        mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,
-      },
-      tiers,
-      readonlySources: requireType(tokens.readonlySources ?? [], "array", "config.tokens.readonlySources").map((p, i) =>
-        abs(p, `config.tokens.readonlySources[${i}]`),
-      ),
-    },
+    tokens: tokens
+      ? {
+          prefix: tokens.prefix,
+          entry: {
+            source: abs(entry.source, "config.tokens.entry.source"),
+            mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,
+          },
+          tiers,
+          readonlySources: requireType(tokens.readonlySources ?? [], "array", "config.tokens.readonlySources").map((p, i) =>
+            abs(p, `config.tokens.readonlySources[${i}]`),
+          ),
+        }
+      : null,
+    scene,
     components: {
       roots: requireType(components.roots, "array", "config.components.roots").map((p, i) => abs(p, `config.components.roots[${i}]`)),
       classPrefixes: requireType(components.classPrefixes ?? [], "array", "config.components.classPrefixes"),
@@ -186,6 +220,148 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     postApply,
     agent,
     limits: { ...DEFAULT_LIMITS, ...(raw.limits ?? {}) },
+  };
+}
+
+/**
+ * The optional `scene` key: how 3D objects in the stories map to the project's
+ * sources. Every key is optional; `{}` still turns on nothing more than the
+ * zero-configuration inspection that runs anyway. Returns null when absent.
+ *   palette:       { source, block? } a file of named hex colors; block limits it to the
+ *                  first brace-delimited block after that name (e.g. a Python dict PALETTE)
+ *   materialToken: a regular expression whose first capture group is the token name
+ *   components:    { source } a JSON file whose top-level keys are object names, or { names }
+ *   units:         shown after dimensions (e.g. "m")
+ */
+function resolveScene(raw, abs) {
+  if (raw === undefined) return null;
+  requireType(raw, "object", "config.scene");
+  onlyKeys(raw, ["palette", "materialToken", "components", "units", "write"], "config.scene");
+  let palette = null;
+  if (raw.palette !== undefined) {
+    requireType(raw.palette, "object", "config.scene.palette");
+    onlyKeys(raw.palette, ["source", "block"], "config.scene.palette");
+    if (raw.palette.block !== undefined && (typeof raw.palette.block !== "string" || !/^[A-Za-z_$][\w$.-]*$/.test(raw.palette.block))) {
+      throw new ConfigError("config.scene.palette.block must be a name (letters, digits, _ . -)");
+    }
+    palette = { source: abs(raw.palette.source, "config.scene.palette.source"), block: raw.palette.block ?? null };
+  }
+  let materialToken = null;
+  if (raw.materialToken !== undefined) {
+    requireType(raw.materialToken, "string", "config.scene.materialToken");
+    let pattern;
+    try {
+      pattern = new RegExp(raw.materialToken);
+    } catch (error) {
+      throw new ConfigError(`config.scene.materialToken is not a regular expression: ${error.message}`);
+    }
+    // One capture group at least: it is the token name.
+    if (new RegExp(`${pattern.source}|`).exec("").length < 2) throw new ConfigError("config.scene.materialToken needs a capture group: the token name");
+    materialToken = raw.materialToken;
+  }
+  let components = null;
+  if (raw.components !== undefined) {
+    requireType(raw.components, "object", "config.scene.components");
+    onlyKeys(raw.components, ["source", "names"], "config.scene.components");
+    if ((raw.components.source === undefined) === (raw.components.names === undefined)) {
+      throw new ConfigError("config.scene.components needs exactly one of source (a JSON file) or names (a list)");
+    }
+    if (raw.components.names !== undefined) {
+      requireType(raw.components.names, "array", "config.scene.components.names");
+      if (!raw.components.names.every((name) => typeof name === "string" && name !== "")) throw new ConfigError("config.scene.components.names must be non-empty strings");
+    }
+    components = {
+      source: raw.components.source === undefined ? null : abs(raw.components.source, "config.scene.components.source"),
+      names: raw.components.names ?? null,
+    };
+  }
+  if (raw.units !== undefined && (typeof raw.units !== "string" || raw.units.length > 8)) throw new ConfigError("config.scene.units must be a short string");
+  const scene = { palette, materialToken, components, units: raw.units ?? null, write: null };
+  scene.write = resolveSceneWrite(raw.write, abs, scene);
+  return scene;
+}
+
+/**
+ * `^prefix(.+)suffix$` with literal prefix and suffix: how a token's material
+ * is named, so a part can be given a token's material. Null for any other pattern.
+ */
+export function materialAffix(pattern) {
+  const literal = String.raw`(?:\\[^A-Za-z0-9]|[^\\()[\]{}.*+?^$|])*`;
+  const match = new RegExp(String.raw`^\^(${literal})\((?:\.\+|\[\^[^\]\\]+\]\+)\)(${literal})\$$`).exec(pattern ?? "");
+  if (!match) return null;
+  const unescape = (text) => text.replace(/\\(.)/g, "$1");
+  return { prefix: unescape(match[1]), suffix: unescape(match[2]) };
+}
+
+/**
+ * The optional `scene.write` key: AI edits of 3D objects. Code Layer applies
+ * them to the objects' Blender sources in a copy of the workspace, then runs
+ * the project's own export there.
+ *   blender:    absolute path of the Blender executable
+ *   source:     the source file of an object, with {object} (e.g. blender/source/{object}.blend)
+ *   export:     { args, timeoutMs? } Blender arguments of the project's export; the element
+ *               {objects} becomes the affected object names; must run in the background and
+ *               with embedded scripts disabled
+ *   outputs:    files the export regenerates; {object} marks one per object (one must be its .glb)
+ *   maxObjects: how many objects one request may affect (each is exported and rendered again)
+ */
+function resolveSceneWrite(raw, abs, scene) {
+  if (raw === undefined) return null;
+  requireType(raw, "object", "config.scene.write");
+  onlyKeys(raw, ["blender", "source", "export", "outputs", "maxObjects"], "config.scene.write");
+  if (!scene.palette || !scene.components || !scene.materialToken) {
+    throw new ConfigError("config.scene.write needs scene.palette, scene.components and scene.materialToken");
+  }
+  const affix = materialAffix(scene.materialToken);
+  if (!affix) {
+    throw new ConfigError("config.scene.write needs config.scene.materialToken of the form ^prefix(.+)suffix$ with literal text around the group, so the material of a token can be named");
+  }
+  if (typeof raw.blender !== "string" || !path.isAbsolute(raw.blender)) {
+    throw new ConfigError("config.scene.write.blender must be the absolute path of the Blender executable");
+  }
+  const template = (value, where, needsObject) => {
+    requireType(value, "string", where);
+    if (value === "" || path.isAbsolute(value) || value.includes("\0")) throw new ConfigError(`${where} must be a path relative to the project root`);
+    const placeholders = value.match(/\{[^}]*\}/g) ?? [];
+    if (placeholders.some((p) => p !== "{object}") || placeholders.length > 1) throw new ConfigError(`${where} may contain only one placeholder, {object}`);
+    if (needsObject && placeholders.length === 0) throw new ConfigError(`${where} must contain {object}`);
+    return abs(value, where);
+  };
+  const source = template(raw.source, "config.scene.write.source", true);
+  if (!source.endsWith(".blend")) throw new ConfigError("config.scene.write.source must name a .blend file");
+  requireType(raw.export, "object", "config.scene.write.export");
+  onlyKeys(raw.export, ["args", "timeoutMs"], "config.scene.write.export");
+  const args = requireType(raw.export.args, "array", "config.scene.write.export.args");
+  if (args.length > 64 || !args.every((arg) => typeof arg === "string" && arg.length > 0 && arg.length <= 1000)) {
+    throw new ConfigError("config.scene.write.export.args must be 1 to 64 non-empty strings");
+  }
+  if (args.filter((arg) => arg === "{objects}").length !== 1 || args.some((arg) => arg !== "{objects}" && arg.includes("{objects}"))) {
+    throw new ConfigError("config.scene.write.export.args must contain the element {objects} once, by itself");
+  }
+  if (!args.includes("-b") && !args.includes("--background")) throw new ConfigError("config.scene.write.export.args must contain -b: Blender runs without its window");
+  if (!args.includes("--disable-autoexec") && !args.includes("-666")) {
+    throw new ConfigError("config.scene.write.export.args must contain --disable-autoexec: scripts embedded in the copy's .blend files must not run");
+  }
+  if (args.includes("-y") || args.includes("--enable-autoexec")) throw new ConfigError("config.scene.write.export.args must not enable embedded scripts");
+  const positive = (value, fallback, where, max = Infinity) => {
+    if (value === undefined) return fallback;
+    if (!Number.isInteger(value) || value <= 0 || value > max) throw new ConfigError(`${where} must be a positive integer${Number.isFinite(max) ? ` up to ${max}` : ""}`);
+    return value;
+  };
+  const outputsRaw = requireType(raw.outputs, "array", "config.scene.write.outputs");
+  if (outputsRaw.length === 0 || outputsRaw.length > 16) throw new ConfigError("config.scene.write.outputs must list 1 to 16 files");
+  const outputs = outputsRaw.map((value, i) => template(value, `config.scene.write.outputs[${i}]`, false));
+  if (!outputs.some((file) => file.includes("{object}") && /\.glb$/i.test(file))) {
+    throw new ConfigError("config.scene.write.outputs must include the model of each object: a .glb path with {object}");
+  }
+  return {
+    blender: raw.blender,
+    source,
+    exportArgs: [...args],
+    exportTimeoutMs: positive(raw.export.timeoutMs, SCENE_WRITE_DEFAULTS.exportTimeoutMs, "config.scene.write.export.timeoutMs"),
+    outputs,
+    maxObjects: positive(raw.maxObjects, SCENE_WRITE_DEFAULTS.maxObjects, "config.scene.write.maxObjects", 200),
+    affix,
   };
 }
 
