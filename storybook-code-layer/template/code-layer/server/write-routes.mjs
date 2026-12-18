@@ -4,6 +4,7 @@
 import { ApiError, ID_PATTERN } from "../shared/api-contract.mjs";
 import { registerAgentRoutes, registerReadOnlyAgentRoutes } from "./agent/routes.mjs";
 import { createSceneEngine } from "./scene-engine.mjs";
+import { loadTypeScript, locate, planSwap, previewImage, swapObjects } from "./scene-swap.mjs";
 import { createEngine } from "./transaction.mjs";
 
 function applyIdBody(body) {
@@ -92,9 +93,35 @@ export async function extendWithWrites(app, agentOptions = {}) {
   registerAgentRoutes(app, engine, agentOptions);
 }
 
-/** A scene-only binding with `scene.write`: CSS writes stay unavailable (no-token-system), 3D edits by AI runs do not. */
+/** A scene-only binding with `scene.write` or `scene.swap`: CSS writes stay unavailable (no-token-system), 3D edits and swaps do not. */
 function sceneWritable(app) {
-  return Boolean(app.config?.scene?.write) && !app.config.tokens && app.readOnlyReasons.every((r) => r.code === "no-token-system");
+  return Boolean(app.config?.scene?.write || app.config?.scene?.swap) && !app.config.tokens && app.readOnlyReasons.every((r) => r.code === "no-token-system");
+}
+
+function objectBody(body, keys) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw new ApiError("schema-invalid", "body must be an object");
+  for (const key of Object.keys(body)) if (!keys.includes(key)) throw new ApiError("schema-invalid", `body has unknown key "${key}"`);
+  return body;
+}
+
+/** Swaps of placed objects (scene-swap.mjs): locate, swap, the object list and preview images. */
+function registerSwapRoutes(app, engine) {
+  const config = app.config;
+  const ts = () => loadTypeScript(config.projectRoot);
+  app.routes.set("GET /scene/objects", { handler: () => ({ ok: true, objects: swapObjects(config), typescript: Boolean(ts()), maxLines: config.scene.swap.maxLines }) });
+  app.routes.set("GET /scene/preview/:object", { handler: ({ params }) => previewImage(config, params.object) });
+  app.routes.set("POST /scene/locate", {
+    handler: ({ body }) => {
+      const request = objectBody(body, ["storyFile", "object"]);
+      return { ok: true, ...locate({ config, ts: ts(), graph: app.graph, storyFile: request.storyFile, object: request.object }) };
+    },
+  });
+  app.routes.set("POST /scene/swap", {
+    handler: ({ body }) => {
+      const plan = planSwap({ config, ts: ts(), body });
+      return engine.applySwap(plan, { object: body.object, to: body.to });
+    },
+  });
 }
 
 function extendWithSceneWrites(app, agentOptions) {
@@ -110,5 +137,6 @@ function extendWithSceneWrites(app, agentOptions) {
       return engine.applyReport(params.id);
     },
   });
+  if (app.config.scene.swap) registerSwapRoutes(app, engine);
   registerAgentRoutes(app, engine, agentOptions);
 }

@@ -24,6 +24,7 @@ import { emitToPreview, onPreview } from "./manager/channel";
 import { CanvasInspector } from "./manager/Inspector";
 import { loadViewerLocale, recallSelection, rememberSelection } from "./manager/persist";
 import { store } from "./manager/store";
+import { keepStorybookApi } from "./manager/storybook";
 import { Tool } from "./manager/Tool";
 
 const FLAG = "__CODE_LAYER_MANAGER__";
@@ -50,7 +51,9 @@ if (!scope[FLAG]) {
   // The language the person chose in the panel last time; every language change re-renders the panel.
   setViewerLocale(loadViewerLocale());
   onLocaleChange(() => store.set({ localeTick: store.get().localeTick + 1 }));
-  addons.register(ADDON_ID, () => {
+  addons.register(ADDON_ID, (api) => {
+    // Which file a story comes from: swapping a placed 3D object searches that story's code.
+    keepStorybookApi(api);
     onPreview(EVENTS.ready, () => {
       syncPreview();
       announceLocale();

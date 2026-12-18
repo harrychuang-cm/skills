@@ -40,6 +40,12 @@ export const EVENTS = {
   /** manager → preview: reload the preview, so models replaced by an AI import (or its undo) are loaded again. */
   reload: "code-layer/reload",
   /**
+   * manager → preview: a placed object is swapped (`object` → `to`; `phase` "expect" before the write, "written"
+   * after it, "cancel" when nothing was written). The story updates through hot reload: the preview selects the
+   * new object that appears where the old one was, or clears the selection when none does.
+   */
+  selectSwapped: "code-layer/select-swapped",
+  /**
    * manager → preview: the language the viewer chose in the panel (null: none). The preview cannot read
    * the manager's storage (under composition it can be another origin), so the manager tells it.
    */

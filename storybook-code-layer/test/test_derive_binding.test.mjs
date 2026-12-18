@@ -437,3 +437,29 @@ test("scene.write is not proposed when the export enables embedded scripts or no
   assert.equal(byKey(missing.needsConfirmation, "scene.write").length, 0);
   assert.ok(missing.notes.some((note) => /no package\.json script runs Blender/.test(note)), missing.notes.join("\n"));
 });
+
+test("a scene-only proposal offers scene.swap when the project has typescript and code; never in the binding", async () => {
+  const { project } = blenderProject();
+  // Without typescript: not proposed, and said why.
+  const without = await derive({ projectRoot: project });
+  assert.equal(byKey(without.needsConfirmation, "scene.swap").length, 0);
+  assert.ok(without.notes.some((note) => /scene\.swap is not proposed: the project has no typescript/.test(note)), without.notes.join("\n"));
+  fs.mkdirSync(path.join(project, "node_modules/typescript"), { recursive: true });
+  fs.writeFileSync(path.join(project, "node_modules/typescript/package.json"), JSON.stringify({ name: "typescript", main: "index.js" }));
+  fs.writeFileSync(path.join(project, "node_modules/typescript/index.js"), "module.exports = {};\n");
+  fs.mkdirSync(path.join(project, "src/site"), { recursive: true });
+  fs.writeFileSync(path.join(project, "src/site/Page.tsx"), "export const PARADE = [['bunny', 1]];\n");
+  fs.writeFileSync(path.join(project, "src/places.ts"), "export const places = [];\n");
+  fs.writeFileSync(path.join(project, "models/manifest.json"), JSON.stringify({ bunny: { size: [1, 0.5, 1.2] }, tree: { size: [1, 1, 2] }, cat: { size: [0.6, 1, 0.8] } }));
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result], [true, "proposed"]);
+  assert.equal("swap" in result.binding.scene, false, "scene.swap is never in the proposed binding");
+  const [item] = byKey(result.needsConfirmation, "scene.swap");
+  const swap = { files: ["src/**/*.{ts,tsx}"], preview: "previews/{object}.png", size: { key: "size", width: 0, height: 2 } };
+  assert.deepEqual(item.proposed, swap);
+  assert.match(item.question, /left out of the binding/);
+  assert.deepEqual(item.facts.size, { key: "size", count: 3, of: 3 });
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig({ ...result.binding, scene: { ...result.binding.scene, swap } }, { projectRoot: project });
+  assert.equal(config.scene.swap.maxLines, 30);
+});

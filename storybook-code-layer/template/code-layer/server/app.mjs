@@ -52,8 +52,10 @@ const defaultLog = {
  * directory must be outside all of them.
  * notifyChanged(absPaths): ask the watcher to re-announce written files.
  * extend(app): lets later modules (the transaction) add routes and state.
+ * graph: { imports(absPath) → absolute paths it imports, or null when not loaded }, the dev
+ * server's module graph (swaps follow it from a story's file); null on a bare server.
  */
-export async function createApp({ projectRoot, configFile, servedRoots = [projectRoot], log = defaultLog, notifyChanged = () => {}, extend = null, postcss: injectedPostcss = null }) {
+export async function createApp({ projectRoot, configFile, servedRoots = [projectRoot], log = defaultLog, notifyChanged = () => {}, extend = null, postcss: injectedPostcss = null, graph = null }) {
   const session = crypto.randomBytes(32).toString("base64url");
   // Not a secret: lets a page notice that the dev server it talks to is no longer the one it loaded from.
   const instance = crypto.randomBytes(6).toString("base64url");
@@ -70,11 +72,11 @@ export async function createApp({ projectRoot, configFile, servedRoots = [projec
   }
   if (config && !config.tokens) {
     // A scene-only binding: no CSS to parse or write, so no PostCSS and no token engine.
-    // With scene.write, 3D objects still change through AI runs (write-routes.mjs).
+    // With scene.write, 3D objects still change through AI runs; with scene.swap, placed objects can be swapped (write-routes.mjs).
     readOnlyReasons.push({
       code: "no-token-system",
-      message: config.scene?.write
-        ? "The binding has no token system: CSS tokens cannot be edited here; 3D objects change only through AI requests."
+      message: config.scene?.write || config.scene?.swap
+        ? `The binding has no token system: CSS tokens cannot be edited here; 3D objects change only through ${[config.scene.write ? "AI requests" : null, config.scene.swap ? "swaps" : null].filter(Boolean).join(" and ")}.`
         : "The binding has no token system: CSS tokens cannot be edited here; 3D objects are inspected read-only.",
     });
     if (servedRoots.some((root) => root && isInside(root, config.stateDir))) {
@@ -106,6 +108,7 @@ export async function createApp({ projectRoot, configFile, servedRoots = [projec
     configFile,
     log,
     notifyChanged,
+    graph,
     get config() {
       return config;
     },

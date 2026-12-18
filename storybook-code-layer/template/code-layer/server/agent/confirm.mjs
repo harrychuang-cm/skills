@@ -58,11 +58,11 @@ export function confirmationSummary({ locale, projectId, element, runner, allowe
     `${t.project}${t.colon}${projectId}`,
     `${t.element}${t.colon}${element}`,
     `${t.runner}${t.colon}${runner}`,
-    `${t.allowed}${t.colon}${(scene ? t.sceneAllowed(scene.palette) : allowed).join(", ")}`,
+    `${t.allowed}${t.colon}${(scene && !scene.swap ? t.sceneAllowed(scene.palette) : allowed).join(", ")}`,
     "",
     ...request,
     "",
-    ...(scene ? [t.sceneNote, ""] : []),
+    ...(scene?.swap ? [t.swapNote, ""] : scene ? [t.sceneNote, ""] : []),
     t.cost,
   ].join("\n");
 }

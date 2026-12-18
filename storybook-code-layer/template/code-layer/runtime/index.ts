@@ -152,6 +152,7 @@ export class Runtime {
       }),
       // An AI import replaced model files: the story's loaders cache them, so the page loads again; the selection is restored from its descriptor.
       onManager(c, EVENTS.reload, () => window.location.reload()),
+      onManager<{ phase?: "expect" | "written" | "cancel"; object: string; to: string }>(c, EVENTS.selectSwapped, (p) => this.swapEvent(p.phase ?? "written", p.object, p.to)),
       onManager<{ armId: string; draftIds: string[] }>(c, EVENTS.applyArm, (p) => void this.arm(p.armId, p.draftIds)),
       onManager<{ armId: string; draftIds: string[] }>(c, EVENTS.applyCancel, (p) => {
         this.live.unsettleLocal(p.draftIds);
@@ -225,7 +226,7 @@ export class Runtime {
     if (this.active) {
       this.emitTokenValues();
       this.scheduleLayout();
-      if (this.selectedDescriptor) this.restoreFrom(this.selectedDescriptor, "hmr");
+      if (this.selectedDescriptor && !this.swapPending()) this.restoreFrom(this.selectedDescriptor, "hmr");
     }
   }
 
@@ -282,7 +283,7 @@ export class Runtime {
     this.live.setActive(true);
     this.emitTokenValues();
     this.emitLayout();
-    if (this.selectedDescriptor) this.restoreFrom(this.selectedDescriptor, "restore");
+    if (this.selectedDescriptor && !this.swapPending()) this.restoreFrom(this.selectedDescriptor, "restore");
   }
 
   private deactivate(): void {
@@ -350,7 +351,7 @@ export class Runtime {
     this.evaluate();
     if (this.active) {
       this.emitTokenValues();
-      if (this.selectedDescriptor) this.restoreFrom(this.selectedDescriptor, "restore");
+      if (this.selectedDescriptor && !this.swapPending()) this.restoreFrom(this.selectedDescriptor, "restore");
     }
   }
 
@@ -369,7 +370,7 @@ export class Runtime {
     this.evaluate();
     this.lastLayout = "";
     this.scheduleLayout();
-    if (this.active && this.selectedDescriptor) this.restoreFrom(this.selectedDescriptor, "hmr");
+    if (this.active && this.selectedDescriptor && !this.swapPending()) this.restoreFrom(this.selectedDescriptor, "hmr");
   }
 
   private async storyMetaFor(storyId: string | null): Promise<{ title: string; name: string } | null> {
@@ -640,6 +641,91 @@ export class Runtime {
     this.restoreTimer = window.setTimeout(() => {
       if (this.active && this.selectedDescriptor === descriptor) this.restore3d(descriptor, reason, attempt + 1);
     }, 250);
+  }
+
+  private swapTimer = 0;
+  /** Where the swapped object was, taken before the write: hot reload can replace it before the write is answered. */
+  private swapWas: { from: string; to: string; at: number; before: Set<Obj3D>; near: [number, number, number] | null; path: string | null; rect: [number, number, number, number] | null } | null = null;
+
+  /** While a swap is written and its hot reload lands, the old selection is not restored: the swap selects the new object. */
+  private swapPending(): boolean {
+    return this.swapWas !== null && Date.now() - this.swapWas.at < 15000;
+  }
+
+  private static canvasRect(canvas: HTMLCanvasElement): [number, number, number, number] {
+    const r = canvas.getBoundingClientRect();
+    return [r.left + window.scrollX, r.top + window.scrollY, r.width, r.height];
+  }
+
+  /** Where a canvas sits in the page's element tree: hot reload replaces the canvas but builds the same tree. */
+  private static canvasPath(canvas: HTMLCanvasElement): string {
+    const steps: number[] = [];
+    for (let node: Element | null = canvas; node && node.parentElement; node = node.parentElement) steps.push([...node.parentElement.children].indexOf(node));
+    return steps.reverse().join("/");
+  }
+
+  /**
+   * A placed object is swapped (`expect` before the write, `written` after it, `cancel` when nothing was written).
+   * The story updates through hot reload, without a story render: wait (up to 10 seconds) for an object named `to`
+   * that was not there before, on the canvas where the old one was (found again by its place in the page's element
+   * tree, since hot reload may replace every canvas and shift the page while they load), and select the one nearest
+   * to where the old one was; when none appears, the selection is lost. World positions are only compared on one
+   * canvas: each has its own world.
+   */
+  private swapEvent(phase: "expect" | "written" | "cancel", from: string, to: string): void {
+    window.clearTimeout(this.swapTimer);
+    if (phase === "cancel") {
+      this.swapWas = null;
+      return;
+    }
+    if (phase === "expect" || !this.swapWas || this.swapWas.from !== from || this.swapWas.to !== to) {
+      const root = this.selected3d ? scene.nearestRoot(this.selected3d.node) : null;
+      const own = root && root.name === from ? root : null;
+      const canvas = own && this.selected3d ? this.selected3d.view.canvas : null;
+      this.swapWas = { from, to, at: Date.now(), before: new Set(scene.rootsNamed(to)), near: own ? scene.worldPosition(own) : null, path: canvas ? Runtime.canvasPath(canvas) : null, rect: canvas ? Runtime.canvasRect(canvas) : null };
+    }
+    if (phase === "written") this.followSwap(0);
+  }
+
+  private followSwap(attempt: number): void {
+    const was = this.swapWas;
+    if (!was) return;
+    const views = sceneViews();
+    const fresh = scene
+      .rootsNamed(was.to)
+      .filter((node) => !was.before.has(node))
+      .map((node) => ({ node, view: views.find((v) => v.scene === scene.sceneOf(node)) ?? null }))
+      .filter((c): c is { node: Obj3D; view: SceneView } => c.view !== null);
+    const pool = was.path ? fresh.filter((c) => Runtime.canvasPath(c.view.canvas) === was.path) : fresh;
+    if (pool.length > 0) {
+      const distance = (node: Obj3D) => {
+        const at = scene.worldPosition(node);
+        return was.near && at ? Math.hypot(at[0] - was.near[0], at[1] - was.near[1], at[2] - was.near[2]) : 0;
+      };
+      const best = pool.reduce((a, b) => (distance(b.node) < distance(a.node) ? b : a));
+      this.swapWas = null;
+      this.select3d(best.node, best.view, "restore");
+      return;
+    }
+    if (attempt >= 40 || !this.active) {
+      this.swapWas = null;
+      // The page was built differently: the canvas nearest to where the old one was on the page, when it overlaps
+      // that place; one new object anywhere is still the one; otherwise the selection is lost.
+      const away = (canvas: HTMLCanvasElement) => {
+        if (!was.rect) return Infinity;
+        const r = Runtime.canvasRect(canvas);
+        return Math.hypot(r[0] + r[2] / 2 - (was.rect[0] + was.rect[2] / 2), r[1] + r[3] / 2 - (was.rect[1] + was.rect[3] / 2));
+      };
+      const placed = was.rect ? fresh.filter((c) => away(c.view.canvas) <= Math.max(was.rect![2], was.rect![3]) / 2) : [];
+      const last = placed.length > 0 ? placed.reduce((a, b) => (away(b.view.canvas) < away(a.view.canvas) ? b : a)) : fresh.length === 1 ? fresh[0] : null;
+      if (last) {
+        this.select3d(last.node, last.view, "restore");
+        return;
+      }
+      this.clearSelection("lost");
+      return;
+    }
+    this.swapTimer = window.setTimeout(() => this.followSwap(attempt + 1), 250);
   }
 
   private restoreFrom(descriptor: Descriptor, reason: SelectionPayload["reason"]): void {

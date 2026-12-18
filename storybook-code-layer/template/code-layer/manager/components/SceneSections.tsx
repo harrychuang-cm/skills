@@ -83,6 +83,8 @@ function MaterialRows({ material, index, dev }: { material: SceneMaterialInfo; i
 export function SceneSections({ scene, dev }: { scene: SceneTrace; dev: boolean }) {
   // AI runs that change 3D objects are set up and ready: the note says how colors change instead of "read-only".
   const sceneAgent = useStore((st) => st.agent.status?.scope === "scene" && st.agent.status.ready);
+  // Only swaps (scene.swap without scene.write): colors stay read-only, objects can be swapped below.
+  const swapOnly = useStore((st) => Boolean(st.agent.status?.kinds && !st.agent.status.kinds.edit && st.agent.status.kinds.swap));
   return (
     <>
       <Section data-code-layer-section="scene-object">
@@ -122,7 +124,7 @@ export function SceneSections({ scene, dev }: { scene: SceneTrace; dev: boolean 
         </Section>
       ) : null}
       <Meta data-code-layer-scene-note style={{ padding: "4px 12px 8px", whiteSpace: "normal" }}>
-        {sceneAgent ? t("scene.agentNote") : t("scene.readOnly")}
+        {swapOnly ? t("scene.swapOnlyNote") : sceneAgent ? t("scene.agentNote") : t("scene.readOnly")}
         {dev ? <div>{t("scene.canvas", { width: scene.canvas.width, height: scene.canvas.height, camera: scene.canvas.camera })}</div> : null}
         {scene.problems.map((problem) => (
           <div key={problem}>{t("scene.problem", { problem })}</div>

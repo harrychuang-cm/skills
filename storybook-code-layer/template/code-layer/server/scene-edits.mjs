@@ -25,13 +25,14 @@ export const objectPath = (template, object) => template.replace("{object}", obj
 /** Workspace-relative paths of the binding's scene files. */
 export function sceneRel(config) {
   const rel = (abs) => relativePosix(config.workspaceRoot, abs);
+  // A binding with scene.swap only has no palette writes, sources or outputs.
   const write = config.scene.write;
   return {
-    palette: rel(config.scene.palette.source),
-    components: config.scene.components.source ? rel(config.scene.components.source) : null,
-    source: write.rel.source,
-    outputs: write.rel.outputs,
-    model: write.rel.outputs.find((file) => file.includes("{object}") && /\.glb$/i.test(file)),
+    palette: config.scene.palette ? rel(config.scene.palette.source) : null,
+    components: config.scene.components?.source ? rel(config.scene.components.source) : null,
+    source: write?.rel.source ?? null,
+    outputs: write?.rel.outputs ?? [],
+    model: write?.rel.outputs.find((file) => file.includes("{object}") && /\.glb$/i.test(file)) ?? null,
   };
 }
 

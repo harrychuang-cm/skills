@@ -5,6 +5,7 @@ import { useSyncExternalStore } from "react";
 import type { PendingEntry } from "../shared/brief";
 import type { PairingEntry } from "../shared/pairing.mjs";
 import type { ChildrenPayload, Draft, DraftStatus, ElementTrace, IndexJson, MirrorInfo, ScopeId, StatusPayload, LayoutPayload } from "../shared/protocol";
+import type { SwapDone } from "./swap";
 
 export type SessionInfo = {
   projectId: string | null;
@@ -85,6 +86,8 @@ export type AgentStatus = {
   confirm: { mode: string; unconfirmed: boolean };
   activeRunId: string | null;
   limits: { maxTextChars: number; maxReferenceBytes: number };
+  /** For 3D: which requests the binding allows, color edits (scene.write) and swaps (scene.swap). Absent from an older server. */
+  kinds?: { edit: boolean; swap: boolean };
 };
 
 /** GET /agent/runs/:id — never carries the request text. */
@@ -113,6 +116,12 @@ export type AgentRunView = {
     assign: Array<{ object: string; part?: string; from?: string; token: string }>;
     affected: string[];
   } | null;
+  /** "swap" for a request to swap the placed object; "edit" otherwise. */
+  kind?: "edit" | "swap";
+  swap?: { object: string; to: string | null; files: string[] } | null;
+  /** A swap that passed its checks: the diff waiting for Apply or Discard (state review). */
+  review?: { diff: string[]; lines: { added: number; removed: number } } | null;
+  reviewUntil?: string | null;
 };
 
 export type AgentState = {
@@ -132,9 +141,11 @@ export type AgentState = {
   /** The run's import was undone from the report. */
   undone: boolean;
   busy: boolean;
+  /** The dialog asks to swap the selected 3D object (for `to`, when chosen) instead of changing it. */
+  swap: { to: string | null } | null;
 };
 
-export const IDLE_AGENT: AgentState = { status: null, dialog: false, run: null, text: null, drafts: {}, before: null, error: null, codeError: null, undone: false, busy: false };
+export const IDLE_AGENT: AgentState = { status: null, dialog: false, run: null, text: null, drafts: {}, before: null, error: null, codeError: null, undone: false, busy: false, swap: null };
 
 export type MirrorSync = {
   phase: "idle" | "checking" | "confirm" | "syncing" | "error";
@@ -182,6 +193,8 @@ export type ManagerState = {
   localeTick: number;
   /** AI runs: readiness, the dialog, the current run. */
   agent: AgentState;
+  /** The last direct swap of a placed 3D object, for its note and undo. */
+  lastSwap: SwapDone | null;
 };
 
 let state: ManagerState = {
@@ -213,6 +226,7 @@ let state: ManagerState = {
   layout: null,
   localeTick: 0,
   agent: IDLE_AGENT,
+  lastSwap: null,
 };
 const listeners = new Set<() => void>();
 

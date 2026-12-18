@@ -36,6 +36,17 @@ export function createCodeLayerPlugin({ configDir, extend = null }) {
         notifyChanged: (files) => {
           for (const file of files) server.watcher.emit("change", file);
         },
+        // Swaps follow what a story imports: the client environment's module graph (Vite 6+), else the old one.
+        graph: {
+          imports(file) {
+            const moduleGraph = server.environments?.client?.moduleGraph ?? server.moduleGraph;
+            const modules = moduleGraph?.getModulesByFile?.(file);
+            if (!modules || modules.size === 0) return null;
+            const out = new Set();
+            for (const module of modules) for (const dep of module.importedModules ?? []) if (dep.file) out.add(dep.file);
+            return [...out];
+          },
+        },
         extend,
       });
       server.middlewares.use(API_BASE, (req, res) => {
@@ -46,7 +57,9 @@ export function createCodeLayerPlugin({ configDir, extend = null }) {
         log.warn(`read-only: ${app.readOnlyReasons.map((r) => `${r.code} (${r.message})`).join("; ")}`);
       } else if (app.readOnlyReasons.length > 0) {
         // A scene-only binding is read-only by design, not because something is wrong.
-        log.info(`ready at ${API_BASE} (3D inspection; ${app.config?.scene?.write ? "3D edits through AI requests; no CSS writes" : "read-only"}: the binding has no token system)`);
+        const scene = app.config?.scene;
+        const writes = [scene?.write ? "3D edits through AI requests" : null, scene?.swap ? "object swaps" : null].filter(Boolean);
+        log.info(`ready at ${API_BASE} (3D inspection; ${writes.length ? `${writes.join(", ")}; no CSS writes` : "read-only"}: the binding has no token system)`);
       } else {
         log.info(`ready at ${API_BASE} (writes ${app.capabilities.write ? "enabled" : "disabled"})`);
       }

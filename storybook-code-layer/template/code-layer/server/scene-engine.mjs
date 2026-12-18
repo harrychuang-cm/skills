@@ -1,6 +1,7 @@
-// The write engine of a scene-only binding with `scene.write`: AI imports of
-// 3D edits and their undo. No tokens, no PostCSS, no checks: what an import
-// may contain was decided by the scene gates (scene-edits.mjs).
+// The write engine of a scene-only binding with `scene.write` or `scene.swap`:
+// AI imports of 3D edits, swaps of placed objects, and their undo. No tokens,
+// no PostCSS, no checks: what an import may contain was decided by the scene
+// gates (scene-edits.mjs, scene-swap.mjs).
 //
 // It keeps the token engine's guarantees and formats: one dev server holds the
 // state directory's lock; an unfinished transaction is recovered at start;
@@ -20,9 +21,10 @@ import { Journal, newApplyId } from "./journal.mjs";
 import { isInside, realpathChain, relativePosix, writableProblems } from "./paths.mjs";
 import { acquireLock, recoverUnfinished } from "./recovery.mjs";
 import { objectNames, objectPath, sceneRel } from "./scene-edits.mjs";
+import { swapFiles } from "./scene-swap.mjs";
 
 // Files the dev server does not serve first, then the ones a story loads.
-const ROLE_ORDER = { palette: 0, "scene-source": 1, "scene-output": 2 };
+const ROLE_ORDER = { palette: 0, "scene-source": 1, "scene-output": 2, "swap-source": 3 };
 
 export function createSceneEngine({ config, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null }) {
   const journal = new Journal(config.stateDir);
@@ -32,19 +34,24 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
   const rel = sceneRel(config);
 
-  // The closed writable set: the palette, and each listed object's source and outputs, plus the shared outputs.
-  const targets = new Set([path.join(config.workspaceRoot, rel.palette)]);
-  let names = [];
-  try {
-    names = objectNames(config, config.workspaceRoot);
-  } catch (error) {
-    log.warn(`scene objects could not be listed: ${error.message}`);
+  // The closed writable set. With scene.write: the palette, and each listed object's source and outputs, plus the
+  // shared outputs. With scene.swap: the source files the swap globs match now.
+  const targets = new Set();
+  if (config.scene.write) {
+    targets.add(path.join(config.workspaceRoot, rel.palette));
+    let names = [];
+    try {
+      names = objectNames(config, config.workspaceRoot);
+    } catch (error) {
+      log.warn(`scene objects could not be listed: ${error.message}`);
+    }
+    for (const name of names) {
+      targets.add(path.join(config.workspaceRoot, objectPath(rel.source, name)));
+      for (const output of rel.outputs) if (output.includes("{object}")) targets.add(path.join(config.workspaceRoot, objectPath(output, name)));
+    }
+    for (const output of rel.outputs) if (!output.includes("{object}")) targets.add(path.join(config.workspaceRoot, output));
   }
-  for (const name of names) {
-    targets.add(path.join(config.workspaceRoot, objectPath(rel.source, name)));
-    for (const output of rel.outputs) if (output.includes("{object}")) targets.add(path.join(config.workspaceRoot, objectPath(output, name)));
-  }
-  for (const output of rel.outputs) if (!output.includes("{object}")) targets.add(path.join(config.workspaceRoot, output));
+  if (config.scene.swap) for (const file of swapFiles(config)) targets.add(file);
   const chains = new Map();
   const stateDev = fs.statSync(config.stateDir).dev;
   for (const target of targets) {
@@ -207,6 +214,29 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
     });
   }
 
+  /**
+   * A direct swap (scene-swap.mjs planSwap): one file, recorded like an AI import (source "swap")
+   * so the undo stack and recovery treat it the same way.
+   */
+  async function applySwap(plan, { object, to }) {
+    return serialize(async () => {
+      requireWritable();
+      requireNoAgentRun();
+      assertWritable(plan.abs);
+      const current = fs.readFileSync(plan.abs);
+      if (!current.equals(plan.beforeBytes)) throw new ApiError("stale-file", `${plan.rel} changed after the object was located; locate it again`, { file: plan.rel });
+      const step = { abs: plan.abs, role: "swap-source", beforeBytes: current, beforeHash: diskHash(current), newBytes: plan.newBytes, afterHash: diskHash(plan.newBytes) };
+      const applyId = newApplyId("swap");
+      const files = [{ path: step.abs, rel: plan.rel, role: step.role, beforeHash: step.beforeHash, afterHash: step.afterHash, backup: journal.backup(applyId, 0, current) }];
+      journal.append({ type: "pending", applyId, kind: "agent-import", source: "swap", swap: { object, to }, files });
+      writePlans(applyId, [step]);
+      journal.append({ type: "committed", applyId, checks: [] });
+      scheduleNotify([step.abs]);
+      log.info(`swapped ${object} for ${to} in ${plan.rel} as ${applyId}`);
+      return { ok: true, applyId, file: plan.rel, line: plan.line, before: plan.before, after: plan.after };
+    });
+  }
+
   function latestUndoable(applyId, verb) {
     const stack = journal.undoStack();
     if (stack.length === 0) throw new ApiError("nothing-to-undo", `there is no apply to ${verb}`);
@@ -285,6 +315,8 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
       ok: true,
       applyId,
       kind: tx.pending.kind,
+      source: tx.pending.source ?? null,
+      swap: tx.pending.swap ?? null,
       undoes: tx.pending.undoes ?? null,
       committedAt: tx.committed?.at ?? null,
       undoneBy: tx.undoneBy,
@@ -309,12 +341,12 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
       governance: { componentSpecsDir: null, drift: null },
       undoStack: journal.undoStack().map((id) => {
         const tx = transactions.get(id);
-        return { applyId: id, kind: tx.pending.kind, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
+        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
       }),
       agentRunId,
       baseline: null,
     };
   }
 
-  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, agentRunId: () => agentRunId };
+  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, applySwap, agentRunId: () => agentRunId };
 }

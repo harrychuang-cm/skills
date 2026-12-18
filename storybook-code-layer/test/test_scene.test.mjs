@@ -49,7 +49,7 @@ test("a binding may describe a scene instead of tokens; one of the two is requir
   const config = resolveConfig({ ...base, scene: {} }, { projectRoot: "/tmp/p" });
   assert.equal(config.tokens, null);
   assert.deepEqual(config.components, { roots: [], classPrefixes: [] });
-  assert.deepEqual(config.scene, { palette: null, materialToken: null, components: null, units: null, write: null });
+  assert.deepEqual(config.scene, { palette: null, materialToken: null, components: null, units: null, write: null, swap: null });
   const refused = (raw) => assert.throws(() => resolveConfig(raw, { projectRoot: "/tmp/p" }), (error) => error.code === "config-invalid");
   refused({ ...base });
   refused({ ...base, scene: { materialToken: "^clay-.+$" } }); // no capture group

@@ -155,7 +155,8 @@ export function isSceneDescriptor(descriptor: Descriptor | null | undefined): bo
   return Boolean(descriptor?.signature.tag.startsWith(`${SCENE_TAG}:`));
 }
 
-function rootsNamed(name: string): Obj3D[] {
+/** Every object root with this name in the scenes on screen, in scene order. */
+export function rootsNamed(name: string): Obj3D[] {
   const out: Obj3D[] = [];
   for (const view of sceneViews()) {
     const stack = [view.scene];
@@ -209,6 +210,13 @@ export function resolve(descriptor: Descriptor): { node: Obj3D; view: SceneView 
   const scene = sceneOf(current);
   const view = views.find((v) => v.scene === scene) ?? null;
   return view ? { node: current, view } : null;
+}
+
+/** Where a node is in the world: the translation of its world matrix (three.js keeps it in elements 12–14). */
+export function worldPosition(object: Obj3D): [number, number, number] | null {
+  const elements = (object.matrixWorld as { elements?: ArrayLike<number> } | null)?.elements;
+  if (!elements || elements.length < 16) return null;
+  return [elements[12], elements[13], elements[14]];
 }
 
 export function pathText(object: Obj3D): string {

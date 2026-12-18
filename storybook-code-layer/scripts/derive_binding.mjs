@@ -12,6 +12,7 @@
 // instead of being guessed: which token directory is the source of truth, the
 // workspace root, the state directory, and any check command.
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
@@ -714,8 +715,79 @@ async function deriveSceneWrite({ project, packageJson, scene, rel, evidence, ne
   return true;
 }
 
+const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"];
+
+/**
+ * `scene.swap` for a scene-only proposal: swapping a placed object for another listed one. Proposed when the
+ * project has an object list, its own typescript package (the code is parsed with it) and a source folder;
+ * with a picture per object and a three-number size per entry, the preview and size settings come along.
+ */
+function deriveSceneSwap({ project, scene, rel, evidence, needsConfirmation, notes }) {
+  if (!scene?.components) return false;
+  let typescript = null;
+  try {
+    typescript = createRequire(path.join(project, "package.json")).resolve("typescript");
+  } catch {
+    typescript = null;
+  }
+  if (!typescript) {
+    notes.push("scene.swap is not proposed: the project has no typescript package to read the stories' code with");
+    return false;
+  }
+  const ignored = ignoredDirs(project);
+  const folders = ["src", "app", "stories"].filter((dir) => fs.existsSync(path.join(project, dir)) && fs.statSync(path.join(project, dir)).isDirectory());
+  const code = folders.flatMap((dir) => walk(path.join(project, dir), 8, (file) => CODE_EXTENSIONS.includes(path.extname(file).toLowerCase()), ignored));
+  if (code.length === 0) {
+    notes.push("scene.swap is not proposed: no src, app or stories folder holds code");
+    return false;
+  }
+  const extensions = CODE_EXTENSIONS.filter((ext) => code.some((file) => file.toLowerCase().endsWith(ext))).map((ext) => ext.slice(1));
+  const used = folders.filter((dir) => code.some((file) => isInside(file, path.join(project, dir))));
+  const files = used.map((dir) => `${dir}/**/*.${extensions.length > 1 ? `{${extensions.join(",")}}` : extensions[0]}`);
+  const swap = { files };
+
+  let objects = null;
+  let entries = null;
+  try {
+    entries = scene.components.source ? JSON.parse(read(path.join(project, scene.components.source))) : null;
+    objects = new Set(entries ? Object.keys(entries) : scene.components.names);
+  } catch {
+    objects = new Set(scene.components.names ?? []);
+  }
+  const pictures = perObjectFolder(walk(project, 5, (file) => PREVIEW_EXTENSIONS.includes(path.extname(file).toLowerCase()), ignored), objects, PREVIEW_EXTENSIONS);
+  if (pictures) swap.preview = `${rel(pictures.dir)}/{object}${pictures.ext}`;
+  // A key whose value is three numbers for most entries: the object's size (Blender's order: x, y, z with z up).
+  let sizeKey = null;
+  if (entries && typeof entries === "object" && !Array.isArray(entries)) {
+    const values = Object.values(entries).filter((v) => v && typeof v === "object");
+    const keys = new Set(values.flatMap((v) => Object.keys(v)));
+    for (const key of keys) {
+      const count = values.filter((v) => Array.isArray(v[key]) && v[key].length === 3 && v[key].every((n) => typeof n === "number" && Number.isFinite(n))).length;
+      if (values.length >= 3 && count / values.length >= 0.8) {
+        sizeKey = { key, count, of: values.length };
+        break;
+      }
+    }
+  }
+  if (sizeKey) swap.size = { key: sizeKey.key, width: 0, height: 2 };
+
+  evidence.push({
+    key: "scene.swap",
+    value: swap,
+    evidence: `${code.length} code files in ${used.join(", ")}; typescript at ${rel(typescript)}${pictures ? `; ${pictures.count} pictures in ${rel(pictures.dir)}` : ""}${sizeKey ? `; ${sizeKey.count} of ${sizeKey.of} objects in ${scene.components.source} have "${sizeKey.key}" as three numbers` : ""}`,
+  });
+  needsConfirmation.push({
+    key: "scene.swap",
+    question: `A placed 3D object can be swapped for another listed object: Code Layer finds where the story's code names it (a string equal to the object's name, in the files the story imports), and either writes the new name and size there at once (undoable), or, with the agent key, hands it to the AI, whose diff is shown before it is written. This is left out of the binding: add it only if swapping objects is wanted. May the stories' code in these files be changed this way${swap.size ? `, and is "${sizeKey.key}" width at index 0 and height at index 2 (x, y, z with z up; use 1 for height when y is up)` : ""}?`,
+    proposed: swap,
+    facts: { codeFiles: code.length, folders: used, typescript: rel(typescript), preview: swap.preview ?? null, size: sizeKey, maxLines: "an AI swap may change at most 30 lines by default (maxLines)" },
+  });
+  return true;
+}
+
 async function sceneOnlyProposal({ project, projectId, packageJson, scene, rel, bindingFile, base, evidence, needsConfirmation, issues, notes }) {
   const writable = await deriveSceneWrite({ project, packageJson, scene, rel, evidence, needsConfirmation, notes });
+  deriveSceneSwap({ project, scene, rel, evidence, needsConfirmation, notes });
   notes.push(
     writable
       ? "no token entry related to this Storybook was found (inside it, loaded by its preview, or mirrored from outside): the proposal has no tokens. 3D objects can be inspected; with scene.write (proposed under needs confirmation, left out of the binding) and the agent key, AI requests can change them"

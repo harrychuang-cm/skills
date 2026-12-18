@@ -3,10 +3,10 @@ import React, { useState } from "react";
 import { t, tCode } from "../../shared/i18n";
 import { rowLabel } from "../../shared/labels";
 import { buildReference } from "../../shared/reference";
-import { SCENE_MATERIALS_ROW, cancelAgentRun, changedRows, dismissAgentRun, openAgentDialog, revertAgentImport } from "../agent";
+import { SCENE_MATERIALS_ROW, cancelAgentRun, changedRows, decideAgentSwap, dismissAgentRun, openAgentDialog, revertAgentImport } from "../agent";
 import { CloseIcon } from "../icons";
 import { useStore } from "../store";
-import { Button, Detail, Headline, IconButton, Plain, ReportBox, ReportLine, StatusIcon, Warn } from "../styles";
+import { Button, Detail, Headline, IconButton, Plain, Pre, ReportBox, ReportLine, StatusIcon, Warn } from "../styles";
 import { agentReasonText, useElapsedSeconds } from "./AgentDialog";
 import { Part } from "./Report";
 
@@ -17,7 +17,24 @@ function size(bytes: number | undefined): string {
   return bytes < 1048576 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-const TONE: Record<string, string> = { imported: "verified", "needs-decision": "busy", rejected: "error", failed: "error", denied: "error", cancelled: "error", interrupted: "error" };
+const TONE: Record<string, string> = { imported: "verified", "needs-decision": "busy", rejected: "error", failed: "error", denied: "error", cancelled: "error", interrupted: "error", discarded: "muted" };
+
+/** A swap's diff, one line each: added lines and removed lines are told apart by color as well as by their mark. */
+function DiffLines({ lines }: { lines: string[] }) {
+  return (
+    <Pre data-code-layer-agent-diff={lines.length} style={{ maxHeight: 220, whiteSpace: "pre", wordBreak: "normal" }}>
+      {lines.map((line, i) => {
+        const header = /^(--- |\+\+\+ |@@ )/.test(line);
+        const color = header ? undefined : line.startsWith("+") ? "#2F9E44" : line.startsWith("-") ? "#E8590C" : undefined;
+        return (
+          <div key={i} style={{ color, fontWeight: header ? 600 : undefined }}>
+            {line || " "}
+          </div>
+        );
+      })}
+    </Pre>
+  );
+}
 
 /**
  * The outcome of an AI run, at the bottom of the inspector: either an
@@ -48,11 +65,20 @@ export function AgentRunReport() {
   return (
     <ReportBox data-code-layer-agent-report={run.state} data-run={run.runId}>
       <ReportLine>
-        <StatusIcon tone={tone}>{tone === "verified" ? "✓" : tone === "busy" ? "…" : "!"}</StatusIcon>
+        <StatusIcon tone={tone}>{tone === "verified" ? "✓" : tone === "busy" ? "…" : tone === "muted" ? "–" : "!"}</StatusIcon>
         <Headline data-code-layer-agent-headline title={run.applyId ? t("report.record", { id: run.applyId }) : run.runId}>
           {agent.undone ? t("agent.report.reverted") : t(`agent.state.${run.state}` as "agent.state.running")}
         </Headline>
-        {!run.final && run.state !== "checking" ? (
+        {run.state === "review" ? (
+          <>
+            <Button type="button" disabled={agent.busy} onClick={() => void decideAgentSwap("discard")} data-code-layer-action="agent-discard">
+              {t("agent.report.discard")}
+            </Button>
+            <Button type="button" primary disabled={agent.busy} onClick={() => void decideAgentSwap("apply")} data-code-layer-action="agent-apply">
+              {t("agent.report.apply")}
+            </Button>
+          </>
+        ) : !run.final && run.state !== "checking" ? (
           <Button type="button" onClick={() => void cancelAgentRun()} data-code-layer-action="agent-report-cancel">
             {t("agent.cancel")}
           </Button>
@@ -92,6 +118,17 @@ export function AgentRunReport() {
         </>
       ) : null}
       {run.state === "needs-decision" && run.result?.question ? <Plain data-code-layer-agent-report-question>{run.result.question}</Plain> : null}
+
+      {/* A swap that passed its checks: nothing is written until the person reads the diff and applies it. */}
+      {run.kind === "swap" && run.swap ? (
+        <Detail data-code-layer-agent-swap-line>{run.swap.to ? t("agent.report.swap", { from: run.swap.object, to: run.swap.to }) : t("agent.report.swapAny", { from: run.swap.object })}</Detail>
+      ) : null}
+      {run.state === "review" && run.review ? (
+        <div data-code-layer-agent-review>
+          <Detail>{t("agent.report.review", { added: run.review.lines.added, removed: run.review.lines.removed, time: run.reviewUntil ? new Date(run.reviewUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—" })}</Detail>
+          <DiffLines lines={run.review.diff} />
+        </div>
+      ) : null}
 
       {/* A 3D run: what the agent asked for, in the designer's terms, before the files it touched. */}
       {scene && (run.state === "imported" || !run.final) ? (

@@ -28,6 +28,7 @@ const DEFAULT_LIMITS = {
 export const AGENT_CONFIRM_MODES = ["native-dialog", "terminal-code", "off"];
 const AGENT_DEFAULTS = { maxFiles: 20000, maxBytes: 500 * 1024 * 1024, timeoutMs: 300000 };
 const SCENE_WRITE_DEFAULTS = { exportTimeoutMs: 900000, maxObjects: 12 };
+const SCENE_SWAP_DEFAULTS = { maxLines: 30 };
 
 export const LOCALES = ["zh-Hant", "en"];
 export const DEFAULT_PAIRING = { containerSuffix: "-container-color", contentSuffix: "-text-color" };
@@ -73,6 +74,9 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   if (tokens && scene?.write) {
     // With tokens, AI runs change stylesheets; 3D edits are for a binding without them.
     throw new ConfigError("config.scene.write is for a binding without tokens: with config.tokens, AI requests change stylesheets only");
+  }
+  if (tokens && scene?.swap) {
+    throw new ConfigError("config.scene.swap is for a binding without tokens: with config.tokens, AI requests change stylesheets only");
   }
   if (tokens) {
     onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
@@ -188,6 +192,13 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
       outputs: scene.write.outputs.map((file, i) => inside(file, `config.scene.write.outputs[${i}]`)),
     };
   }
+  if (scene?.swap) {
+    // Swaps write the project's own source files: the globs must not reach outside the workspace.
+    for (const [i, glob] of scene.swap.files.entries()) {
+      if (!isInside(workspaceRoot, path.resolve(projectRoot, glob.replace(/[*?{].*$/, "")))) throw new ConfigError(`config.scene.swap.files[${i}] must stay inside the workspace root`);
+    }
+    if (scene.swap.preview && !isInside(workspaceRoot, scene.swap.preview)) throw new ConfigError("config.scene.swap.preview must be inside the workspace root");
+  }
 
   return {
     configFile,
@@ -232,11 +243,13 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
  *   materialToken: a regular expression whose first capture group is the token name
  *   components:    { source } a JSON file whose top-level keys are object names, or { names }
  *   units:         shown after dimensions (e.g. "m")
+ *   write:         AI edits of 3D objects (see resolveSceneWrite)
+ *   swap:          swapping an object for another listed one (see resolveSceneSwap)
  */
 function resolveScene(raw, abs) {
   if (raw === undefined) return null;
   requireType(raw, "object", "config.scene");
-  onlyKeys(raw, ["palette", "materialToken", "components", "units", "write"], "config.scene");
+  onlyKeys(raw, ["palette", "materialToken", "components", "units", "write", "swap"], "config.scene");
   let palette = null;
   if (raw.palette !== undefined) {
     requireType(raw.palette, "object", "config.scene.palette");
@@ -276,9 +289,60 @@ function resolveScene(raw, abs) {
     };
   }
   if (raw.units !== undefined && (typeof raw.units !== "string" || raw.units.length > 8)) throw new ConfigError("config.scene.units must be a short string");
-  const scene = { palette, materialToken, components, units: raw.units ?? null, write: null };
+  const scene = { palette, materialToken, components, units: raw.units ?? null, write: null, swap: null };
   scene.write = resolveSceneWrite(raw.write, abs, scene);
+  scene.swap = resolveSceneSwap(raw.swap, abs, scene);
   return scene;
+}
+
+/**
+ * The optional `scene.swap` key: swapping a placed object for another listed
+ * one, by changing the name where the story's code places it.
+ *   files:    globs relative to the project root (`**`, `*`, `?`, `{a,b}`) of the source
+ *             files that may place objects; only these are searched and written
+ *   preview:  optional image of an object, with {object} (png, jpg or webp)
+ *   size:     optional { key, width, height }: the components file's entries hold a
+ *             numeric array under `key`; width and height are indexes into it
+ *   maxLines: how many lines an AI swap may add and remove in all (default 30)
+ */
+function resolveSceneSwap(raw, abs, scene) {
+  if (raw === undefined) return null;
+  requireType(raw, "object", "config.scene.swap");
+  onlyKeys(raw, ["files", "preview", "size", "maxLines"], "config.scene.swap");
+  if (!scene.components) throw new ConfigError("config.scene.swap needs scene.components: the objects a placed one can be swapped for");
+  const files = requireType(raw.files, "array", "config.scene.swap.files");
+  if (files.length === 0 || files.length > 20) throw new ConfigError("config.scene.swap.files must list 1 to 20 path patterns");
+  for (const [i, glob] of files.entries()) {
+    if (typeof glob !== "string" || glob === "" || glob.startsWith("/") || glob.includes("\0") || glob.split("/").includes("..")) {
+      throw new ConfigError(`config.scene.swap.files[${i}] must be a path pattern relative to the project root`);
+    }
+  }
+  let preview = null;
+  if (raw.preview !== undefined) {
+    requireType(raw.preview, "string", "config.scene.swap.preview");
+    const placeholders = raw.preview.match(/\{[^}]*\}/g) ?? [];
+    if (raw.preview === "" || path.isAbsolute(raw.preview) || placeholders.length !== 1 || placeholders[0] !== "{object}") {
+      throw new ConfigError("config.scene.swap.preview must be a path relative to the project root with one {object}");
+    }
+    if (!/\.(png|jpe?g|webp)$/i.test(raw.preview)) throw new ConfigError("config.scene.swap.preview must name a png, jpg or webp image");
+    preview = abs(raw.preview, "config.scene.swap.preview");
+  }
+  let size = null;
+  if (raw.size !== undefined) {
+    requireType(raw.size, "object", "config.scene.swap.size");
+    onlyKeys(raw.size, ["key", "width", "height"], "config.scene.swap.size");
+    if (typeof raw.size.key !== "string" || raw.size.key === "") throw new ConfigError("config.scene.swap.size.key must be a property name");
+    for (const axis of ["width", "height"]) {
+      if (!Number.isInteger(raw.size[axis]) || raw.size[axis] < 0 || raw.size[axis] > 15) throw new ConfigError(`config.scene.swap.size.${axis} must be an index from 0 to 15`);
+    }
+    size = { key: raw.size.key, width: raw.size.width, height: raw.size.height };
+  }
+  let maxLines = SCENE_SWAP_DEFAULTS.maxLines;
+  if (raw.maxLines !== undefined) {
+    if (!Number.isInteger(raw.maxLines) || raw.maxLines < 1 || raw.maxLines > 200) throw new ConfigError("config.scene.swap.maxLines must be an integer from 1 to 200");
+    maxLines = raw.maxLines;
+  }
+  return { files: [...files], preview, size, maxLines };
 }
 
 /**

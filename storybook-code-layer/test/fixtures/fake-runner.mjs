@@ -11,6 +11,7 @@
 //   @result <status> <summary> [question]
 //   @result-raw <text>             write this text as the result file
 //   @assign <object> <part|-> <token> [from]   add a part assignment (3D requests)
+//   @swap <from> <to>              name the swapped objects in the result (swap requests)
 //   @result-wrong-run              a result for another run
 //   @extra-file <name>             write another file next to the result
 //   @no-result                     write no result
@@ -56,6 +57,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let result = { runId, status: "done", summary: "Fake runner: done.", question: null };
 let writeResult = true;
 let assign = null;
+let swap = null;
 let raw = null;
 for (const [name, ...args] of commands) {
   switch (name) {
@@ -86,6 +88,9 @@ for (const [name, ...args] of commands) {
       (assign ??= []).push(item);
       break;
     }
+    case "@swap":
+      swap = { from: args[0], to: args[1] };
+      break;
     case "@result-raw":
       raw = args[0] ?? "";
       break;
@@ -117,4 +122,4 @@ for (const [name, ...args] of commands) {
       throw new Error(`fake runner: unknown command ${name}`);
   }
 }
-if (writeResult) fs.writeFileSync(path.join(folder, "result.json"), raw ?? JSON.stringify(assign ? { ...result, assign } : result));
+if (writeResult) fs.writeFileSync(path.join(folder, "result.json"), raw ?? JSON.stringify({ ...result, ...(assign ? { assign } : {}), ...(swap ? { swap } : {}) }));

@@ -25,6 +25,7 @@ import { Notices } from "./components/Notices";
 import { Report } from "./components/Report";
 import { RowPopover } from "./components/RowPopover";
 import { SceneSections } from "./components/SceneSections";
+import { SwapReport, SwapSection } from "./components/SwapSection";
 import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
 import { DEFAULT_INSPECTOR_PREFS, loadInspectorPrefs, saveInspectorPrefs, type InspectorPrefs } from "./persist";
@@ -317,6 +318,7 @@ function Inspector() {
       <>
         <Navigation trace={trace} dev={prefs.dev} />
         {trace.scene ? <SceneSections scene={trace.scene} dev={prefs.dev} /> : null}
+        {trace.scene?.component ? <SwapSection trace={trace} /> : null}
         {SECTIONS.map((section) => {
           const rows = trace.rows.filter((row) => row.section === section);
           if (rows.length === 0) return null;
@@ -418,6 +420,7 @@ function Inspector() {
             {content}
           </Body>
           <ChangesBar index={index} applyEnabled={writable && !drifting && active && !readOnly && !agentBusy} applyHint={hint} onApply={() => void applyDrafts()} applying={applying} dev={prefs.dev}>
+            <SwapReport />
             <AgentRunReport />
             <Report prefix={index?.tokens.prefix ?? ""} />
           </ChangesBar>
