@@ -213,7 +213,7 @@ test("the reading list names real sections, keeps each list within its limit, an
   assert.ok(rows.length >= 14, `only ${rows.length} lists were found`);
   for (const row of rows) assert.ok(row.limit !== null && row.characters <= row.limit, `${row.list}: ${row.characters} characters, limit ${row.limit}`);
   const build = rows.find((row) => row.list === "build");
-  assert.ok(build.limit <= 90000, "the build list is limited to 90,000 characters");
+  assert.ok(build.limit <= 92000, "the build list is limited to 92,000 characters");
   assert.ok(build.characters < build.wholeFiles / 1.5, "the build list is well under the files it draws from");
 });
 

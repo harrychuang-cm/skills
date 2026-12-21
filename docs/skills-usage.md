@@ -148,13 +148,13 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 - `review`：體驗健檢，產出分 P0／P1／P2 的報告（網頁版附截圖），可選擇讓 AI 扮演 persona 實際操作；不改程式碼。
 - `fix`：只修 PM 勾選的項目，只動畫面，不碰資料流、state、API 與事件邏輯。
 - `feature-change`：增刪搬功能前先說明放哪、要點幾下；專案有 Spectra 或 OpenSpec 時可以走變更提案。
-- `designer-check`：整理一頁設計師 30 分鐘看得完的確認單，決定寫回文件。
+- `designer-check`：整理一頁設計師 30 分鐘看得完的確認單，決定寫回文件；設計師用白話說的理由，決策紀錄會寫成設計術語並附上原話。
 - `handoff`：有人加入或接手時，寫一頁交接文件（等他回答的事、已經定案的事、最近的變更、依角色不同的重點）。
 - `story`：把一個畫面或一個功能的演變做成可以直接放映的簡報頁（每一步：改動前後的截圖、改了什麼、為什麼、誰決定），需要時再轉成影片。圖來自 `history/` 的截圖，原因只取自決策紀錄，紀錄沒寫的不會補；比截圖更早的改動照紀錄寫成沒有圖的步驟，要的話可以從 git 歷史補拍；不改程式碼，也不寫決策紀錄。影片需要電腦上已有 Chromium 系列瀏覽器與 ffmpeg，缺的時候會先問，不會自己安裝。
 
 會產出（在目標專案的 `product-design/`）：
 
-- `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`DESIGN_CONVENTIONS.md`（設計慣例：從你說過和糾正過的事累積的產品規則）、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`（最多 30 筆，更早的原文搬到 `log/年份.md`）
+- `PRODUCT_BRIEF.md`、`DESIGN_DIRECTION.md`、`DESIGN_CONVENTIONS.md`（設計慣例：從你說過和糾正過的事累積的產品規則）、`EXPERIENCE_MAP.md`、`DECISION_LOG.md`（最多 30 筆，更早的原文搬到 `log/年份.md`；有人用白話說的理由寫成設計術語，句尾附 30 字以內的原話，對照在 `uiux-director/references/design-terms.md`）
 - `direction-comparison.html`（方向比較頁）、`color-system.html`（色彩系統頁）
 - `reference-screens/`（基準畫面：選定方向的示範截圖）、`direction-assets/`（示範畫面用到的產品素材）
 - `reviews/` 底下的健檢報告、`handoffs/` 底下的交接文件

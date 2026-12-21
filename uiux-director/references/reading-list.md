@@ -20,7 +20,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
-Limit: 24,000 characters
+Limit: 26,000 characters
 
 - project-memory.md › What To Read
 - project-memory.md › The Status Check
@@ -45,6 +45,7 @@ Limit: 24,000 characters
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
 | The `Designer:` line is missing and the moment to ask has come | designer-check.md › The Designer Line |
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
+| A Reason is written from someone's plain words and the design term for it is not clear | design-terms.md |
 | In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
 | The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
 | `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
@@ -129,7 +130,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 31,500 characters
+Limit: 33,500 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -140,7 +141,7 @@ No cases of its own.
 
 ## build
 
-Limit: 90,000 characters
+Limit: 92,000 characters
 Includes: Every Mode
 
 - build-rules.md › The Reply
@@ -210,7 +211,7 @@ Includes: Every Mode
 
 ## fix
 
-Limit: 70,000 characters
+Limit: 72,000 characters
 Includes: Every Mode
 
 - review-report-template.md › Change Scope
@@ -255,10 +256,11 @@ Includes: Every Mode
 
 ## designer-check
 
-Limit: 38,000 characters
+Limit: 43,000 characters
 Includes: Every Mode
 
 - designer-check.md
+- design-terms.md
 
 | When | Read |
 | --- | --- |
@@ -279,7 +281,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 36,500 characters
+Limit: 38,500 characters
 Includes: Every Mode
 
 - story.md › Making A Story
