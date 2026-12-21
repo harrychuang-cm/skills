@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { readRoute } from "./project-memory.mjs";
 import { format, loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -303,4 +304,37 @@ test("the instruction block's version goes up whenever its text changes", () => 
   const setup = read("assets/agent-pointer.setup.snippet.md");
   assert.match(setup, /^Status:/m, "the setup block is told apart by its Status line");
   assert.ok(!/uiux-director:block/.test(setup), "the setup block carries no version");
+});
+
+test("every skill the status check can offer is a station of skill-routing.md › The Route, with its moment", () => {
+  const text = read("references/skill-routing.md");
+  const route = text.slice(text.indexOf("## The Route"), text.indexOf("## Companions"));
+  const [stations, moments] = route.split("### Offering The Next Station");
+  const screens = ["src/a.tsx", "src/b.tsx", "src/c.tsx"];
+  const offered = new Set(
+    [
+      readRoute(screens, false),
+      readRoute([...screens, "design-system/TOKEN_ARCHITECTURE.md"], false),
+      readRoute(screens, true),
+      readRoute([...screens, "docs/PRODUCTION_HANDOFF.md"], true),
+      readRoute(["A.swift", "B.swift", "C.swift", "Package.swift", "docs/PRODUCTION_HANDOFF.md"], true),
+    ].map((result) => result.next.skill),
+  );
+  assert.equal(offered.size, 5);
+  for (const skill of offered) {
+    assert.ok(stations.includes(`\`${skill}\``), `The Route's stations name ${skill}`);
+    assert.ok(moments.includes(`\`${skill}\``), `Offering The Next Station gives ${skill} a moment`);
+  }
+  assert.match(read("references/proactive-use.md"), /^\| 4 \| Next station on the skill route \|/m, "Offers row 4 is the route offer that The Route points to");
+
+  // Every skill The Route names is one cm-skills keeps, or one listed under Not In cm-skills.
+  const repository = path.join(SKILL_DIR, "..");
+  const notInRepo = text.slice(text.indexOf("## Not In cm-skills"), text.indexOf("## Not Routed"));
+  const modes = new Set(["feature-change", "designer-check"]);
+  const named = [...route.matchAll(/`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g)].map((match) => match[1]).filter((name) => !modes.has(name));
+  assert.ok(named.length >= 15, `only ${named.length} skill names were found in The Route`);
+  for (const name of new Set(named)) {
+    const kept = fs.existsSync(path.join(repository, name, "SKILL.md"));
+    assert.ok(kept || notInRepo.includes(`\`${name}\``), `${name} is neither a cm-skills skill nor listed under Not In cm-skills`);
+  }
 });

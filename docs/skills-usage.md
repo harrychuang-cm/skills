@@ -165,7 +165,7 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 
 和 AI 記憶、規格文件的差別：AI 記憶記的是 AI 對你個人的了解，只有你看得到；`openspec/` 這類規格文件記每個功能怎麼運作、怎麼驗收；`product-design/` 記整個產品給誰用、長什麼樣、怎麼走，放在專案裡給整個團隊和每個 AI 工具讀。對照表在 `uiux-director/README.md` 的「和 AI 記憶、規格文件有什麼不同」。
 
-搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。
+搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。它也會看專案走到「skill 路線圖」的哪一站（設計方向 → 設計系統 → 元件庫 → 原型 → 正式實作 → 真實資料），在用得上的時候用一句話提議下一站，例如畫面已經有六個、還沒有設計系統時提議 `$design-system-extractor`；說「這個專案不用」就記在 `DECISION_LOG.md`，之後不再提。
 
 內附腳本：
 

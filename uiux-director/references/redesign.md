@@ -196,7 +196,7 @@ An aid carries returning users across one change and then goes away. One that st
 - **Never** a tour of the product, a dialog on launch that stands between the user and a core task, a hint that covers the primary action, or a "new" badge without an end. A hint closes with one action; its motion has the attention job and never delays the action beside it ([motion-design.md](motion-design.md)).
 - **The end is a date,** the day the aid leaves the product. Suggest one that lets a returning user meet the change at least twice, from the task's Frequency in `PRODUCT_BRIEF.md` › Core Tasks, and say it is a suggestion; the PM sets it. The record holds a date, not a number of times shown: a date can be read from the documents, a count cannot.
 - **Built in `build`,** under its rules, when its screen is built under the new direction or when the PM asks. Its Transition row is its record; Screens And States does not repeat it. A part that needs stored state (not showing again once closed, a count of times shown), an old route that leads to the new screen, or search that finds the old name is listed for engineering confirmation and not built.
-- **Removing it.** When an aid's end date has passed and it is not removed, offer to remove it ([proactive-use.md](proactive-use.md) › Offers, row 8):
+- **Removing it.** When an aid's end date has passed and it is not removed, offer to remove it ([proactive-use.md](proactive-use.md) › Offers, row 9):
 
   > 個股頁「買進移到首頁了」的提示 2 月 1 日就到期了，要不要現在拿掉？
 

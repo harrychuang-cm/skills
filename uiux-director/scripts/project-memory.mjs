@@ -10,7 +10,8 @@
 //   node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]
 //
 // status         sizes, row counts, conventions per section, how far the documents are behind
-//                the code, the state of the instruction block, and what is due.
+//                the code, where the project stands on the skill route, the state of the
+//                instruction block, and what is due.
 // rotate         moves the oldest decision entries and answered questions, text unchanged, to
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
@@ -421,6 +422,100 @@ export function readFreshness(root) {
   }
 }
 
+// ---------- Skill route ----------
+
+// Folders that never hold the product's own screens or the earlier stations' results.
+const SKIP_DIRS = new Set([
+  "node_modules", ".git", ".hg", ".svn", "dist", "build", "out", "coverage", "storybook-static",
+  ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", ".vercel", ".expo", "Pods", "DerivedData",
+  "vendor", "tmp", "product-design",
+]);
+// Stop walking after this many files: the status check reads a product, not a disk.
+export const FILE_LIMIT = 30000;
+const toPosix = (relative) => relative.split(path.sep).join("/");
+
+// Every file under root, relative and in forward slashes, skipping SKIP_DIRS and hidden folders;
+// a .storybook folder is noted in configDirs and not entered.
+export function walk(root) {
+  const files = [];
+  const configDirs = [];
+  let truncated = false;
+  const visit = (dir) => {
+    if (truncated) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === ".storybook") {
+          configDirs.push(toPosix(path.relative(root, full)));
+          continue;
+        }
+        if (SKIP_DIRS.has(entry.name) || entry.name.startsWith(".")) continue;
+        visit(full);
+      } else if (entry.isFile()) {
+        if (files.length >= FILE_LIMIT) {
+          truncated = true;
+          return;
+        }
+        files.push(toPosix(path.relative(root, full)));
+      }
+    }
+  };
+  visit(root);
+  return { files, configDirs, truncated };
+}
+
+// What each station of the route leaves in the project (references/skill-routing.md › The Route).
+const UI_SOURCE = /\.(tsx|jsx|vue|svelte|astro|swift|kt|dart)$/;
+const NOT_UI = /\.(stories|test|spec)\.|(^|\/)(tests?|__tests__|scripts)\//;
+const UI_SOURCE_MIN = 3;
+export const STORY_FILE = /\.stories\.(?:[cm]?[jt]sx?|mdx|svelte|vue)$/;
+const DESIGN_SYSTEM_DOC = /(^|\/)design-system\/(TOKEN_ARCHITECTURE|DESIGN_PRINCIPLES|DESIGN_ELEMENTS|COMPONENT_INVENTORY|DESIGN_EVIDENCE_MAP)\.md$/;
+// A prototype is its handoff: storybook-product-prototype writes docs/PRODUCTION_HANDOFF.md beside the
+// prototype or at the root. A template's example prototype ships with one, and example folders never count.
+const PROTOTYPE = /(^|\/)docs\/PRODUCTION_HANDOFF\.md$/;
+const EXAMPLE = /(^|\/)example[-_][^/]*\//;
+const NATIVE_PROJECT = /(^|\/)(Package\.swift|build\.gradle(\.kts)?|pubspec\.yaml|[^/]+\.xcodeproj\/project\.pbxproj)$/;
+const SKILL_OFFERS_DECLINED = /^Skill offers declined:[ \t]*(.*)$/m;
+
+// The skills on the log's `Skill offers declined:` line: reported, never offered.
+export function readDeclinedOffers(logText) {
+  const line = (logText ?? "").match(SKILL_OFFERS_DECLINED);
+  if (!line) return [];
+  return line[1]
+    .split(",")
+    .map((item) => item.trim().split(/\s+/)[0])
+    .filter((name) => /^[a-z][a-z0-9-]*$/.test(name ?? ""));
+}
+
+// Where the project stands on the route, and the skill of the first station still missing. The
+// station is a candidate for an offer, never a task: proactive-use.md › Offers decides when.
+export function readRoute(files, storybook, declined = []) {
+  const uiFiles = files.filter((file) => UI_SOURCE.test(file) && !NOT_UI.test(file)).length;
+  const route = {
+    uiFiles,
+    screens: uiFiles >= UI_SOURCE_MIN,
+    designSystem: files.some((file) => DESIGN_SYSTEM_DOC.test(file)),
+    storybook: Boolean(storybook),
+    prototype: files.some((file) => PROTOTYPE.test(file) && !EXAMPLE.test(file)),
+    native: files.some((file) => NATIVE_PROJECT.test(file)),
+  };
+  // A library already does the design-system station's job, so a project with Storybook is not sent back to it.
+  if (route.prototype) route.next = { skill: route.native ? "native-product-implementation" : "frontend-product-implementation", why: "a prototype with its handoff exists" };
+  else if (route.storybook) route.next = { skill: "storybook-product-prototype", why: "Storybook exists and no prototype handoff yet" };
+  else if (route.designSystem) route.next = { skill: "design-system-to-storybook", why: "a design system is written down and there is no Storybook" };
+  else if (route.screens) route.next = { skill: "design-system-extractor", why: "screens exist and no design system is written down" };
+  else route.next = null;
+  if (route.next && declined.includes(route.next.skill)) route.next.declined = true;
+  return route;
+}
+
 export function currentBlock() {
   const text = fs.readFileSync(SNIPPET, "utf8").trimEnd();
   const version = text.match(BLOCK_VERSION);
@@ -477,6 +572,14 @@ export function status(root, { gitName } = {}) {
   const { members, ...team } = readTeam(logText);
   const person = readPerson({ members }, gitName === undefined ? gitUserName(root) : gitName);
   const freshness = readFreshness(root);
+  let walked;
+  try {
+    walked = walk(root);
+  } catch {
+    walked = { files: [], configDirs: [], truncated: false };
+  }
+  const storybook = walked.configDirs.length > 0 || walked.files.some((file) => STORY_FILE.test(file));
+  const route = { ...readRoute(walked.files, storybook, readDeclinedOffers(logText)), truncated: walked.truncated };
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
     const text = readIfPresent(path.join(root, file));
@@ -519,7 +622,7 @@ export function status(root, { gitName } = {}) {
   if (coreCharacters > CORE_SIZE_LIMIT) due.push("core-size");
   if (!person.known) due.push("ask-role");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, route, instructionBlock, due };
 }
 
 const DUE_TEXT = {
@@ -590,6 +693,15 @@ function formatStatus(report) {
     freshness.checked
       ? `freshness: ${freshness.commitsSince} commits outside product-design/ since it last changed (${freshness.lastChanged})`
       : `freshness: skipped (${freshness.reason})`,
+  );
+  const { route } = report;
+  const yesNo = (value) => (value ? "yes" : "no");
+  out.push(
+    `skill route: screens ${yesNo(route.screens)} (${route.uiFiles} UI source files${route.truncated ? `; scan stopped at ${number(FILE_LIMIT)} files` : ""}), ` +
+      `design system ${yesNo(route.designSystem)}, Storybook ${yesNo(route.storybook)}, prototype ${yesNo(route.prototype)}; ` +
+      (route.next
+        ? `next ${route.next.skill} (${route.next.why}): ${route.next.declined ? "declined for this project, never offered" : "an offer at its moment, not a task"}`
+        : "next none yet (no screens)"),
   );
   out.push(
     "instruction block: " +
@@ -859,7 +971,7 @@ export const REDESIGN_FILES = [
   "color-system.html",
 ];
 // Lines at the top of DECISION_LOG.md that read "Name: value", before its first comment or heading.
-const HEADER_LINE = /^(Document Language|Designer|Spec rules|Instruction block|Screen history|Redesign):/;
+const HEADER_LINE = /^(Document Language|Designer|Spec rules|Instruction block|Screen history|Skill offers declined|Redesign):/;
 const DECLINED_LINE = /^Instruction block:\s*declined\b/;
 const REDESIGN_LINE = /^Redesign:\s*(\d{4}-\d{2}-\d{2})\s*\(([^)]*)\)/;
 

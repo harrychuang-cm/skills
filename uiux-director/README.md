@@ -53,6 +53,7 @@ Claude Code 與 Cursor 用 `/uiux-director`，Codex 用 `$uiux-director`。說�
 | 專案還沒有設計方向，你第一次請它做畫面 | 先問一題，一個專案只問這一次，四個選項：先健檢現有畫面、先定設計方向、這次先直接做、這個專案不用 |
 | 加功能之前 | 先講這個功能放哪、要點幾下才到、會不會把重要功能擠深 |
 | 做完或改完畫面 | 把畫面跑出來看一遍，在你要求的範圍內修一輪 |
+| 專案走到 skill 路線圖的下一站（例如畫面有了，但還沒有設計系統） | 用一句話問要不要用下一站的 skill、你會得到什麼；你說好才用，沒裝就從 cm-skills 補上。詳見下方「skill 路線圖」 |
 | 畫面累積到五個以上，還沒健檢過 | 用一句話提議健檢 |
 | 你提到上線、發版、demo、交接 | 用一句話提議健檢；團隊有設計師而且他還沒看過方向時，改成提議找設計師確認 |
 | 改版時加的臨時提示過了到期日 | 用一句話提議拿掉 |
@@ -684,6 +685,40 @@ node uiux-director/scripts/color-check.mjs check src/styles/tokens.css
 ## 和其他 skill 的關係
 
 設計總監決定產品該長什麼樣，並把決定記下來。整理設計系統、做 Storybook、寫正式程式、接真實資料，是 cm-skills 裡其他 skill 的工作。它知道每一個 skill 什麼時候該上場、要交給它哪些文件、做完後自己從哪裡接手；完整的對照表在 [references/skill-routing.md](references/skill-routing.md)。
+
+### skill 路線圖
+
+大多數產品會照這個順序用到 cm-skills 的 skill，每一站都接著前一站留下的東西做：
+
+| 站 | skill | 留在專案裡的東西 | 你會得到 |
+| --- | --- | --- | --- |
+| 1 設計方向 | `uiux-director`（`discover`） | `product-design/` | 給誰用、設計方向、體驗地圖 |
+| 2 設計系統 | `design-system-extractor` | `design-system/`（token 架構、設計原則、元件清單） | 把已經做出來的畫面整理成一套設計系統，人和 AI 都照它做 |
+| 3 元件庫 | `design-system-to-storybook` | Storybook（`.storybook/` 和 story 檔） | 大家看得到、能共用的元件；之後做畫面都用它們組 |
+| 4 原型 | `storybook-product-prototype` | 原型旁邊 `docs/` 裡的 `PRODUCTION_HANDOFF.md` | 一個功能的可點原型和交接文件 |
+| 5 正式實作 | `frontend-product-implementation`、`native-product-implementation` | 接著範例資料的正式畫面 | 真正的網站或 App |
+| 6 真實資料 | `production-data-integration` | 換成真實 API 的資料層 | 用真實資料跑的產品 |
+
+**它怎麼知道走到哪一站**：每次對話開始的狀態檢查（`project-memory.mjs status` 的 `skill route` 那一行）會看專案裡有沒有上表「留在專案裡的東西」，找出第一個還沒走到的站。三個以上的畫面原始檔（`.tsx`、`.jsx`、`.vue`、`.svelte`、`.swift`、`.kt`、`.dart` 等，不含 story 和測試）算「有畫面」，`design-system/` 裡有萃取產出的文件算「有設計系統」，有 `.storybook/` 或 story 檔算「有 Storybook」，有 `PRODUCTION_HANDOFF.md`（範例資料夾裡的不算）才算「有原型」。已經有 Storybook 的專案不會被要求回頭整理設計系統，元件庫本身就在做這件事。第 6 站看檔案看不出來，要等有人說 API 好了才會提。檔案放在特別的位置時會判斷錯，這時說一聲，它就照你說的。
+
+**它什麼時候會提**：不是一看到就提，而是等到用得上的時候，在回覆最後用一句話問你：
+
+| 下一站 | 什麼時候提 |
+| --- | --- |
+| `design-system-extractor` | 做或改了畫面，而且已經有三個以上的畫面，或健檢發現顏色、字級寫死在畫面上 |
+| `design-system-to-storybook` | 做畫面時用到好幾個畫面重複的零件 |
+| `storybook-product-prototype` | 要加一個跨兩個以上畫面的功能 |
+| `frontend-product-implementation`、`native-product-implementation` | 你說原型確認了，或問到要開始正式做 |
+| `production-data-integration` | 還有範例資料要換，而且有人說 API 或後端好了 |
+| `figma-m3-variables` | 設計方向的 token 計畫剛確認、團隊用 Figma，而且這台電腦已經有這個 skill（它不在 cm-skills 裡，不會自動安裝） |
+
+例如：「畫面已經有六個，但還沒有寫下來的設計系統。要不要用 `design-system-extractor` 把現有的顏色、字級和元件整理成一份設計系統，之後的畫面和 AI 都照它做？」
+
+- 一次回覆最多一個提議，同一個 skill 在同一次對話只提一次，改文案這類小修改不提。
+- 你說「先不用」，這次對話就不再提；說「這個專案不用」，它會記在 `DECISION_LOG.md` 的 `Skill offers declined:` 那一行，之後都不再提。哪天你直接點名要用，就從那一行拿掉。
+- 你說好，它才把文件交給那個 skill（沒裝就從 cm-skills 補上），做完再回來更新設計文件。
+
+路線旁邊還有幾個隨時用得上的：團隊用 Figma 時的 `figma-m3-variables`、`figma-componentize`；有了 Storybook 之後的 `storybook-code-layer`、`storybook-tools-install`、`figma-sync-back`、`ui-screenshot-to-storybook-product`；對照設計稿或另一個平台的 `ui-compare-to-reference`、`ui-pixel-align-report`、`platform-parity-handoff`、`iphone-duo-adaptation`；要簡報時的 `executive-presentation`、`presentation-review`。
 
 ### 一起安裝的三個
 
