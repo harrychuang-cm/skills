@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設計決策：到價提醒的入口與設定方式</title>
+<!--
+uiux-director › decision board template.
+Write it to the target project as product-design/decisions/<YYYY-MM-DD>-<topic>.html (uiux-director/references/inspiration-research.md › The Decision Board).
+
+How to fill:
+- One board answers one feature or one core task: one to three .decision sections, each one question with two or three .option cards. Something that is not a real choice goes in that decision's .fixed line with the document that fixes it.
+- The page is for people: every visible text is in the document language recorded in DECISION_LOG.md, and <html lang> matches. Component names, token names, file paths, and convention IDs stay as they are. This template's text is Traditional Chinese.
+- The answer card at the top leads: for each decision, the recommended option and one sentence naming the principle or convention that decided it, then the 怎麼選 line for each other option.
+- Sketches are drawn only with the .sk-* blocks below, in the product's own words and content, at the product's viewport (the .sketch frame is a phone; add .sketch--wide for a web page). .sk-hl marks the part the option changes. Never put a screenshot, an <img>, a background image, or an image address from a design platform on this page, and never copy a brand's colors, logo, or wording into a sketch. A screenshot the PM supplied stays in product-design/references/ and is linked, not shown.
+- Each option's rows: 使用者 (what a user sees first and the counted steps), 開發 (screens that change, components reused as COMPONENT_GUIDE.md names them, what would be new; new data, an API call, or changed logic is marked 需要工程確認; no time estimates), 原則 (principles and conventions it follows or works against), 在哪裡看過 (examples: platform, product, kind, link).
+- Every link is a page that was opened in the session that wrote the board. Kind is 已上架 (shipped) or 概念稿 (concept). Sources lists every example with the date it was accessed; Limits names the platforms that could not be opened and why.
+- Status tag in the header: 等你選 (tag--open) until the person chooses; then 已選：<option>（<YYYY-MM-DD>） (tag--picked). Mark the chosen card with option--chosen and keep the recommended mark where it was.
+- No external resources: no web fonts, CDN files, scripts, or remote images. The page opens from the file.
+- The content below is sample content for a stock watchlist app, and its links are placeholders. Replace all of it.
+-->
+<style>
+  :root {
+    color-scheme: light;
+    --page-bg: #f4f4f1;
+    --page-surface: #ffffff;
+    --page-sunken: #ecebe6;
+    --page-text: #1d1d1b;
+    --page-muted: #5b5b56;
+    --page-line: #deded8;
+    --page-pick: #1f5c2e;
+    --page-pick-bg: #dff0e2;
+    --page-mark: #c8261c;
+    --page-mark-bg: #fbe3df;
+    --page-font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+
+    --sk-ink: #3c3c38;
+    --sk-block: #d9d8d2;
+    --sk-block-strong: #9c9b94;
+    --sk-frame: #c9c8c1;
+
+    --tag-open-bg: #fbecd0;
+    --tag-open-text: #6d4700;
+    --tag-picked-bg: #dff0e2;
+    --tag-picked-text: #1f5c2e;
+    --tag-kind-bg: #ebe9e3;
+    --tag-kind-text: #4a4944;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page-bg);
+    color: var(--page-text);
+    font-family: var(--page-font);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .page { max-width: 1120px; margin: 0 auto; padding: 40px 32px 64px; }
+  h1, h2, h3 { line-height: 1.35; }
+  h2 { margin: 0 0 6px; font-size: 21px; }
+  p { margin: 0 0 8px; }
+  code { font-size: 13px; overflow-wrap: anywhere; }
+  a { color: inherit; text-underline-offset: 3px; }
+
+  /* ---------- Header ---------- */
+  .eyebrow { margin: 0 0 4px; color: var(--page-muted); font-size: 13px; }
+  .page-header h1 { margin: 0 0 12px; font-size: 28px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 0; font-size: 14px; color: var(--page-muted); }
+  .meta div { display: flex; gap: 6px; align-items: baseline; }
+  .meta dt { margin: 0; }
+  .meta dd { margin: 0; color: var(--page-text); }
+
+  .tag {
+    display: inline-block;
+    padding: 1px 9px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.6;
+    white-space: nowrap;
+  }
+  .tag--open { background: var(--tag-open-bg); color: var(--tag-open-text); }
+  .tag--picked { background: var(--tag-picked-bg); color: var(--tag-picked-text); }
+  .tag--kind { background: var(--tag-kind-bg); color: var(--tag-kind-text); font-weight: 500; font-size: 12px; }
+  .tag--pick { background: var(--page-pick); color: #fff; }
+
+  /* ---------- Answer ---------- */
+  .answer {
+    margin: 28px 0 40px;
+    padding: 24px 28px;
+    border-radius: 20px;
+    background: var(--page-surface);
+  }
+  .answer h2 { margin-bottom: 14px; }
+  .answer ol { margin: 0; padding-left: 22px; }
+  .answer li + li { margin-top: 14px; }
+  .answer .pick { font-size: 17px; font-weight: 600; }
+  .answer .why { color: var(--page-muted); }
+  .answer .if { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .answer .if li { margin: 2px 0 0; }
+
+  /* ---------- Decision ---------- */
+  .decision { margin: 0 0 48px; }
+  .decision-intro { margin: 0 0 16px; color: var(--page-muted); }
+  .fixed { margin: 0 0 16px; padding: 10px 14px; border-radius: 10px; background: var(--page-sunken); font-size: 14px; }
+
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .option {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 20px;
+    background: var(--page-surface);
+    border: 2px solid transparent;
+  }
+  .option--pick { border-color: var(--page-pick); }
+  .option--chosen { box-shadow: 0 0 0 4px var(--page-pick-bg); }
+  .option-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .option-head h3 { margin: 0; font-size: 17px; }
+  .option-head .letter { color: var(--page-muted); font-weight: 600; margin-right: 6px; }
+
+  .facts { display: grid; gap: 10px; margin: 0; font-size: 14px; }
+  .facts dt { color: var(--page-muted); font-size: 13px; font-weight: 600; }
+  .facts dd { margin: 2px 0 0; }
+  .facts ul { margin: 0; padding-left: 18px; }
+  .facts .seen { padding: 0; list-style: none; }
+  .facts .seen li + li { margin-top: 4px; }
+  .needs-eng { color: var(--page-mark); font-weight: 600; }
+
+  .choose { margin: 16px 0 0; padding: 14px 18px; border-radius: 14px; background: var(--page-surface); font-size: 14px; }
+  .choose h3 { margin: 0 0 6px; font-size: 15px; }
+  .choose ul { margin: 0; padding-left: 18px; }
+
+  /* ---------- Sketch: a wireframe drawn from blocks, never a screenshot ---------- */
+  .sketch {
+    position: relative;
+    align-self: center;
+    width: 100%;
+    max-width: 210px;
+    aspect-ratio: 9 / 17;
+    padding: 10px 10px 12px;
+    border: 1px solid var(--sk-frame);
+    border-radius: 24px;
+    background: #fff;
+    color: var(--sk-ink);
+    font-size: 10px;
+    line-height: 1.3;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .sketch--wide { max-width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; }
+  .sk-top { display: flex; justify-content: space-between; align-items: center; padding: 2px 2px 6px; border-bottom: 1px solid var(--sk-block); font-weight: 600; }
+  .sk-item { display: grid; grid-template-columns: 30px 1fr auto; gap: 6px; align-items: center; }
+  .sk-thumb { width: 30px; height: 30px; border-radius: 6px; background: var(--sk-block); }
+  .sk-lines { display: grid; gap: 3px; }
+  .sk-line { height: 6px; border-radius: 3px; background: var(--sk-block); }
+  .sk-line--short { width: 55%; }
+  .sk-text { margin: 0; }
+  .sk-muted { color: #8a8983; }
+  .sk-field { padding: 6px 8px; border: 1px solid var(--sk-block-strong); border-radius: 8px; color: #8a8983; }
+  .sk-bar { padding: 6px 8px; border-radius: 8px; background: var(--sk-block); }
+  .sk-chip { display: inline-block; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--sk-block-strong); }
+  .sk-spacer { flex: 1; }
+  .sk-row { display: flex; gap: 6px; }
+  .sk-row > * { flex: 1; }
+  .sk-chart { height: 56px; border-radius: 6px; background: var(--sk-block); }
+  .sk-up { color: #b3261e; font-weight: 600; }
+  .sk-btn { padding: 7px; border-radius: 999px; background: var(--sk-ink); color: #fff; text-align: center; font-weight: 600; }
+  .sk-sheet { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px; border-radius: 16px 16px 0 0; background: #fff; box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.14); display: grid; gap: 6px; }
+  .sk-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.18); }
+  .sk-hl { position: relative; outline: 2px dashed var(--page-mark); outline-offset: 2px; background: var(--page-mark-bg); border-radius: 8px; }
+  .sk-note { position: absolute; right: 4px; top: -9px; padding: 0 4px; border-radius: 4px; background: var(--page-mark); color: #fff; font-size: 9px; white-space: nowrap; }
+  .sk-note--side { top: 50%; right: calc(100% + 6px); transform: translateY(-50%); }
+
+  /* ---------- Sources and limits ---------- */
+  .table-wrap { overflow-x: auto; border-radius: 14px; background: var(--page-surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 10px 14px; text-align: left; vertical-align: top; }
+  th { color: var(--page-muted); font-weight: 600; white-space: nowrap; }
+  tbody tr td { border-top: 1px solid var(--page-line); }
+  .limits { margin: 12px 0 0; padding-left: 20px; color: var(--page-muted); font-size: 14px; }
+  .footnote { margin-top: 32px; color: var(--page-muted); font-size: 13px; }
+
+  @media (max-width: 640px) {
+    .page { padding: 24px 16px 48px; }
+    .answer { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="page-header">
+    <p class="eyebrow">設計決策 · 新增功能：到價提醒</p>
+    <h1>到價提醒的入口放在哪裡、怎麼設定？</h1>
+    <dl class="meta">
+      <div><dt>日期</dt><dd>2026-12-21</dd></div>
+      <div><dt>功能層級</dt><dd>次要（secondary）</dd></div>
+      <div><dt>誰決定</dt><dd>PM（入口與流程）· 設計師（樣子）</dd></div>
+      <div><dt>狀態</dt><dd><span class="tag tag--open">等你選</span></dd></div>
+    </dl>
+  </header>
+
+  <section class="answer" aria-labelledby="answer-title">
+    <h2 id="answer-title">建議</h2>
+    <ol>
+      <li>
+        <p class="pick">入口：A 個股頁標題列的提醒按鈕</p>
+        <p class="why">照原則 2「買賣按鈕不和別的動作搶」：一點進個股就看得到，又不擠到底部的買進、賣出。</p>
+        <ul class="if">
+          <li>如果大部分使用者只在自選股頁看行情、很少點進個股 → 選 B，入口放在自選股列，但要另外讓人知道可以滑。</li>
+          <li>如果到價提醒是這個產品主打的功能 → 選 C，接受個股頁底部有三個按鈕。</li>
+        </ul>
+      </li>
+      <li>
+        <p class="pick">設定：A 底部面板，從現價開始調</p>
+        <p class="why">照慣例 COMP-2「需要輸入的操作用底部面板，不用對話框」：設完立刻回到個股頁，走勢一直看得到。</p>
+        <ul class="if">
+          <li>如果提醒要能同時設漲跌幅、成交量等多個條件 → 選 B，用一整頁的表單。</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+
+  <section class="decision" aria-labelledby="d1-title">
+    <h2 id="d1-title">決策 1：到價提醒的入口放哪裡？</h2>
+    <p class="decision-intro">三種做法都在已上架的看盤與券商 App 裡看過；差別在使用者多早看到、會不會和買賣搶位置。</p>
+    <p class="fixed">已經定好、不用選：買進、賣出固定在個股頁底部（<code>LAY-2</code>）；漲跌紅漲綠跌並加正負號（<code>COL-1</code>）。</p>
+
+    <div class="options">
+      <article class="option option--pick">
+        <div class="option-head"><h3><span class="letter">A</span>個股頁標題列的提醒按鈕</h3><span class="tag tag--pick">★ 建議</span></div>
+        <div class="sketch" role="img" aria-label="示意：個股頁，標題列右邊有一個提醒按鈕">
+          <div class="sk-top"><span>‹ 台積電 2330</span><span class="sk-chip sk-hl"><span class="sk-note sk-note--side">改這裡</span>提醒</span></div>
+          <p class="sk-text"><strong>1,085</strong> <span class="sk-up">▲ +15（+1.40%）</span></p>
+          <div class="sk-chart"></div>
+          <div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div>
+          <div class="sk-spacer"></div>
+          <div class="sk-row"><div class="sk-btn">買進</div><div class="sk-btn">賣出</div></div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>從自選股 1 步（點進個股就看得到）；設過提醒的股票，按鈕會變成實心。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>改 1 個畫面：個股頁</li><li>沿用 <code>TopAppBar</code>、<code>IconButton</code></li><li>新元件：無</li><li class="needs-eng">提醒的資料與推播通知：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>符合原則 2「買賣按鈕不和別的動作搶」。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-1">範例 App A · 個股頁</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-2">範例 App B · 個股頁</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">B</span>自選股列左滑出「提醒」</h3></div>
+        <div class="sketch" role="img" aria-label="示意：自選股頁，其中一列往左滑開，露出提醒按鈕">
+          <div class="sk-top"><span>自選股</span><span class="sk-muted">6 檔</span></div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div><span>1,085</span></div>
+          <div class="sk-bar sk-hl"><span class="sk-note">左滑</span>聯發科 2454　1,320 ｜ 提醒</div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div><span>128.5</span></div>
+          <div class="sk-item"><div class="sk-thumb"></div><div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div><span>56.3</span></div>
+          <div class="sk-spacer"></div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>從自選股 0 步，但要知道可以滑；不知道的人找不到（可發現性低）。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>改 1 個畫面：自選股頁</li><li>新元件：可滑動的列（元件庫沒有，要經過 <code>ds-governance</code>）</li><li class="needs-eng">提醒的資料與推播通知：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>違反慣例 <code>COMP-3</code>「重要的操作不只藏在手勢裡」。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-3">範例 App C · 自選股</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-4">範例 App D · 自選股</a> <span class="tag tag--kind">Page Flows · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">C</span>個股頁底部，和買賣並排</h3></div>
+        <div class="sketch" role="img" aria-label="示意：個股頁底部有買進、賣出、提醒三個按鈕">
+          <div class="sk-top"><span>‹ 台積電 2330</span><span></span></div>
+          <p class="sk-text"><strong>1,085</strong> <span class="sk-up">▲ +15（+1.40%）</span></p>
+          <div class="sk-chart"></div>
+          <div class="sk-lines"><div class="sk-line"></div><div class="sk-line sk-line--short"></div></div>
+          <div class="sk-spacer"></div>
+          <div class="sk-row"><div class="sk-btn">買進</div><div class="sk-btn">賣出</div><div class="sk-bar sk-hl"><span class="sk-note">改這裡</span>提醒</div></div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>從自選股 1 步，一進個股頁就看到；但底部三個按鈕，主要操作變得不明顯。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>改 1 個畫面：個股頁</li><li>沿用 <code>Button</code> 的 tonal 變體</li><li class="needs-eng">提醒的資料與推播通知：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>違反原則 2 與慣例 <code>LAY-2</code>「一個區域只有一個主要操作」；適合提醒是主打功能的產品。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-5">範例 App E · 個股頁</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-6">個股頁底部操作列</a> <span class="tag tag--kind">Dribbble · 概念稿</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+    </div>
+
+    <div class="choose">
+      <h3>怎麼選</h3>
+      <ul>
+        <li>大部分人是看到某一檔，才想設提醒 → A</li>
+        <li>大部分人只在自選股頁看行情、很少點進個股 → B（要另外教人可以滑）</li>
+        <li>到價提醒是產品主打的功能 → C（底部會有三個按鈕）</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="decision" aria-labelledby="d2-title">
+    <h2 id="d2-title">決策 2：到價怎麼設定？</h2>
+    <p class="decision-intro">按下提醒之後，使用者看到什麼。</p>
+
+    <div class="options">
+      <article class="option option--pick">
+        <div class="option-head"><h3><span class="letter">A</span>底部面板，從現價開始調</h3><span class="tag tag--pick">★ 建議</span></div>
+        <div class="sketch" role="img" aria-label="示意：個股頁上拉起一個底部面板，可以從現價往上或往下調整到價">
+          <div class="sk-top"><span>‹ 台積電 2330</span><span></span></div>
+          <div class="sk-chart"></div>
+          <div class="sk-scrim"></div>
+          <div class="sk-sheet">
+            <p class="sk-text"><strong>設定到價提醒</strong></p>
+            <p class="sk-text sk-muted">現價 1,085</p>
+            <div class="sk-field sk-hl"><span class="sk-note">從現價開始</span>－　1,100　＋</div>
+            <div><span class="sk-chip">+1%</span> <span class="sk-chip">+3%</span> <span class="sk-chip">-3%</span></div>
+            <div class="sk-btn">設定提醒</div>
+          </div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>不用離開個股頁，走勢一直看得到；常用的幅度一點就好。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>加 1 個面板</li><li>沿用 <code>BottomSheet</code>、<code>Stepper</code>、<code>Chip</code>、<code>Button</code></li><li class="needs-eng">價格的跳動單位（不同價位不同）：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>符合慣例 <code>COMP-2</code>「需要輸入的操作用底部面板，不用對話框」。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-1">範例 App A · 設定提醒</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+            <li><a href="https://example.com/replace-with-opened-page-7">範例 App F · 設定提醒</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+
+      <article class="option">
+        <div class="option-head"><h3><span class="letter">B</span>一整頁的表單</h3></div>
+        <div class="sketch" role="img" aria-label="示意：新增提醒頁，有價格、漲跌幅、成交量等多個條件欄位">
+          <div class="sk-top"><span>‹ 新增提醒</span><span class="sk-muted">台積電</span></div>
+          <p class="sk-text">股價高於</p>
+          <div class="sk-field sk-hl"><span class="sk-note">改這裡</span>1,100</div>
+          <p class="sk-text">漲跌幅超過</p>
+          <div class="sk-field">％</div>
+          <p class="sk-text">成交量大於</p>
+          <div class="sk-field">張</div>
+          <div class="sk-spacer"></div>
+          <div class="sk-btn">儲存</div>
+        </div>
+        <dl class="facts">
+          <div><dt>使用者</dt><dd>條件可以設得很細；但要離開個股頁，設完才回得來。</dd></div>
+          <div><dt>開發</dt><dd><ul><li>新增 1 個頁面和路由</li><li>沿用 <code>TextField</code>、<code>Button</code></li><li class="needs-eng">多條件提醒的資料格式：需要工程確認</li></ul></dd></div>
+          <div><dt>原則</dt><dd>違反慣例 <code>COMP-2</code>；適合以進階使用者為主的產品。</dd></div>
+          <div><dt>在哪裡看過</dt><dd><ul class="seen">
+            <li><a href="https://example.com/replace-with-opened-page-3">範例 App C · 新增提醒</a> <span class="tag tag--kind">Mobbin · 已上架</span></li>
+          </ul></dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="sources-title">
+    <h2 id="sources-title">來源</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>平台</th><th>產品或作者</th><th>看到什麼</th><th>做法</th><th>類型</th><th>查看日期</th></tr></thead>
+        <tbody>
+          <tr><td>Mobbin</td><td><a href="https://example.com/replace-with-opened-page-1">範例 App A</a></td><td>個股頁標題列的提醒按鈕和設定面板</td><td>個股頁標題列鈴鐺</td><td>已上架</td><td>2026-12-21</td></tr>
+          <tr><td>Mobbin</td><td><a href="https://example.com/replace-with-opened-page-3">範例 App C</a></td><td>自選股列左滑出的操作</td><td>自選股列左滑</td><td>已上架</td><td>2026-12-21</td></tr>
+          <tr><td>Dribbble</td><td><a href="https://example.com/replace-with-opened-page-6">設計師 X</a></td><td>個股頁底部的操作列</td><td>和買賣並排</td><td>概念稿</td><td>2026-12-21</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <ul class="limits">
+      <li>Pinterest 需要登入，這次沒有看。</li>
+      <li>7 個例子裡有 1 個是概念稿，只參考樣子，不當作做法有效的證據。</li>
+    </ul>
+  </section>
+
+  <p class="footnote">示意圖是依常見做法、用這個產品自己的文字重畫的線框，不是任何產品的截圖。</p>
+</main>
+</body>
+</html>

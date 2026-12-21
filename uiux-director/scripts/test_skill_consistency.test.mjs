@@ -136,6 +136,23 @@ test("the checklist IDs are each defined once and are not renumbered", () => {
   assert.deepEqual(rows("references/component-library.md", "CL"), expected("CL", 3));
 });
 
+// The decision board shows patterns seen on design platforms. It draws them again as wireframes and
+// links to the pages; it never carries a picture or a file from elsewhere.
+test("the decision board template draws its sketches and loads nothing from outside the file", () => {
+  const html = read("assets/decision-board.template.html");
+  const body = html.replace(/<!--[\s\S]*?-->/g, "");
+  for (const pattern of [/<img\b/i, /<picture\b/i, /<svg[^>]*\bhref=/i, /<image\b/i, /url\(/i, /<link\b/i, /<script\b/i, /@import/i, /\bsrc=/i]) {
+    assert.ok(!pattern.test(body), `the board holds no ${pattern}`);
+  }
+  for (const part of ['class="answer"', "option--pick", 'class="sketch"', "sk-hl", 'class="choose"', "needs-eng", "tag--kind", "tag--open"]) {
+    assert.ok(body.includes(part), `the board has ${part}`);
+  }
+  for (const href of body.matchAll(/href="([^"]+)"/g)) assert.match(href[1], /^https:\/\/example\.com\//, "sample links are placeholders, not real product pages");
+  const rules = read("references/inspiration-research.md");
+  assert.match(rules, /Never copy what was seen into the project or onto the board/);
+  assert.match(rules, /Never sign in for the person, never type a password/);
+});
+
 // The status script reads the guide's fingerprint line; the template has to write it the same way.
 test("the component guide template holds its sections and the fingerprint line the status script reads", () => {
   const guide = read("assets/COMPONENT_GUIDE.template.md");

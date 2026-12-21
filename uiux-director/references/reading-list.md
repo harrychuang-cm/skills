@@ -43,6 +43,7 @@ Limit: 26,000 characters
 | The status check's `skill route` line names a next skill that is not declined, and the reply did `build`, `review`, `fix`, or `feature-change` work | skill-routing.md › The Route |
 | The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks why or how something is designed | list: question |
+| The person asks for inspiration or how other products do it (找靈感, Mobbin, Pinterest) | inspiration-research.md |
 | The person supplies a website, an app, or a screenshot as a reference | product-research.md › Start From The PM's References; reference-study.md |
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
 | The `Designer:` line is missing and the moment to ask has come | designer-check.md › The Designer Line |
@@ -60,14 +61,15 @@ Limit: 26,000 characters
 
 ## discover
 
-Steps 1 to 3 of Discover: language and role, the interview, the research.
+Steps 1 to 3 of Discover: language and role, the interview, the research, including inspiration from design platforms.
 
-Limit: 41,000 characters
+Limit: 51,500 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
 - discovery-interview.md
 - product-research.md
+- inspiration-research.md
 
 | When | Read |
 | --- | --- |
@@ -132,7 +134,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 33,500 characters
+Limit: 34,000 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -247,7 +249,7 @@ Includes: Every Mode
 
 ## feature-change
 
-Limit: 36,000 characters
+Limit: 37,000 characters
 Includes: Every Mode
 
 - feature-change.md
@@ -258,11 +260,12 @@ Includes: Every Mode
 | --- | --- |
 | The feature is implemented in this request | list: build |
 | A feature is removed, parked, or moved, so that a screen shows something else, without `build` | screen-history.md › Keeping A Snapshot |
+| The feature brings a pattern the product does not have yet: no screen, convention, or recipe covers it | inspiration-research.md |
 | The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## designer-check
 
-Limit: 43,000 characters
+Limit: 43,500 characters
 Includes: Every Mode
 
 - designer-check.md
@@ -287,7 +290,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 38,500 characters
+Limit: 39,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story

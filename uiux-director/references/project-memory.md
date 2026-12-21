@@ -39,6 +39,7 @@ Everything else in `product-design/` is read only when the work needs it:
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `reference-screens/` and `direction-assets/` | A screen is built, fixed, or reviewed in a direction whose Reference Screen names them: the screenshots for V15, the assets to reuse ([design-direction.md](design-direction.md) › The Reference Screen) |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
+| `decisions/` boards | Their feature is built or changed again, or someone asks why an option was chosen ([inspiration-research.md](inspiration-research.md)) |
 
 The skill's own reference files are read by need as well: [reading-list.md](reading-list.md) names the sections each mode needs, and `scripts/reading-list.mjs` prints them.
 
