@@ -1,6 +1,6 @@
 # Redesign
 
-A redesign is a product changing its audience, its purpose, or its look as a whole, after the documents already describe an earlier version. Changing the recorded entries one at a time would leave the ones nobody touched in charge: a confirmed convention outranks everything but another confirmed entry (SKILL.md › Authority), so the earlier version's rules would keep shaping the new screens. A redesign keeps the earlier version whole, starts the log again from the day it began, and goes through the earlier rules once. It runs in `discover`.
+A redesign is a product changing its audience, its purpose, or its look as a whole, after the documents already describe an earlier version. Changing the recorded entries one at a time would leave the ones nobody touched in charge: a confirmed convention outranks everything but another confirmed entry (SKILL.md › Authority), so the earlier version's rules would keep shaping the new screens. A redesign keeps the earlier version whole, starts the log again from the day it began, goes through the earlier rules once, and, when people already use the product, plans how they cross over. It runs in `discover`.
 
 ## When To Read
 
@@ -10,6 +10,8 @@ A redesign is a product changing its audience, its purpose, or its look as a who
 | The PM chose a redesign | The Scope Question, Keeping The Earlier Version |
 | The reopened parts are written, or the status check lists `redesign-pass` | Going Through The Earlier Rules |
 | A convention recorded before the redesign disagrees with the new direction | Before The Pass Is Done |
+| The pass is answered or declined, in a redesign of a product people already use | People Who Already Use It |
+| An aid is to be built or removed, or one in `EXPERIENCE_MAP.md` › Transition is past its end | Temporary Aids |
 | The redesign is written, or someone asks how the product was before it | After A Redesign |
 
 ## Is It A Redesign
@@ -134,11 +136,77 @@ While a convention recorded before the redesign is neither kept nor replaced, it
 - **Leave the row as it is:** no retiring and no editing outside the pass, and no Open Question for it.
 - **Where the new direction says nothing,** the convention is followed as before.
 
+## People Who Already Use It
+
+The documents change on the day of a redesign; the people who use the product learned the earlier version. They look for a feature where it was, and they act on a color by what it meant. Once the pass is answered or declined, in the reply that records it, list what they will notice and ask how the redesign reaches them. It is a step of the redesign, not an offer, and its message is the reply's one question.
+
+- **Skip it** when the conversation or `PRODUCT_BRIEF.md` says nobody uses the product yet (an idea, a prototype, not released), or when the redesign changed nothing the list below covers. When it is not known, the message's first line says the step is skipped if the product is not out yet; a reply that says so skips it, and nothing is recorded.
+- **What they will notice.** Compare the documents in the redesign's archive folder with the new ones; this is the one time before UI work that the archive is read. One line each, in this order:
+  1. Each core task whose counted path or entry control changed, with the earlier and the new path and their steps.
+  2. Each color, icon, or word whose meaning changed: a replaced `COL-` or `WORD-` convention, a color role that now marks something else. Users act on these without reading, so they come before navigation.
+  3. Each top-level navigation item that moved, was renamed, or was removed, and each feature whose entry location or label changed, or that was removed or parked.
+  4. The look as a whole, in one line, when the look was reopened.
+
+  At most eight lines; what does not fit is one line with its count (「另外 4 個次要功能換了位置」).
+- **How it reaches them,** as numbered options in the same message. It is the PM's decision (`product`):
+
+  | Rollout | What it means |
+  | --- | --- |
+  | All at once | One release; every returning user meets every change on the same day |
+  | Screen by screen | The screens of one core task change together, core tasks first; for a while the product shows two looks, so the order is named |
+  | Part of the users first | One group gets the new version, and the measures are compared between the groups. Needs engineering |
+  | Old and new side by side | Users can switch back until a set date; two versions are kept working. Needs engineering |
+
+  The last two need a switch only engineering can build: record the choice, add one Open Question owned by engineering, and build no flag, route, or switch.
+- **What to compare.** Name the rows of `PRODUCT_BRIEF.md` › Success Measures that would show whether the redesign helped or hurt the core tasks on the list, and say that their numbers have to be read before the switch: once the new version is out, the earlier one can no longer be measured. When Success Measures is empty, ask which number would tell, naming those core tasks, and record the answer there as `unconfirmed`. Never propose a value, a target, or a data source of your own. Reading the numbers is not this skill's work: until someone says the baseline is taken, one Open Question owned by the PM says it is not.
+- **Aids.** For each line in the first three groups, propose an aid with its end date (Temporary Aids).
+
+> 舊的規則照這樣處理好了。接下來是已經在用的人（還沒上線的話，這段跳過就好）：
+>
+> **老使用者會碰到的改變**
+> 1. 下單：原本「首頁 → 個股 → 買進」2 步，改成「首頁 → 買進」1 步
+> 2. 漲跌：原本只有文字變色，改成淡色底（COL-2 換成 COL-7）
+> 3. 「自選股」從底部第二個分頁移到首頁頂端
+> 4. 整體外觀：從淺色、寬鬆改成深色、資訊更密
+>
+> **怎麼上線？** 1. 一次全部換　2. 一個畫面一個畫面換（先換下單）　3. 先給一部分使用者（需要工程）　4. 新舊並存一段時間，可以切回舊版（需要工程）
+>
+> **上線前先量**「首次下單完成率」（成功指標第 1 列）：換版之後，舊版就量不到了。
+>
+> **臨時提示**：1 在個股頁原本「買進」的位置留一行「買進移到首頁了」；2 第一次看到淡色底時說明一行；3 在首頁頂端第一次出現時提示一行。下單一天會做好幾次，建議兩週後拿掉。
+
+- **Recording.** Nothing is written before the answer. After it, add `EXPERIENCE_MAP.md` › Transition from the template: the redesign date, the rollout, what to compare, Status `running`, and one row per listed line with its aid and the aid's end date (`none` for a line without an aid). Append one `DECISION_LOG.md` entry. What the PM did not answer about is written `unconfirmed`. A later redesign replaces the section; the earlier one stays in that redesign's archive.
+- **When the PM declines** (「先不用」), write no Transition, add one Open Question owned by the PM that says the transition for returning users is not planned, and say once:
+
+  > 好，先不規劃。上線前跟我說一聲，我再列一次老使用者會碰到的改變。
+
+## Temporary Aids
+
+An aid carries returning users across one change and then goes away. One that stays becomes clutter the new direction never chose, so every aid has an end from the day it is agreed.
+
+- **The lightest that works,** one for each line that breaks a habit:
+
+  | Change | Aid |
+  | --- | --- |
+  | An entry moved | At the old place, a short line that leads to the new one; or a one-line hint beside the new place |
+  | A name changed | The earlier name beside the new title (「自選股（原『我的清單』）」) |
+  | A meaning changed | One line the first time it shows, saying what it marks now |
+  | Many changes on one screen | One short note on that screen that the user opens |
+
+- **Never** a tour of the product, a dialog on launch that stands between the user and a core task, a hint that covers the primary action, or a "new" badge without an end. A hint closes with one action; its motion has the attention job and never delays the action beside it ([motion-design.md](motion-design.md)).
+- **The end is a date,** the day the aid leaves the product. Suggest one that lets a returning user meet the change at least twice, from the task's Frequency in `PRODUCT_BRIEF.md` › Core Tasks, and say it is a suggestion; the PM sets it. The record holds a date, not a number of times shown: a date can be read from the documents, a count cannot.
+- **Built in `build`,** under its rules, when its screen is built under the new direction or when the PM asks. Its Transition row is its record; Screens And States does not repeat it. A part that needs stored state (not showing again once closed, a count of times shown), an old route that leads to the new screen, or search that finds the old name is listed for engineering confirmation and not built.
+- **Removing it.** When an aid's end date has passed and it is not removed, offer to remove it ([proactive-use.md](proactive-use.md) › Offers, row 8):
+
+  > 個股頁「買進移到首頁了」的提示 2 月 1 日就到期了，要不要現在拿掉？
+
+  After a yes, removing it is a `build` on its screen, and its Aid ends cell reads `removed <YYYY-MM-DD>`. When every aid is removed and no earlier version is still served, set Status to `ended <YYYY-MM-DD>` and append one log entry. The section stays until a later redesign archives it.
+
 ## After A Redesign
 
-- **Screens are not changed.** The redesign changes documents only. Once the new direction is written, name the screens that still follow the earlier one in one Open Question owned by the PM, and offer `review` against the new direction, as the one offer of that reply:
+- **Screens are not changed.** The redesign changes documents only. Once the new direction is written, name the screens that still follow the earlier one in one Open Question owned by the PM, and offer `review` against the new direction. The offer waits until the pass and People Who Already Use It are settled, and is the one offer of the reply that settles the last of them:
 
-  > 新方向已經記好。現有的 5 個畫面還是舊的樣子，已列入待確認；要不要用新方向做一次健檢，排出先改哪幾個？
+  > 改版的文件都記好了。現有的 5 個畫面還是舊的樣子，已列入待確認；要不要用新方向做一次健檢，排出先改哪幾個？
 
-- **The archive is not read before UI work.** Open `product-design/archive/` only when someone asks how the product was before a redesign or how it changed across one. The decisions made before it are in `log/<YYYY>.md`, read as [project-memory.md](project-memory.md) › What To Read says.
+- **The archive is not read before UI work.** Open `product-design/archive/` only when someone asks how the product was before a redesign or how it changed across one, or to list what returning users will notice (People Who Already Use It). The decisions made before it are in `log/<YYYY>.md`, read as [project-memory.md](project-memory.md) › What To Read says.
 - **Screens changed later** start from a baseline snapshot as usual ([screen-history.md](screen-history.md)); nothing about the history changes.

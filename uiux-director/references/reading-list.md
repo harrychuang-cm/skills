@@ -47,6 +47,7 @@ Limit: 24,000 characters
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
 | In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
 | The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
+| `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
@@ -126,7 +127,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 31,000 characters
+Limit: 31,500 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -276,7 +277,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 36,000 characters
+Limit: 36,500 characters
 Includes: Every Mode
 
 - story.md › Making A Story

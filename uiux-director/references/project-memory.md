@@ -29,7 +29,7 @@ Everything else in `product-design/` is read only when the work needs it:
 | File | Read it when |
 | --- | --- |
 | `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision. After a redesign, an entry that differs from one dated before the `Redesign:` line is not a contradiction |
-| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign) |
+| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign); a redesign lists what returning users will notice (redesign.md › People Who Already Use It) |
 | `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
 | `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |

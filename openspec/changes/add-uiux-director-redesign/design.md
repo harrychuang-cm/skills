@@ -8,6 +8,8 @@ uiux-director 把設計決策存在目標專案的 `product-design/`。規則是
 2. 已確認的條目在權威順序排第一。新方向沒碰到的舊慣例會繼續套在新畫面上；慣例只在和新請求衝突時才逐條處理。
 3. `DESIGN_DIRECTION.md` 被改寫後，舊版只剩 git。改版後最新的二、三十筆紀錄幾乎都是舊版的決策，每次都會讀到。
 
+2026-12-21 追加：使用者問「成熟產品的規範會不會被推翻、新舊規範會不會衝突」時，我指出改版流程只處理文件與畫面，沒有處理已經有人在用的產品怎麼讓老使用者適應：他們會在原本的位置找功能、照原本的意思讀顏色；流程不列出這些改變、不問怎麼上線、不提醒上線前先量基準，也沒有讓臨時提示退場的機制。使用者要求補上，並把說明同步到文件與 HTML 說明頁。
+
 限制：`SKILL.md` 不超過 230 行與 44,200 字元（目前 229 行、44,137 字元），description 1021／1024 字元，不改；新參考檔的每個 `##` 段落都要在 `references/reading-list.md` 有位置；不修改 `anti-ai-style`、`ds-governance`、`storybook-product-prototype`、`design-system-extractor`；一件事只放一個地方。
 
 ## Goals / Non-Goals
@@ -19,6 +21,7 @@ uiux-director 把設計決策存在目標專案的 `product-design/`。規則是
 - 改版後讀進來的紀錄從改版開始；舊紀錄仍然查得到，`story` 也照樣找得到。
 - 改版前的慣例在新方向下不會悄悄繼續生效：一次看完，或在看完之前讓給新方向。
 - 跨 session 也記得還有幾條舊規則沒重看。
+- 已經有人在用的產品改版時，PM 在上線前看得到老使用者會碰到哪些改變，決定怎麼上線、要比對哪些數字，並為打破習慣的改變加上會退場的臨時提示。
 
 **Non-Goals:**
 
@@ -28,6 +31,11 @@ uiux-director 把設計決策存在目標專案的 `product-design/`。規則是
 - 不整批重看 `EXPERIENCE_MAP.md` 的每一列；只列新方向會推翻的已確認條目。
 - 不處理 `PERSONAS.md` 的重寫：改版時一起封存，下次選擇 persona 走查時照現有規則編輯。
 - 不追蹤 `EXPERIENCE_MAP.md` 條目的重看進度；`status` 只數慣例。
+- 過渡不做工程：不建 feature flag、分流、切回舊版的開關、舊路由轉址或搜尋別名；這些列給工程確認。
+- 不讀數據、不定目標值：只指出 brief 已有的 Success Measures 要在上線前取基準，由 PM 找人量。
+- 不寫產品以外的公告（email、商店說明、社群貼文）；產品內的「新位置」提示屬於臨時提示。
+- 單一功能搬家（`feature-change` 的 Moving A Feature）也會打破習慣，這次不處理；它沒有改版的封存可比對，另開 change 再談。
+- `status` 不數臨時提示：過期提示由讀 `EXPERIENCE_MAP.md` 時判斷，不改 `project-memory.mjs`。
 
 ## Decisions
 
@@ -93,6 +101,46 @@ PM 可以拒絕或延後這一輪。延後期間，改版前的慣例和新方�
 
 `SKILL.md` 加：模式表一列、文件表的 `archive/` 一列、Discover 一句指向 `redesign.md`、Resource Map 一項。規則全部在 `references/redesign.md`，由 reading list 在需要時印出。為了放得下，縮短 `SKILL.md` 既有的文字，不調高上限。
 
+### 老使用者的過渡是改版的一步，接在重看舊規則之後
+
+舊規則重看完或被拒絕之後、同一個 session 內，產品已經有人在用時，做這一步。它和整批重看一樣是改版的步驟、不是提議，訊息是那一則回覆唯一的問題。放在重看之後，是因為取代掉的慣例（例如漲跌的顏色）正是老使用者會碰到的改變，要先定案才列得準。`After A Redesign` 的 `review` 提議延到這一步之後的回覆。
+
+不採用：放在方向寫好的同一則回覆（那一則已經有重看清單這個問題）；做成 Offers 的一列（過渡要在上線前定，不能等「一次一個提議」的排隊）。
+
+### 不知道有沒有人在用時，不多問一題
+
+brief 沒有「是否上線」的欄位。對話或 brief 已經說明還沒上線（點子、原型）時直接跳過；不知道時，訊息第一行說「還沒上線的話這段可以跳過」，PM 回一句就跳過、不留紀錄。這樣不用為了判斷多一輪問答，也不在 brief 範本加欄位。
+
+### 列改變時讀一次封存，順序是核心任務、意義、導覽、外觀
+
+比對 `archive/<資料夾>/` 和新文件，這是改版中唯一在 UI 工作前讀封存的時候。順序依對老使用者的傷害：核心任務路徑改了最常碰到；意義改了的顏色、圖示、用字（被取代的 `COL-`、`WORD-` 慣例）使用者不看就照做，排第二；導覽與入口位置、移除或停放的功能第三；整體外觀一行。最多八行，其餘合成一行附數量。八行沿用「最多八條慣例」的尺度，是預設值，沒有實測。
+
+### 上線方式四選一，需要工程的只記錄
+
+一次全換、逐畫面換（同一個核心任務的畫面一起換，核心任務先）、先給部分使用者、新舊並存可切回。後兩種要分流或切換開關，只有工程能做：記下選擇、開一個工程負責的待確認，skill 不建 flag、路由或開關（邏輯鎖）。上線方式是 `product` 範圍的決定。
+
+### 比對的數字只用 brief 的 Success Measures，基準要在上線前取
+
+點出哪幾列 Success Measures 能看出改版幫了或傷了核心任務，並說明數字要在換版前讀，換了之後舊版就量不到。Success Measures 是空的時，在同一則訊息問 PM 用哪個數字判斷（點出這次改到的核心任務），答案記成 `unconfirmed`。不自己編指標、目標值或資料來源。誰去量不是這個 skill 的事：在有人說基準已取之前，留一題給 PM。
+
+### 臨時提示用最輕的形式，每個都有結束日期
+
+每一行打破習慣的改變（前三類）配一個最輕的提示：入口搬家在舊位置留一行指向新位置，或在新位置旁第一次出現時給一行提示；名稱改了在新標題旁暫時帶舊名；意義改了第一次出現時說明現在代表什麼；同一個畫面改很多時一則由使用者打開的「新變化」說明。不做全產品導覽、不在啟動時跳對話框擋住核心任務、不蓋住主要操作、不留沒有結束的「新」標記。
+
+紀錄裡的結束一律是日期（從產品移除的那一天），不用次數：AI 看得到日期，看不到使用者看過幾次。建議的結束日讓老使用者至少碰到兩次那個改變，依 brief 的 Frequency 推，並說明是建議、由 PM 定。記住使用者關掉了、顯示過幾次需要儲存狀態，產品還沒有這個能力時列給工程確認。
+
+### 記在 EXPERIENCE_MAP.md › Transition，不另開文件
+
+過渡會影響路徑與入口，屬於體驗地圖；`build` 在 UI 工作前本來就讀這份文件，所以提示的位置與結束日一定會被看到。另開一份帶日期的文件（像 `reviews/`）的話，`build` 不會讀到。這段在過渡結束後標 `ended <日期>` 並保留，下次改版時隨地圖一起封存，新的地圖從沒有這段開始。範本加上這一段並註明「沒有過渡時刪掉」。
+
+### 過期提示由 Offers 第 8 列提議移除
+
+讀到 Transition 裡有提示過了結束日、還沒移除時，在結果之後用一句話提議移除（一則回覆一個提議、每個 session 一次、小修改不提），排在第 7 列之後。移除是在那個畫面做一次 `build`，結束欄寫 `removed <日期>`；全部移除、而且新舊並存或分流的舊版也收掉時，Status 寫 `ended <日期>` 並記一筆紀錄。不改 `status` 腳本：提示的日期在地圖裡，AI 讀地圖時就看得到。
+
+### 閱讀清單上限只為這次的增量調高
+
+Every Mode 清單多了 Offers 第 8 列、What To Read 的封存說明與一個情況列，每份包含 Every Mode 的清單都跟著變大。`map` 原本 30,962／31,000、`story` 35,761／36,000，加上之後會超過。做法：超過的清單上限各調高 500 字元，數字寫進驗證紀錄；不為了塞進去而縮寫既有規則。
+
 ## Implementation Contract
 
 **`project-memory.mjs redesign`**（Node，無相依套件，不連網）
@@ -128,7 +176,17 @@ PM 可以拒絕或延後這一輪。延後期間，改版前的慣例和新方�
 - `SKILL.md` 不超過 230 行與 44,200 字元，description 不變；V1–V14、MO1–MO10、C1–C9 編號不變；其他四個 skill `git diff` 為 0 行。
 - 全新 agent 演練（見 tasks）。
 
-**範圍外**：`story.mjs`、`screen-history.mjs`、其他 skill、目標專案的既有 UI。
+**老使用者的過渡（2026-12-21 追加）**
+
+- `references/redesign.md`：在 Before The Pass Is Done 與 After A Redesign 之間新增兩個段落 `People Who Already Use It`、`Temporary Aids`，When To Read 表各加一列。After A Redesign：`review` 提議在已有人使用的產品延到記錄過渡（或拒絕）的那則回覆；讀封存的條件加上「列出老使用者會碰到的改變」。回覆要說的句子附繁體中文範例。
+- `references/project-memory.md` › What To Read：`archive/` 那一列加上同一個讀取條件。
+- `references/proactive-use.md` › Offers：第 8 列「臨時提示過期」；「小修改不提」改成第 2 到 8 列。
+- `references/reading-list.md`：Every Mode 加一個情況「`EXPERIENCE_MAP.md` › Transition 有過期的提示，或要做、要移除提示」→ `redesign.md › Temporary Aids`；When To Read 與 `discover` 的改版情況本來就印出 `redesign.md` 全檔，不另加。超過上限的清單照上面的決定調高。
+- `assets/EXPERIENCE_MAP.template.md`：最後加 `## Transition`：說明何時才有這段；一張 `Item | Answer | Confirmation` 表（Redesign、Rollout、Compare with、Status）；一張 `What returning users notice | Before | After | Aid | Aid ends | Confirmation` 表。
+- `SKILL.md` 不改（230 行、只剩 6 字元）；description 不變。
+- 說明文件：`uiux-director/README.md`、`docs/skills-usage.md`、根目錄 `README.md` 的改版說明加上老使用者的過渡；說明頁 artifact（`shared_live: "org"`）與 Vercel 公開版（`~/Movies/cm-skills-videos/uiux-director-site/index.html`，`vercel deploy --prod --yes`，再用 `curl` 與 `shasum` 比對）加上同樣的內容。
+
+**範圍外**：`story.mjs`、`screen-history.mjs`、`project-memory.mjs`（過渡不需要腳本）、其他 skill、目標專案的既有 UI、`feature-change` 的單一功能搬家。
 
 ## Risks / Trade-offs
 
@@ -138,7 +196,13 @@ PM 可以拒絕或延後這一輪。延後期間，改版前的慣例和新方�
 - [沒有 Since 的慣例全部被算成待重看，舊專案的數字偏大] → 寧可多問；重看一次之後就加上 `kept in redesign`。
 - [`SKILL.md` 縮短既有文字時改變了規則] → 只縮短說法、不刪規則；一致性測試與演練確認。若縮到不改規則就放不下，停下來問使用者是否調高上限。
 - [封存資料夾讓 git 多出檔案] → 都是文字檔，大小和核心文件相同。
+- [臨時提示過期了沒人發現] → `build` 每次讀地圖都看得到結束日，Offers 第 8 列在過期後提議；但沒有在用 skill 的 session 時不會有人提醒，所以結束日也寫進 Transition 給人看。
+- [Transition 讓核心文件變大] → 最多八行加四列；結束後保留到下次改版封存。
+- [AI 把「產品還沒上線」猜錯] → 不猜：不知道時在訊息第一行讓 PM 一句話跳過。
+- [比對封存時漏掉意義改變] → 意義改變主要來自被取代的 `COL-`、`WORD-` 慣例，重看舊規則那一輪已經列出；排在清單第二類，PM 看得到。
 
 ## Open Questions
 
 - 「三項決定」與「需要決定的最多七條」是預設值，等真實專案用過再調整。
+- 過渡清單「最多八行」與「提示至少讓老使用者碰到兩次」是預設值，沒有實測。
+- 單一功能搬家要不要也用臨時提示，留給之後的 change。
