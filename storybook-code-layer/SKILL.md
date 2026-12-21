@@ -62,6 +62,10 @@ person asks what they are installing:
   "Ask AI…" lets the agent change the placing code when a name alone is not
   enough, shown as a diff that is written only when the person applies it.
   Either is one apply that undo puts back byte for byte.
+- Resizing a placed 3D object (since 1.10.0, with the same `scene.swap`):
+  "Size" finds the same places and, where the code writes the size as one
+  number, rewrites only that number at once; the canvas keeps the object
+  selected, and undo puts every byte back.
 
 Anything else (adding a token, creating files, restructuring markup) is for a
 person or an AI assistant to do in the source; the inspector's "copy object
@@ -108,7 +112,7 @@ output contains nothing of it.
 - Run every writing mode with `--dry-run` first and show the plan before running it for real.
 - Stop the project's Storybook dev server before `--update` or `--uninstall`. The installer refuses while Code Layer's write lock is held or its journal has an unfinished write; do not delete the lock to get past that.
 - Never edit files in `.storybook/code-layer/` by hand, and never pass `--force-managed` unless the person has seen which files it would overwrite and agreed.
-- Never write or rewrite `code-layer.config.json` except through `derive_binding.mjs --write` with a binding the person confirmed, or by adding its `agent` key (and, for 3D objects, `scene.write`) when the person asked for AI requests and agreed to what section 6 says, or its `scene.swap` key when the person asked for object swaps and agreed to what section 7 says.
+- Never write or rewrite `code-layer.config.json` except through `derive_binding.mjs --write` with a binding the person confirmed, or by adding its `agent` key (and, for 3D objects, `scene.write`) when the person asked for AI requests and agreed to what section 6 says, or its `scene.swap` key when the person asked for object swaps or resizing and agreed to what section 7 says.
 - Do not commit, push or open a pull request unless asked.
 - None of the scripts starts an AI agent process or makes a network request: `enable_agent.mjs` runs the command line tools with `--version` and their help only. An agent process starts only when a person submits a request in the running Storybook and approves it outside the browser. Never submit or approve a request yourself, and never add an agent to a check or post-apply command.
 - A conflict or a failed prerequisite means zero writes. Report it; do not work around it by editing the project.
@@ -259,7 +263,7 @@ Optional: `confirm` (`"native-dialog"`, the default on macOS; `"terminal-code"`,
 
 Readiness: `--check` prints an "AI requests" line (from files only; never a reason for `incomplete`); the Storybook log says `[code-layer] AI runs ready (…)` or names what is missing; in the inspector, the header's AI button is disabled with the reason as its tooltip.
 
-## 7. Swapping 3D objects (optional, since 1.8.0)
+## 7. Swapping and resizing 3D objects (optional, since 1.8.0; resizing since 1.10.0)
 
 Off unless the binding has `scene.swap`. Before adding it, tell the person in plain language and wait for their agreement:
 
@@ -267,6 +271,7 @@ Off unless the binding has `scene.swap`. Before adding it, tell the person in pl
 - Swap (direct) replaces that one name, and its size number when there is one, the moment they press it: no approval outside the browser. It refuses when the file changed since it was located. The story updates through hot reload (a game story starts over, as with any code change) and the selection follows the new object; undo in the inspector puts every byte back.
 - With AI requests ready (section 6), "Ask AI…" sends a swap request, approved outside the browser like any other. The agent may change up to 20 of the story's files matched by `files`, at most `maxLines` (default 30) lines in all, and may not create or delete files or add imports; the result must actually use the target name. It is shown in the inspector as a diff and nothing is written until they press Apply; Discard, Cancel or 30 minutes without an answer write nothing.
 - The size field is prefilled with a suggestion that keeps the object's front area (the square root of width × height from the object list); it is only a starting point.
+- Resize (direct, since 1.10.0): "Size" lists the same places. Where the code writes the size as one number (the next array element as in `['sheep', 0.95]`, `scale: 0.8` in an object literal, `scale={1.5}` on a JSX element), it rewrites only that number (0.01 to 100, rounded to three decimals) the moment they press it, with the same refusals and the same undo; the selection stays on the object. A place without one size number (none written, or a vector) cannot be resized there; there is no AI request for a size.
 
 Then add the `scene.swap` that `derive_binding.mjs` proposed, as the person confirmed it, and restart Storybook:
 
@@ -295,7 +300,7 @@ Frequent issue codes: `binding-missing`, `binding-invalid`, `binding-path-missin
 
 1. `--check` reports `complete`.
 2. Start Storybook; its log shows `[code-layer] ready at /__code-layer`. A line saying writes are disabled names the reason (for example a check script that does not exist): fix the binding.
-3. With a scene-only binding the line is `[code-layer] ready at /__code-layer (3D inspection; read-only: the binding has no token system)`. Open a story that renders a 3D scene, turn on "Code Layer", click an object: the outline fits it, its label gives the size, the inspector lists type, size, meshes, placement and each material with its palette token (a second "Shown" row when the story tints the color). A double-click goes into a part, Cmd/Ctrl-click selects the mesh itself, Shift+Enter climbs to the canvas element, Enter goes back in. With `scene.write` the line reads `(3D inspection; 3D edits through AI requests; no CSS writes: the binding has no token system)`, and once AI requests are ready the header's AI button is enabled for a selected object or part and disabled for other elements. With `scene.swap` it adds `object swaps`; select a placed object: its panel ends with "Swap for…", which lists the other objects with pictures and sizes and, after one is chosen, the places in the story's code. Do not press Swap as a test unless the person asks; if they do, undo it from the report.
+3. With a scene-only binding the line is `[code-layer] ready at /__code-layer (3D inspection; read-only: the binding has no token system)`. Open a story that renders a 3D scene, turn on "Code Layer", click an object: the outline fits it, its label gives the size, the inspector lists type, size, meshes, placement and each material with its palette token (a second "Shown" row when the story tints the color). A double-click goes into a part, Cmd/Ctrl-click selects the mesh itself, Shift+Enter climbs to the canvas element, Enter goes back in. With `scene.write` the line reads `(3D inspection; 3D edits through AI requests; no CSS writes: the binding has no token system)`, and once AI requests are ready the header's AI button is enabled for a selected object or part and disabled for other elements. With `scene.swap` it adds `object swaps`; select a placed object: its panel ends with "Size", which preselects the place in the story's code and prefills its size number, and "Swap for…", which lists the other objects with pictures and sizes and, after one is chosen, the places in the story's code. Do not press Resize or Swap as a test unless the person asks; if they do, undo it from the report.
 4. Open a component story, turn on "Code Layer" in the toolbar: the expanded inspector's last line reads `Code Layer <version>`, the `version` in `INSTALL_RECEIPT.json` (Storybook usually reloads the page after the restart; a page that was not reloaded keeps the version it loaded with and asks to reload). Click the component: the inspector over the canvas lists its properties, each as an icon, a value and a token; clicking a value opens the token picker beside it. On a flex container the Layout section also lists direction, alignment, distribution and wrapping; clicking one opens its options.
 5. Do not apply a change to the user's files as a test unless they ask; if they do, undo it from the report and confirm the files are back.
 6. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected. Do not send a request as a test: it costs the person money and needs them at the machine to approve it.

@@ -12,6 +12,7 @@
 - 3D 物件（1.6.0 起）：story 裡用 three.js（React Three Fiber 或直接用 three）畫的場景，物件與它的部件也可以點選，但**只能檢視、不能修改**：尺寸、位置、網格數，以及每個材質對應的色盤 token 與畫面上實際的顏色。專案不必改任何一行程式。
 - 請 AI 修改 3D 物件（1.7.0 起，選用）：物件由 Blender 原始檔匯出、而且啟用了 AI 修改的專案，可以選一個物件或部件請 AI 改顏色。AI 只能改色盤裡既有顏色的色值，或讓某個部件改用另一個既有 token 的材質；Blender 在複本裡把修改套到受影響物件的 `.blend`，再跑專案自己的匯出，原始檔、模型與預覽圖整筆匯入、可以還原。見下方〈請 AI 修改〉的〈3D 物件〉。
 - 換成別的物件（1.8.0 起，選用）：選一個場景裡的物件，「換成…」會在這則 story 自己用到的程式碼裡找出放它的那一行（以物件名稱寫的字串，例如 `['sheep', 0.95]`），列出其他物件的預覽圖與尺寸讓你挑。「替換」直接把那個名稱（與旁邊的大小數字）換掉；名稱換不了時，「交給 AI…」讓 AI 改放物件的程式碼，先給你看差異、按「套用」才寫入。兩種都是一筆可以還原的套用。見下方〈換成別的物件〉。
+- 調整物件大小（1.10.0 起，和「換成…」一起開啟）：「大小」找出同樣的位置，程式碼把大小寫成一個數字時（例如 `['sheep', 0.95]` 的 0.95），直接改那個數字；物件保持選取，可以還原。見下方〈調整物件大小〉。
 - 只在 `storybook dev` 存在。`storybook build` 的產物裡沒有它的任何程式。
 - 介面語言是中文或英文，每個人可以在檢視器標題列的「中／EN」按鈕自己切換（1.5.0 起）。選擇記在自己的瀏覽器，不影響同專案的其他人；沒有切換過的人看專案綁定的 `locale`，沒設定時依瀏覽器語言。
 
@@ -21,7 +22,7 @@
 - 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`，每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：「只有場景」的綁定（沒有 `tokens`）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
-- 要**換物件**（1.8.0 起）：「只有場景」的綁定有 `scene.components`、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
+- 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：「只有場景」的綁定有 `scene.components`、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
 - 瀏覽器：Chromium 系（Chrome、Edge、Arc）。其他瀏覽器由啟動時的能力檢查決定：缺少必要功能（top-layer popover、adopted／constructable stylesheets、Web Crypto 等）時工具會停在「暫停」並說明缺哪一項，不會半套執行。Safari 與 Firefox 沒有驗證過。
 - 腳本需要 Node.js 20.19 以上（以 24 驗證）。
 
@@ -110,6 +111,8 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 從 1.3.1 升級到 1.4.0 只需要 `--update` 與重新啟動，專案綁定不必修改。1.4.0 讓寫死的數值可以換成既有的 token：原本鎖住、說明「寫死的數值，沒有綁定 token」的列，在專案有這個屬性可用的 token 時變成可以點開挑選。
 
 從 1.4.0 升級到 1.5.0 只需要 `--update` 與重新啟動，專案綁定不必修改。1.5.0 在檢視器標題列加了語言切換按鈕；為了看到另一種語言而在綁定加上 `locale` 的專案，可以把它拿掉，讓每個人自己切換。
+
+從 1.9.0 升級到 1.10.0 只需要 `--update` 與重新啟動，專案綁定不必修改。已經加了 `scene.swap` 的專案，3D 物件面板在「換成…」上方多一段「大小」；沒有 `scene.swap` 的專案看不到任何改變。
 
 從 1.6.0 升級到 1.7.0 只需要 `--update` 與重新啟動，專案綁定不必修改；3D 物件仍然只能檢視，直到你在綁定加上 `scene.write` 與 `agent` 並執行啟用腳本。
 
@@ -247,6 +250,15 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 
 `preview`（png、jpg 或 webp）、`size`、`maxLines`（1–200）都是選用。有 `tokens` 的綁定不能加 `scene.swap`。
 
+## 調整物件大小（1.10.0 起，選用）
+
+加了 `scene.swap` 的綁定，3D 物件面板在「換成…」上方多一段「大小」，不需要另外的設定。它一樣會**改專案的原始碼**：
+
+- **位置**：和「換成…」找的是同一批地方，預選的規則也一樣（只有一處就選它；好幾處時，大小數字剛好等於物件縮放的那一處）。調完大小、還原之後，剛才選的位置會繼續選著。
+- **能改的數字**：程式碼把大小寫成一個數字時才能在這裡改：陣列裡名稱後面那一個（`['sheep', 0.95]`）、物件寫法的 `scale: 0.8`、JSX 的 `scale={1.5}`。欄位預填目前的數字，可以輸入 0.01 到 100，最多保留三位小數。
+- **套用**：按「套用大小」就寫，不經瀏覽器外的確認，只換那一個數字，其他字元都不動。定位之後檔案被改過就拒絕；數字沒變、超出範圍時按鈕停用並說明原因。Storybook 以熱更新顯示新的大小，選取留在同一個物件，檢視器的縮放列換成新值；報告裡的「還原」逐位元組放回。
+- **改不了的情況**：位置沒有寫大小、或大小是三個軸各自的數字（`scale={[1, 2, 1]}`）時，這一段會說明不能在這裡改，請直接改程式碼（「複製物件參照」會寫出物件在哪個檔案、哪一行）。調大小沒有「交給 AI」的版本。
+
 ## 安全
 
 - 寫入入口只接受本機、同源、帶有每次啟動隨機產生的 session 的請求；區網與其他網站呼叫不到。Storybook 重新啟動後，已經開著的頁面會自己換成新的 session，不必重新整理；只有在檢視器本身的程式更新過時，才會出現「請重新整理頁面」的提示。
@@ -266,7 +278,7 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - 規格表只在精確比對成立時改寫（唯一的 `## Token Contract` 標題、唯一一列、第二格等於舊 token）。其他情況不猜，列為文件待同步。
 - 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox。
 - 同一個專案同時只能跑一個 Storybook。
-- 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），以及用「換成…」換成清單裡的另一個物件（1.8.0 起）；形狀、位置、方向、新增物件都不在範圍內。
+- 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），用「換成…」換成清單裡的另一個物件（1.8.0 起），以及用「大小」改程式碼裡寫成一個數字的大小（1.10.0 起）；形狀、位置、方向、各軸不同的縮放、新增物件都不在範圍內。
 - 「換成…」只找得到以物件名稱字串放的物件；名稱由變數組出來、或放在這則 story 沒有用到的檔案裡時找不到，請改用「交給 AI…」。只支援 three.js（WebGL）；Babylon.js、PlayCanvas、`<model-viewer>` 與純 WebGPU 的場景選不到，會被當成一般的 canvas 元素。
 - 3D 的尺寸是幾何外框在世界座標中的大小，位置、旋轉、縮放則相對於上一層；粒子、天空、海面這類沒有名字的網格也可以選，但名稱只會是類型。
 - 同名的物件出現好幾次時，以出現的順序記住是第幾個；story 重新排列物件後，重新整理可能選到同名的另一個。
@@ -333,6 +345,9 @@ CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_agent_browser.mjs --
 CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run_scene_swap_browser.mjs --setup
 CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_swap_browser.mjs [--shots <資料夾>]
 CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run_scene_swap_browser.mjs --teardown
+
+# 調整物件大小（請用專案的複本，綁定要有 scene.swap：會真的寫入再還原；不需要 AI，也不需要 --setup）
+CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_resize_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）
 CODE_LAYER_TEST_PROJECT=<storybook 根目錄> node test/run_build_check.mjs

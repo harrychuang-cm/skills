@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "manager/Inspector.tsx",
-      "sha256": "sha256:ad51240b6819c15159622d71f6535a4cfa818df3378a48dba802958265e8fa4b",
-      "bytes": 26878
+      "sha256": "sha256:a67d11bd3901001c0efdd3c7e22a0e4275af4f64a413fa0dfb71949b068bfdac",
+      "bytes": 27012
     },
     {
       "path": "manager/Tool.tsx",
@@ -84,9 +84,19 @@
       "bytes": 6575
     },
     {
+      "path": "manager/components/Places.tsx",
+      "sha256": "sha256:e4f70a3d5cdf4f868ce7a1ff008aaeb4dbca32571f126b1c9564a20ed899451f",
+      "bytes": 4223
+    },
+    {
       "path": "manager/components/Report.tsx",
       "sha256": "sha256:6e4fad29521fbd8a97a60ea0d53732f4824390de199a0a6029c8339999a4d670",
       "bytes": 12091
+    },
+    {
+      "path": "manager/components/ResizeSection.tsx",
+      "sha256": "sha256:d219b73a54346794ec89b96be027bdaf06c15fe5dfdc62f15783fe55079bdd24",
+      "bytes": 8036
     },
     {
       "path": "manager/components/RowPopover.tsx",
@@ -100,8 +110,8 @@
     },
     {
       "path": "manager/components/SwapSection.tsx",
-      "sha256": "sha256:ac3a3f8145f3c4e59c6ff860ac6cfe4ebbf478308c5f5db37057fecf0588d294",
-      "bytes": 15260
+      "sha256": "sha256:c81b3e824bb2b295b7b755024d87c793952e2b8dd86e2a03c6aa1a5fe565c74b",
+      "bytes": 14179
     },
     {
       "path": "manager/drafts.ts",
@@ -140,13 +150,13 @@
     },
     {
       "path": "manager/swap.ts",
-      "sha256": "sha256:6f8e6fd9d6e49a4e151bba23b9301a2ec63981c237289a36f86c926fb6a70b23",
-      "bytes": 5149
+      "sha256": "sha256:fd1e2ffdad39e32d1be6b4917b10596272e972905b0a6e9ce555fcf8acd692d9",
+      "bytes": 6427
     },
     {
       "path": "package.json",
-      "sha256": "sha256:d56ed675dd641776a42bbc486baadde2816d684315fe86ff4a347efb96c9cbca",
-      "bytes": 64
+      "sha256": "sha256:fae73b9fbb590c8df28a43821d29b07932ed9bcf0f11c19cbbf6da0d0aedfea4",
+      "bytes": 65
     },
     {
       "path": "preset.js",
@@ -200,8 +210,8 @@
     },
     {
       "path": "runtime/index.ts",
-      "sha256": "sha256:3f6b5fe01610ebea8b588a73c327c5ef3dd84feb13b096d34261fe63a7980abb",
-      "bytes": 39948
+      "sha256": "sha256:f9683a37b853d055e0be911d926d4fa953359e4ffd135747df11d010e268182d",
+      "bytes": 41188
     },
     {
       "path": "runtime/inherit.ts",
@@ -440,8 +450,8 @@
     },
     {
       "path": "server/scene-engine.mjs",
-      "sha256": "sha256:122fc276134d50a056123981cbef866de02baffa41d0383ed79e6252dd38636b",
-      "bytes": 16378
+      "sha256": "sha256:1da4105ee69e61d16cc4c8c322ce377af57855696db4cb008e09cb004b79e415",
+      "bytes": 16876
     },
     {
       "path": "server/scene-index.mjs",
@@ -450,8 +460,8 @@
     },
     {
       "path": "server/scene-swap.mjs",
-      "sha256": "sha256:db7917a8ecc020f268f6bc443680c99fb6d7f7ec9b1d3f2b8f4eb215fee1c232",
-      "bytes": 24363
+      "sha256": "sha256:e4629ff0bb9eb5210dde2770bea3397fa1dfe264bb40708ebae17d431911c42b",
+      "bytes": 26774
     },
     {
       "path": "server/self-test.mjs",
@@ -480,8 +490,8 @@
     },
     {
       "path": "server/write-routes.mjs",
-      "sha256": "sha256:d5621374976c5da266c7199247b9090ddbe3f834b016766f74aba2c8e8d965db",
-      "bytes": 7334
+      "sha256": "sha256:15ba124a839cb14fde94d1027cb206e5b470bea0e9bcde11d61a164138fbe7f0",
+      "bytes": 7602
     },
     {
       "path": "shared/api-contract.d.mts",
@@ -570,13 +580,13 @@
     },
     {
       "path": "shared/messages.en.ts",
-      "sha256": "sha256:2f0be169ffe2c96f78003a41178865c3222bcddcc46b46879057c4966926e55b",
-      "bytes": 46295
+      "sha256": "sha256:09ac7833325f84012d0367f44073c551ab828636ba75109aa48c5fab7268d193",
+      "bytes": 47044
     },
     {
       "path": "shared/messages.zh-Hant.ts",
-      "sha256": "sha256:0b7b38dbaeebb379f33d1d23fdf81bcfe71fb24f79138233a29eca701a70db21",
-      "bytes": 44402
+      "sha256": "sha256:c751788e1c7a3d7c232c728975c263767ad3a1fc8a11387019461ec2726ab7d8",
+      "bytes": 45184
     },
     {
       "path": "shared/pairing.d.mts",

@@ -218,7 +218,8 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
    * A direct swap (scene-swap.mjs planSwap): one file, recorded like an AI import (source "swap")
    * so the undo stack and recovery treat it the same way.
    */
-  async function applySwap(plan, { object, to }) {
+  /** One direct write of a located place (a swap or a resize): whole-file backup, one undoable entry. The file's role is the same for both: a source file that places objects. */
+  async function applyPlace(plan, source, record, said) {
     return serialize(async () => {
       requireWritable();
       requireNoAgentRun();
@@ -226,15 +227,23 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
       const current = fs.readFileSync(plan.abs);
       if (!current.equals(plan.beforeBytes)) throw new ApiError("stale-file", `${plan.rel} changed after the object was located; locate it again`, { file: plan.rel });
       const step = { abs: plan.abs, role: "swap-source", beforeBytes: current, beforeHash: diskHash(current), newBytes: plan.newBytes, afterHash: diskHash(plan.newBytes) };
-      const applyId = newApplyId("swap");
+      const applyId = newApplyId(source);
       const files = [{ path: step.abs, rel: plan.rel, role: step.role, beforeHash: step.beforeHash, afterHash: step.afterHash, backup: journal.backup(applyId, 0, current) }];
-      journal.append({ type: "pending", applyId, kind: "agent-import", source: "swap", swap: { object, to }, files });
+      journal.append({ type: "pending", applyId, kind: "agent-import", source, [source]: record, files });
       writePlans(applyId, [step]);
       journal.append({ type: "committed", applyId, checks: [] });
       scheduleNotify([step.abs]);
-      log.info(`swapped ${object} for ${to} in ${plan.rel} as ${applyId}`);
+      log.info(`${said} in ${plan.rel} as ${applyId}`);
       return { ok: true, applyId, file: plan.rel, line: plan.line, before: plan.before, after: plan.after };
     });
+  }
+
+  function applySwap(plan, { object, to }) {
+    return applyPlace(plan, "swap", { object, to }, `swapped ${object} for ${to}`);
+  }
+
+  function applyResize(plan, { object, from, to }) {
+    return applyPlace(plan, "resize", { object, from, to }, `resized ${object} from ${from} to ${to}`);
   }
 
   function latestUndoable(applyId, verb) {
@@ -341,12 +350,12 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
       governance: { componentSpecsDir: null, drift: null },
       undoStack: journal.undoStack().map((id) => {
         const tx = transactions.get(id);
-        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
+        return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, resize: tx.pending.resize ?? null, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
       }),
       agentRunId,
       baseline: null,
     };
   }
 
-  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, applySwap, agentRunId: () => agentRunId };
+  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, applySwap, applyResize, agentRunId: () => agentRunId };
 }

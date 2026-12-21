@@ -4,7 +4,7 @@
 import { ApiError, ID_PATTERN } from "../shared/api-contract.mjs";
 import { registerAgentRoutes, registerReadOnlyAgentRoutes } from "./agent/routes.mjs";
 import { createSceneEngine } from "./scene-engine.mjs";
-import { loadTypeScript, locate, planSwap, previewImage, swapObjects } from "./scene-swap.mjs";
+import { loadTypeScript, locate, planResize, planSwap, previewImage, swapObjects } from "./scene-swap.mjs";
 import { createEngine } from "./transaction.mjs";
 
 function applyIdBody(body) {
@@ -104,7 +104,7 @@ function objectBody(body, keys) {
   return body;
 }
 
-/** Swaps of placed objects (scene-swap.mjs): locate, swap, the object list and preview images. */
+/** Swaps and resizes of placed objects (scene-swap.mjs): locate, swap, resize, the object list and preview images. */
 function registerSwapRoutes(app, engine) {
   const config = app.config;
   const ts = () => loadTypeScript(config.projectRoot);
@@ -120,6 +120,12 @@ function registerSwapRoutes(app, engine) {
     handler: ({ body }) => {
       const plan = planSwap({ config, ts: ts(), body });
       return engine.applySwap(plan, { object: body.object, to: body.to });
+    },
+  });
+  app.routes.set("POST /scene/resize", {
+    handler: ({ body }) => {
+      const plan = planResize({ config, ts: ts(), body });
+      return engine.applyResize(plan, { object: body.object, from: plan.from, to: plan.to });
     },
   });
 }

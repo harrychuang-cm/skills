@@ -644,8 +644,21 @@ export class Runtime {
   }
 
   private swapTimer = 0;
-  /** Where the swapped object was, taken before the write: hot reload can replace it before the write is answered. */
-  private swapWas: { from: string; to: string; at: number; before: Set<Obj3D>; near: [number, number, number] | null; path: string | null; rect: [number, number, number, number] | null } | null = null;
+  /**
+   * Where the swapped object was, taken before the write: hot reload can replace it before the write is answered.
+   * For a resize (`from === to`) also the object itself and its scale: hot reload may keep it and only rescale it.
+   */
+  private swapWas: {
+    from: string;
+    to: string;
+    at: number;
+    before: Set<Obj3D>;
+    near: [number, number, number] | null;
+    path: string | null;
+    rect: [number, number, number, number] | null;
+    node: Obj3D | null;
+    scale: [number, number, number] | null;
+  } | null = null;
 
   /** While a swap is written and its hot reload lands, the old selection is not restored: the swap selects the new object. */
   private swapPending(): boolean {
@@ -665,12 +678,14 @@ export class Runtime {
   }
 
   /**
-   * A placed object is swapped (`expect` before the write, `written` after it, `cancel` when nothing was written).
+   * A placed object is swapped or resized (`expect` before the write, `written` after it, `cancel` when nothing was written).
    * The story updates through hot reload, without a story render: wait (up to 10 seconds) for an object named `to`
    * that was not there before, on the canvas where the old one was (found again by its place in the page's element
    * tree, since hot reload may replace every canvas and shift the page while they load), and select the one nearest
    * to where the old one was; when none appears, the selection is lost. World positions are only compared on one
-   * canvas: each has its own world.
+   * canvas: each has its own world. A resize names the same object twice: when hot reload keeps the object, it is
+   * selected again once its scale changed (so the inspector reads the new one), or after the wait when it is still
+   * in a scene.
    */
   private swapEvent(phase: "expect" | "written" | "cancel", from: string, to: string): void {
     window.clearTimeout(this.swapTimer);
@@ -682,7 +697,17 @@ export class Runtime {
       const root = this.selected3d ? scene.nearestRoot(this.selected3d.node) : null;
       const own = root && root.name === from ? root : null;
       const canvas = own && this.selected3d ? this.selected3d.view.canvas : null;
-      this.swapWas = { from, to, at: Date.now(), before: new Set(scene.rootsNamed(to)), near: own ? scene.worldPosition(own) : null, path: canvas ? Runtime.canvasPath(canvas) : null, rect: canvas ? Runtime.canvasRect(canvas) : null };
+      this.swapWas = {
+        from,
+        to,
+        at: Date.now(),
+        before: new Set(scene.rootsNamed(to)),
+        near: own ? scene.worldPosition(own) : null,
+        path: canvas ? Runtime.canvasPath(canvas) : null,
+        rect: canvas ? Runtime.canvasRect(canvas) : null,
+        node: from === to ? own : null,
+        scale: from === to && own ? [own.scale.x, own.scale.y, own.scale.z] : null,
+      };
     }
     if (phase === "written") this.followSwap(0);
   }
@@ -706,6 +731,17 @@ export class Runtime {
       this.swapWas = null;
       this.select3d(best.node, best.view, "restore");
       return;
+    }
+    // A resize that hot reload applied to the same object: select it again once it is rescaled, or at the end of the wait.
+    const kept = was.node ? views.find((v) => v.scene === scene.sceneOf(was.node!)) ?? null : null;
+    if (was.node && kept) {
+      const now = was.node.scale;
+      const rescaled = !was.scale || Math.abs(now.x - was.scale[0]) > 1e-6 || Math.abs(now.y - was.scale[1]) > 1e-6 || Math.abs(now.z - was.scale[2]) > 1e-6;
+      if (rescaled || attempt >= 40 || !this.active) {
+        this.swapWas = null;
+        this.select3d(was.node, kept, "restore");
+        return;
+      }
     }
     if (attempt >= 40 || !this.active) {
       this.swapWas = null;

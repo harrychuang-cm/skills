@@ -10,11 +10,14 @@ import { openAgentDialog } from "../agent";
 import { CloseIcon } from "../icons";
 import { store, useStore } from "../store";
 import { storyFileOf } from "../storybook";
-import { locateObject, previewUrl, suggestedSize, swapCatalog, swapObject, undoSwap, type Located, type SwapCatalog } from "../swap";
+import { previewUrl, suggestedSize, swapCatalog, swapObject, undoSwap, type SwapCatalog } from "../swap";
 import { Button, Detail, Headline, IconButton, MoreButton, Note, Option, Options, ReportBox, ReportLine, Search, Section, SectionHead, StatusIcon, Warn } from "../styles";
 import { agentUnavailable } from "./AgentDialog";
+import { placeLabel, uniformScale, useLocatedPlaces } from "./Places";
 
 const number = (value: number) => String(Number(value.toFixed(2)));
+/** A size as the code holds it: at most three decimals, as the server writes it. */
+export const exactSize = (value: number) => String(Number(value.toFixed(3)));
 const errorText = (code: string) => tCode("error", code, "error.unknown", { code });
 
 function Preview({ name }: { name: string }) {
@@ -51,22 +54,16 @@ export function SwapSection({ trace }: { trace: ElementTrace }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState<string | null>(null);
-  const [located, setLocated] = useState<Located | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<number | null>(null);
   // What the person typed in the size field, for one target and one place; otherwise the field shows the suggestion.
   const [edited, setEdited] = useState<{ key: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [round, setRound] = useState(0);
-  const [matched, setMatched] = useState<number | null>(null);
   const lastSwap = useStore((s) => s.lastSwap);
   const status = useStore((s) => s.agent.status);
   const agentRunning = useStore((s) => Boolean(s.agent.run && !s.agent.run.final));
   const storyFile = storyFileOf(trace.storyId);
   // The selected object's own scale, when it is the same on every axis: the place whose size number equals it is likely the one.
-  const scale = trace.scene?.scale ?? null;
-  const uniform = scale && Math.abs(scale[0] - scale[1]) < 0.001 && Math.abs(scale[0] - scale[2]) < 0.001 ? scale[0] : null;
+  const uniform = uniformScale(trace);
 
   useEffect(() => {
     let live = true;
@@ -78,44 +75,10 @@ export function SwapSection({ trace }: { trace: ElementTrace }) {
     };
   }, []);
 
-  // Where the story places the object: looked up when the section opens, and again after a swap or an undo changed the code.
+  // Where the story places the object: looked up when the section opens, and again after a swap, a resize or an undo changed the code.
+  const { located, problem, chosen, setChosen, matched, round, locateAgain } = useLocatedPlaces({ open, object, storyFile, catalog, uniform });
   useEffect(() => {
-    setLocated(null);
-    setProblem(null);
-    setChosen(null);
-    setMatched(null);
     setError(null);
-    if (!open || !object || !catalog) return undefined;
-    if (!catalog.typescript) {
-      setProblem("swap-needs-typescript");
-      return undefined;
-    }
-    if (!storyFile) {
-      setProblem("swap-story-file-unknown");
-      return undefined;
-    }
-    let live = true;
-    void locateObject(storyFile, object).then((result) => {
-      if (!live) return;
-      if (!result.ok) {
-        setProblem(result.error.code);
-        return;
-      }
-      setLocated(result.located);
-      setProblem(result.located.problem);
-      const found = result.located.candidates;
-      if (found.length === 1) setChosen(0);
-      else if (uniform !== null) {
-        const same = found.flatMap((c, i) => (c.size && Math.abs(c.size.value - uniform) < 0.005 ? [i] : []));
-        if (same.length === 1) {
-          setChosen(same[0]);
-          setMatched(same[0]);
-        }
-      }
-    });
-    return () => {
-      live = false;
-    };
   }, [open, object, storyFile, catalog, lastSwap?.applyId, lastSwap?.undone, round]);
 
   // Another object selected: start over.
@@ -162,16 +125,8 @@ export function SwapSection({ trace }: { trace: ElementTrace }) {
     setBusy(false);
     if (!result.ok) {
       setError(result.error.code);
-      if (result.error.code === "stale-file") setRound((n) => n + 1);
+      if (result.error.code === "stale-file") locateAgain();
     }
-  };
-
-  // Several places on one line are told apart by their order on it.
-  const placeLabel = (i: number) => {
-    const c = located!.candidates[i];
-    const same = located!.candidates.filter((d) => d.file === c.file && d.line === c.line);
-    const name = c.file.split("/").pop() ?? c.file;
-    return same.length > 1 ? `${name}:${c.line} #${same.indexOf(c) + 1}` : `${name}:${c.line}`;
   };
 
   return (
@@ -230,7 +185,7 @@ export function SwapSection({ trace }: { trace: ElementTrace }) {
                     >
                       <span aria-hidden>{chosen === i ? "●" : "○"}</span>
                       <span style={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", fontSize: 10.5 }}>{c.text}</span>
-                      <span>{placeLabel(i)}</span>
+                      <span>{placeLabel(located, i)}</span>
                     </Option>
                   ))}
                 </Options>
@@ -288,7 +243,7 @@ export function SwapSection({ trace }: { trace: ElementTrace }) {
   );
 }
 
-/** The last direct swap, at the bottom of the inspector whatever is selected: what changed, and its undo. */
+/** The last direct swap or resize, at the bottom of the inspector whatever is selected: what changed, and its undo. */
 export function SwapReport() {
   const done = useStore((s) => s.lastSwap);
   const [busy, setBusy] = useState(false);
@@ -302,10 +257,18 @@ export function SwapReport() {
     if (!result.ok) setError(result.error.code);
   };
   return (
-    <ReportBox data-code-layer-swap-report={done.undone ? "undone" : "swapped"} data-apply={done.applyId}>
+    <ReportBox data-code-layer-swap-report={done.undone ? "undone" : "swapped"} data-kind={done.kind ?? "swap"} data-apply={done.applyId}>
       <ReportLine>
         <StatusIcon tone={done.undone ? "muted" : "verified"}>{done.undone ? "–" : "✓"}</StatusIcon>
-        <Headline title={t("report.record", { id: done.applyId })}>{done.undone ? t("swap.report.undone", { from: done.from, to: done.to }) : t("swap.report.done", { from: done.from, to: done.to })}</Headline>
+        <Headline title={t("report.record", { id: done.applyId })}>
+          {done.kind === "resize"
+            ? done.undone
+              ? t("resize.report.undone", { object: done.from, size: exactSize(done.sizeFrom ?? 0) })
+              : t("resize.report.done", { object: done.from, from: exactSize(done.sizeFrom ?? 0), to: exactSize(done.sizeTo ?? 0) })
+            : done.undone
+              ? t("swap.report.undone", { from: done.from, to: done.to })
+              : t("swap.report.done", { from: done.from, to: done.to })}
+        </Headline>
         {!done.undone ? (
           <Button type="button" disabled={busy} onClick={() => void undo()} data-code-layer-action="swap-undo">
             {t("swap.report.undo")}

@@ -1,7 +1,8 @@
-// Swapping a placed 3D object for another listed one: the object list (names,
-// front sizes, previews), where the story's code places the selected object,
-// the direct swap and its undo. After either, the canvas follows the swap: the
-// story updates through hot reload and the new object is selected.
+// Swapping a placed 3D object for another listed one, or resizing it: the
+// object list (names, front sizes, previews), where the story's code places
+// the selected object, the direct swap or resize and its undo. After each, the
+// canvas follows: the story updates through hot reload and the new (or the
+// rescaled) object is selected.
 import { EVENTS } from "../shared/protocol";
 import { refreshServer } from "./actions";
 import { getJson, postJson, type ApiError } from "./api";
@@ -12,7 +13,8 @@ export type SwapObject = { name: string; size: [number, number] | null; preview:
 export type SwapCatalog = { objects: SwapObject[]; typescript: boolean; maxLines: number };
 export type SwapCandidate = { file: string; hash: string; start: number; end: number; line: number; text: string; size: { start: number; end: number; value: number } | null };
 export type Located = { problem: string | null; candidates: SwapCandidate[]; files: string[] };
-export type SwapDone = { applyId: string; file: string; line: number; before: string; after: string; from: string; to: string; undone: boolean };
+/** The last direct swap or resize (`kind`; a resize has `from === to` and the sizes), for the report and its undo. */
+export type SwapDone = { applyId: string; file: string; line: number; before: string; after: string; from: string; to: string; undone: boolean; kind?: "swap" | "resize"; sizeFrom?: number; sizeTo?: number };
 
 let catalog: Promise<SwapCatalog | null> | null = null;
 
@@ -68,13 +70,29 @@ export async function swapObject(from: string, to: string, candidate: SwapCandid
     return { ok: false, error: result.error };
   }
   const { applyId, file, line, before, after } = result.data;
-  store.set({ lastSwap: { applyId, file, line, before, after, from, to, undone: false } });
+  store.set({ lastSwap: { applyId, file, line, before, after, from, to, undone: false, kind: "swap" } });
   followSwap("written", from, to);
   void refreshServer();
   return { ok: true };
 }
 
-/** Undo the last direct swap: the whole file back; the canvas follows the old object again. */
+/** A direct resize: only that place's size number. Written at once, undoable; the canvas keeps the object selected. */
+export async function resizeObject(object: string, candidate: SwapCandidate, size: number): Promise<{ ok: true } | { ok: false; error: ApiError }> {
+  const body = { object, candidate: { file: candidate.file, start: candidate.start, end: candidate.end, hash: candidate.hash }, size };
+  followSwap("expect", object, object);
+  const result = await postJson<{ applyId: string; file: string; line: number; before: string; after: string }>("/scene/resize", body);
+  if (!result.ok) {
+    followSwap("cancel", object, object);
+    return { ok: false, error: result.error };
+  }
+  const { applyId, file, line, before, after } = result.data;
+  store.set({ lastSwap: { applyId, file, line, before, after, from: object, to: object, undone: false, kind: "resize", sizeFrom: candidate.size?.value, sizeTo: Number(size.toFixed(3)) } });
+  followSwap("written", object, object);
+  void refreshServer();
+  return { ok: true };
+}
+
+/** Undo the last direct swap or resize: the whole file back; the canvas follows the old object again. */
 export async function undoSwap(): Promise<{ ok: true } | { ok: false; error: ApiError }> {
   const done = store.get().lastSwap;
   if (!done || done.undone) return { ok: true };

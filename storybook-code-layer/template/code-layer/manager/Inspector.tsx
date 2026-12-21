@@ -25,6 +25,7 @@ import { Notices } from "./components/Notices";
 import { Report } from "./components/Report";
 import { RowPopover } from "./components/RowPopover";
 import { SceneSections } from "./components/SceneSections";
+import { ResizeSection } from "./components/ResizeSection";
 import { SwapReport, SwapSection } from "./components/SwapSection";
 import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
@@ -318,6 +319,7 @@ function Inspector() {
       <>
         <Navigation trace={trace} dev={prefs.dev} />
         {trace.scene ? <SceneSections scene={trace.scene} dev={prefs.dev} /> : null}
+        {trace.scene?.component ? <ResizeSection trace={trace} /> : null}
         {trace.scene?.component ? <SwapSection trace={trace} /> : null}
         {SECTIONS.map((section) => {
           const rows = trace.rows.filter((row) => row.section === section);

@@ -6,9 +6,9 @@
 // search with the project's own TypeScript, and lists the string literals
 // whose text is the object's name, with the size number next to them.
 //
-// A direct swap (no AI) replaces one such literal and that number, after
-// checking that the file is unchanged since it was located and that the
-// result parses no worse. An AI swap is judged on its work copy: only the
+// A direct swap (no AI) replaces one such literal and that number, and a
+// direct resize only that number, after checking that the file is unchanged
+// since it was located and that the result parses no worse. An AI swap is judged on its work copy: only the
 // allowed files changed, within the line limit, with no new imports and no
 // new syntax errors.
 import crypto from "node:crypto";
@@ -261,28 +261,75 @@ export function swapAllowedFiles(located) {
   return [...first, ...located.files.filter((file) => !first.includes(file))].slice(0, MAX_SWAP_FILES);
 }
 
-// ---- a direct swap ----------------------------------------------------------------------
+// ---- a direct swap or resize ------------------------------------------------------------
 
 /** "0.85", never an exponent; at most three decimals. */
 export function formatSize(value) {
   return String(Number(value.toFixed(3)));
 }
 
-function swapBody(body) {
-  const fail = (message) => {
-    throw new ApiError("schema-invalid", message);
-  };
-  if (!body || typeof body !== "object" || Array.isArray(body)) fail("body must be an object");
-  for (const key of Object.keys(body)) if (!["object", "to", "candidate", "size"].includes(key)) fail(`body has unknown key "${key}"`);
-  if (typeof body.object !== "string" || !OBJECT_NAME.test(body.object)) fail("object must be an object name");
-  if (typeof body.to !== "string" || !OBJECT_NAME.test(body.to)) fail("to must be an object name");
-  const c = body.candidate;
+/** `{ file, start, end, hash }`: a place as locate() gave it. */
+function candidateBody(c, fail) {
   if (!c || typeof c !== "object" || Array.isArray(c) || Object.keys(c).some((key) => !["file", "start", "end", "hash"].includes(key))) fail("candidate must be { file, start, end, hash }");
   if (typeof c.file !== "string" || c.file === "" || c.file.length > 500 || c.file.includes("\0") || path.isAbsolute(c.file)) fail("candidate.file must be a workspace-relative path");
   if (!Number.isInteger(c.start) || !Number.isInteger(c.end) || c.start < 0 || c.end <= c.start) fail("candidate.start and end must be offsets");
   if (typeof c.hash !== "string" || !/^[0-9a-f]{64}$/.test(c.hash)) fail("candidate.hash must be a SHA-256");
-  if (body.size !== undefined && (typeof body.size !== "number" || !Number.isFinite(body.size) || body.size < SIZE_MIN || body.size > SIZE_MAX)) fail(`size must be a number from ${SIZE_MIN} to ${SIZE_MAX}`);
+}
+
+const validSize = (value) => typeof value === "number" && Number.isFinite(value) && value >= SIZE_MIN && value <= SIZE_MAX;
+
+function requestBody(body, keys) {
+  const fail = (message) => {
+    throw new ApiError("schema-invalid", message);
+  };
+  if (!body || typeof body !== "object" || Array.isArray(body)) fail("body must be an object");
+  for (const key of Object.keys(body)) if (!keys.includes(key)) fail(`body has unknown key "${key}"`);
+  if (typeof body.object !== "string" || !OBJECT_NAME.test(body.object)) fail("object must be an object name");
+  candidateBody(body.candidate, fail);
+  return fail;
+}
+
+function swapBody(body) {
+  const fail = requestBody(body, ["object", "to", "candidate", "size"]);
+  if (typeof body.to !== "string" || !OBJECT_NAME.test(body.to)) fail("to must be an object name");
+  if (body.size !== undefined && !validSize(body.size)) fail(`size must be a number from ${SIZE_MIN} to ${SIZE_MAX}`);
   return body;
+}
+
+function resizeBody(body) {
+  const fail = requestBody(body, ["object", "candidate", "size"]);
+  if (!validSize(body.size)) fail(`size must be a number from ${SIZE_MIN} to ${SIZE_MAX}`);
+  return body;
+}
+
+/**
+ * The located place a direct write is for, as it is now: { abs, text, beforeBytes, found }.
+ * Refuses with read-only (a file scene.swap.files does not allow) or stale-file.
+ */
+function placeNow({ config, ts, object, candidate }) {
+  const abs = path.resolve(config.workspaceRoot, candidate.file);
+  if (!swapMatcher(config)(abs)) throw new ApiError("read-only", `${candidate.file} is not one of the files config.scene.swap.files allows`, { file: candidate.file });
+  const beforeBytes = fs.readFileSync(abs);
+  const stale = () => new ApiError("stale-file", `${candidate.file} changed after the object was located; locate it again`, { file: candidate.file });
+  if (sha256(beforeBytes) !== candidate.hash) throw stale();
+  const text = beforeBytes.toString("utf8");
+  const found = findCandidates(ts, abs, text, object).find((c) => c.start === candidate.start && c.end === candidate.end);
+  if (!found) throw stale();
+  return { abs, text, beforeBytes, found };
+}
+
+/** The bytes after replacing `spans` in the place's file: refused with swap-syntax when it would parse worse. */
+function placePlan({ ts, rel, place, spans, what }) {
+  const { abs, text, beforeBytes, found } = place;
+  let after = text;
+  for (const span of [...spans].sort((a, b) => b.start - a.start)) after = after.slice(0, span.start) + span.text + after.slice(span.end);
+  if (syntaxErrors(ts, abs, after) > syntaxErrors(ts, abs, text)) throw new ApiError("swap-syntax", `the ${what} file would not parse as before`);
+  const lineOf = (value) => {
+    const startOfLine = value.lastIndexOf("\n", found.start - 1) + 1;
+    const endOfLine = value.indexOf("\n", found.start);
+    return value.slice(startOfLine, endOfLine === -1 ? value.length : endOfLine).replace(/\r$/, "").trim();
+  };
+  return { abs, rel, beforeBytes, newBytes: Buffer.from(after, "utf8"), line: found.line, before: lineOf(text), after: lineOf(after) };
 }
 
 /**
@@ -294,29 +341,35 @@ export function planSwap({ config, ts, body, names = listedNames(config) }) {
   const request = swapBody(body);
   if (!names.has(request.object)) throw new ApiError("swap-target-invalid", `${request.object} is not in the binding's object list`);
   if (!names.has(request.to) || request.to === request.object) throw new ApiError("swap-target-invalid", `${request.to} is not another object of the binding's list`, { to: request.to });
-  const abs = path.resolve(config.workspaceRoot, request.candidate.file);
-  if (!swapMatcher(config)(abs)) throw new ApiError("read-only", `${request.candidate.file} is not one of the files config.scene.swap.files allows`, { file: request.candidate.file });
-  const beforeBytes = fs.readFileSync(abs);
-  const stale = () => new ApiError("stale-file", `${request.candidate.file} changed after the object was located; locate it again`, { file: request.candidate.file });
-  if (sha256(beforeBytes) !== request.candidate.hash) throw stale();
-  const text = beforeBytes.toString("utf8");
-  const found = findCandidates(ts, abs, text, request.object).find((c) => c.start === request.candidate.start && c.end === request.candidate.end);
-  if (!found) throw stale();
+  const place = placeNow({ config, ts, object: request.object, candidate: request.candidate });
+  const { text, found } = place;
   const quote = text[found.start];
   const spans = [{ start: found.start, end: found.end, text: `${quote}${request.to}${quote}` }];
   if (request.size !== undefined) {
     if (!found.size) throw new ApiError("swap-size-invalid", "this place has no size number to change");
     spans.push({ start: found.size.start, end: found.size.end, text: formatSize(request.size) });
   }
-  let after = text;
-  for (const span of [...spans].sort((a, b) => b.start - a.start)) after = after.slice(0, span.start) + span.text + after.slice(span.end);
-  if (syntaxErrors(ts, abs, after) > syntaxErrors(ts, abs, text)) throw new ApiError("swap-syntax", "the swapped file would not parse as before");
-  const lineOf = (value) => {
-    const startOfLine = value.lastIndexOf("\n", found.start - 1) + 1;
-    const endOfLine = value.indexOf("\n", found.start);
-    return value.slice(startOfLine, endOfLine === -1 ? value.length : endOfLine).replace(/\r$/, "").trim();
-  };
-  return { abs, rel: request.candidate.file, beforeBytes, newBytes: Buffer.from(after, "utf8"), line: found.line, before: lineOf(text), after: lineOf(after) };
+  return placePlan({ ts, rel: request.candidate.file, place, spans, what: "swapped" });
+}
+
+/**
+ * The bytes a direct resize would write: only the place's size number changes.
+ * { abs, rel, beforeBytes, newBytes, line, before, after, from, to }.
+ * Refuses with schema-invalid (also when the size would not change), swap-target-invalid,
+ * read-only, stale-file, swap-size-invalid (no size number there) or swap-syntax.
+ */
+export function planResize({ config, ts, body, names = listedNames(config) }) {
+  if (!ts) throw new ApiError("swap-needs-typescript", "resizing objects needs the project's typescript package");
+  const request = resizeBody(body);
+  if (!names.has(request.object)) throw new ApiError("swap-target-invalid", `${request.object} is not in the binding's object list`);
+  const place = placeNow({ config, ts, object: request.object, candidate: request.candidate });
+  const { found } = place;
+  if (!found.size) throw new ApiError("swap-size-invalid", "this place has no size number to change");
+  const text = formatSize(request.size);
+  const to = Number(text);
+  if (to === found.size.value) throw new ApiError("schema-invalid", `the size is already ${text}`);
+  const plan = placePlan({ ts, rel: request.candidate.file, place, spans: [{ start: found.size.start, end: found.size.end, text }], what: "resized" });
+  return { ...plan, from: found.size.value, to };
 }
 
 // ---- an AI swap --------------------------------------------------------------------------
