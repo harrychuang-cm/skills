@@ -91,6 +91,21 @@ export const Body = styled.div(({ theme }) => ({ flex: "1 1 auto", minHeight: 0,
 
 export const Message = styled.p(({ theme }) => ({ margin: 0, padding: "14px", lineHeight: 1.55, color: theme.textMutedColor }));
 
+/** The last line of the expanded inspector: the Code Layer version this page is running. */
+export const VersionLine = styled.div(({ theme }) => ({
+  flex: "0 0 auto",
+  padding: "4px 8px",
+  borderTop: `1px solid ${theme.appBorderColor}`,
+  color: theme.textMutedColor,
+  fontSize: 11,
+  lineHeight: 1.4,
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  userSelect: "text",
+  cursor: "default",
+}));
+
 // ---- navigation: where the selection sits ----------------------------------------
 
 export const Nav = styled.div(({ theme }) => ({ padding: "6px 8px 4px", borderBottom: `1px solid ${theme.appBorderColor}` }));

@@ -30,7 +30,7 @@ import { rowKey } from "./drafts";
 import { CheckIcon, ChevronIcon, CodeIcon, CopyIcon, GripIcon, SparkleIcon } from "./icons";
 import { DEFAULT_INSPECTOR_PREFS, loadInspectorPrefs, saveInspectorPrefs, type InspectorPrefs } from "./persist";
 import { store, useLocale, useStore } from "./store";
-import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TextButton, TitleText, WIDTH } from "./styles";
+import { Body, Crumb, Crumbs, DevLine, Grip, Guide, HEADER_HEIGHT, HeaderBar, IconButton, Key, Message, Meta, MoreButton, Nav, POP_WIDTH, Pop, Root, Section, SectionHead, TextButton, TitleText, VersionLine, WIDTH } from "./styles";
 
 const MARGIN = 8;
 const STATE_REFRESH_MS = 3000;
@@ -424,6 +424,11 @@ function Inspector() {
             <AgentRunReport />
             <Report prefix={index?.tokens.prefix ?? ""} />
           </ChangesBar>
+          {session?.version ? (
+            <VersionLine data-code-layer-version={session.version} title={t("inspector.versionTitle")}>
+              {t("inspector.version", { version: session.version })}
+            </VersionLine>
+          ) : null}
         </>
       )}
       {showAgent && trace && !prefs.collapsed ? (

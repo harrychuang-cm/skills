@@ -91,6 +91,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 更新以 receipt 做三方比對：你沒動過的檔才會被更新；你改過的檔是衝突，整個更新不寫任何檔（`--force-managed` 會丟棄你對那些檔的修改，請先看清楚清單）。
 - 移除只拿走安裝器放進去的東西：preset 元素、它加的 import 與 tsconfig 排除項、沒被改過的模板檔。綁定檔與紀錄、備份都保留。
 - 更新或移除成功後要重新啟動 Storybook。
+- 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
 
@@ -120,6 +121,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 
 1. 開啟任一個元件的 story，按工具列的 **Code Layer**。游標變成選取工具，畫布上出現**檢視器**。
    - 拖曳檢視器的標題列可以移到任何位置；右上角的箭頭可以收合。位置與收合狀態會記住。
+   - 檢視器展開時，最下面一行是這個頁面正在執行的 Code Layer 版本（1.9.0 起），收合時不顯示。
    - 還沒拖過之前，它會自動停在不擋住元件的那一側。
    - Storybook 自己的面板（Controls 等）不會被移動或切換。
 2. **選取**

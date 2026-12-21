@@ -26,6 +26,8 @@ export const zhHant = {
 
   // Panel
   "inspector.title": "Code Layer",
+  "inspector.version": "Code Layer {version}",
+  "inspector.versionTitle": "這個頁面執行的 Code Layer 版本",
   "inspector.collapse": "收合",
   "inspector.expand": "展開",
   "inspector.dev": "開發者資訊：顯示檔案位置與 token 鏈",

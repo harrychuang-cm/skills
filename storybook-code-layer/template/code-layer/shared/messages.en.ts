@@ -28,6 +28,8 @@ export const en: Record<keyof typeof zhHant, string> = {
 
   // Panel
   "inspector.title": "Code Layer",
+  "inspector.version": "Code Layer {version}",
+  "inspector.versionTitle": "The Code Layer version this page is running",
   "inspector.collapse": "Collapse",
   "inspector.expand": "Expand",
   "inspector.dev": "Developer details: show file locations and token chains",
