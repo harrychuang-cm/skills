@@ -11,6 +11,8 @@ Use this in `discover` after the interview summary is confirmed and before candi
 | Domain conventions | Meanings and formats users already expect | Color meanings (for example red for a price rise in Taiwan stock apps), number, currency, and date formats, terminology, required disclosures, platform conventions on iOS, Android, or the web |
 | Audience needs | Constraints that follow from who the users are | Text size and touch-target needs of older users, one-handed use, low-attention contexts, accessibility expectations |
 
+It also looks on design platforms (Mobbin, Page Flows, Pinterest, Dribbble, and others) for how shipped products structure each core task and for the mood behind the PM's feeling words, by [inspiration-research.md](inspiration-research.md). Its examples follow the Source Rules below and are cited like any other reference.
+
 ## Start From The PM's References
 
 Before searching, work through what the PM brought in the interview (questions 9 and 10 in [discovery-interview.md](discovery-interview.md)).

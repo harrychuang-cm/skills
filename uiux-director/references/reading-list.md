@@ -20,7 +20,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
-Limit: 24,000 characters
+Limit: 26,000 characters
 
 - project-memory.md › What To Read
 - project-memory.md › The Status Check
@@ -40,13 +40,19 @@ Limit: 24,000 characters
 | A companion skill is missing | companion-skills.md › Adding What Is Missing; companion-skills.md › When It Cannot Be Added |
 | The Token Plan is to become Figma Variables | companion-skills.md › `figma-m3-variables` |
 | The request asks for what another cm-skills skill does, or a next step is to be named | list: route |
+| The status check's `skill route` line names a next skill that is not declined, and the reply did `build`, `review`, `fix`, or `feature-change` work | skill-routing.md › The Route |
+| The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks why or how something is designed | list: question |
+| The person asks for inspiration or how other products do it (找靈感, Mobbin, Pinterest) | inspiration-research.md |
 | The person supplies a website, an app, or a screenshot as a reference | product-research.md › Start From The PM's References; reference-study.md |
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
 | The `Designer:` line is missing and the moment to ask has come | designer-check.md › The Designer Line |
 | A `confirmed (designer)` entry would change | designer-check.md › After A Designer-Confirmed Entry Changes |
+| A Reason is written from someone's plain words and the design term for it is not clear | design-terms.md |
 | In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
 | The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
+| `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
+| `DESIGN_DIRECTION.md` › Reference Screen names no screenshots and the PM agreed to make one, or a reference screen is to be replaced | design-direction.md › The Reference Screen |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
@@ -55,14 +61,15 @@ Limit: 24,000 characters
 
 ## discover
 
-Steps 1 to 3 of Discover: language and role, the interview, the research.
+Steps 1 to 3 of Discover: language and role, the interview, the research, including inspiration from design platforms.
 
-Limit: 40,000 characters
+Limit: 51,500 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
 - discovery-interview.md
 - product-research.md
+- inspiration-research.md
 
 | When | Read |
 | --- | --- |
@@ -74,7 +81,7 @@ Includes: Every Mode
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 128,000 characters
+Limit: 133,500 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -85,6 +92,7 @@ Includes: Every Mode
 - visual-craft.md › Feeling Words Into Moves
 - visual-craft.md › Concept And Signature
 - visual-craft.md › Craft Moves
+- visual-craft.md › The Craft Checklist
 - typeface-plan.md
 - motion-design.md › What Motion Is For
 - motion-design.md › Motion Character
@@ -126,7 +134,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 31,000 characters
+Limit: 34,000 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -137,7 +145,7 @@ No cases of its own.
 
 ## build
 
-Limit: 90,000 characters
+Limit: 92,000 characters
 Includes: Every Mode
 
 - build-rules.md › The Reply
@@ -173,10 +181,11 @@ Includes: Every Mode
 | The request changes a recorded direction decision | design-direction.md › The Eight Decisions; design-direction.md › Density Profile |
 | The person gives a feeling word (沉穩, 高級, clean) | visual-craft.md › Feeling Words Into Moves |
 | The motion plan has no row for a change, or the motion character has to be read again | motion-design.md › What Motion Is For; motion-design.md › Motion Character; motion-design.md › The Motion Plan |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## review
 
-Limit: 78,000 characters
+Limit: 79,000 characters
 Includes: Every Mode
 
 - discovery-interview.md › Review Variant
@@ -204,10 +213,11 @@ Includes: Every Mode
 | No design principles are recorded | design-principles.md › Without Recorded Principles |
 | A color finding needs the reason behind a check | color-system.md |
 | A token finding needs the method behind a check | md3-token-method.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Library Checks In Review; component-library.md › Recipes |
 
 ## fix
 
-Limit: 70,000 characters
+Limit: 72,000 characters
 Includes: Every Mode
 
 - review-report-template.md › Change Scope
@@ -235,10 +245,11 @@ Includes: Every Mode
 | A fix changes composition, type, spacing, or a state's wording | visual-craft.md › Craft Moves |
 | `anti-ai-style` is not installed | visual-craft.md › Baseline Rules |
 | A color is added or changed | color-system.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## feature-change
 
-Limit: 36,000 characters
+Limit: 37,000 characters
 Includes: Every Mode
 
 - feature-change.md
@@ -249,13 +260,16 @@ Includes: Every Mode
 | --- | --- |
 | The feature is implemented in this request | list: build |
 | A feature is removed, parked, or moved, so that a screen shows something else, without `build` | screen-history.md › Keeping A Snapshot |
+| The feature brings a pattern the product does not have yet: no screen, convention, or recipe covers it | inspiration-research.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## designer-check
 
-Limit: 38,000 characters
+Limit: 43,500 characters
 Includes: Every Mode
 
 - designer-check.md
+- design-terms.md
 
 | When | Read |
 | --- | --- |
@@ -264,7 +278,7 @@ Includes: Every Mode
 
 ## handoff
 
-Limit: 31,000 characters
+Limit: 32,000 characters
 Includes: Every Mode
 
 - roles.md › Handoff
@@ -276,7 +290,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 36,000 characters
+Limit: 39,000 characters
 Includes: Every Mode
 
 - story.md › Making A Story
@@ -315,7 +329,7 @@ Limit: 6,000 characters
 
 The request asks for what another cm-skills skill does. No mode is resolved.
 
-Limit: 30,000 characters
+Limit: 34,500 characters
 
 - skill-routing.md
 - companion-skills.md › When To Check

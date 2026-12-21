@@ -29,14 +29,17 @@ Everything else in `product-design/` is read only when the work needs it:
 | File | Read it when |
 | --- | --- |
 | `log/<YYYY>.md` | Someone asks why or when something was decided, or a current entry appears to contradict an earlier decision. After a redesign, an entry that differs from one dated before the `Redesign:` line is not a contradiction |
-| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign) |
+| `archive/<YYYY-MM-DD>/` | Someone asks how the product was before a redesign, or how it changed across one ([redesign.md](redesign.md) › After A Redesign); a redesign lists what returning users will notice (redesign.md › People Who Already Use It) |
 | `reviews/`, the latest report | `review`, `fix`, `designer-check`, `handoff` |
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
 | `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |
 | `history/INDEX.md` and its screenshots | Someone asks how a screen or a feature came to look the way it does: through `scripts/screen-history.mjs list` ([screen-history.md](screen-history.md) › Reading The History) |
+| `COMPONENT_GUIDE.md` | UI is composed in `build`, `fix`, or `feature-change`, and the library checks in `review` ([component-library.md](component-library.md) › Composing With The Library) |
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
+| `reference-screens/` and `direction-assets/` | A screen is built, fixed, or reviewed in a direction whose Reference Screen names them: the screenshots for V15, the assets to reuse ([design-direction.md](design-direction.md) › The Reference Screen) |
 | `references/` screenshots | A reference study ([reference-study.md](reference-study.md)) |
+| `decisions/` boards | Their feature is built or changed again, or someone asks why an option was chosen ([inspiration-research.md](inspiration-research.md)) |
 
 The skill's own reference files are read by need as well: [reading-list.md](reading-list.md) names the sections each mode needs, and `scripts/reading-list.mjs` prints them.
 
@@ -59,7 +62,7 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, where the project stands on the skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
 
 | `due` | Do |
 | --- | --- |
@@ -71,7 +74,11 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
 | `conventions-full:<Section>` | Tidy that section before adding a row to it (Design Conventions, A Full Section) |
 | `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
+| `component-guide` | The project has a component library and no `COMPONENT_GUIDE.md`. After the result, learn the library's first pass and say so in one sentence ([component-library.md](component-library.md) › Keeping It Current). Before the document language is recorded, use the scan in the session and write nothing |
+| `component-guide-behind` | The library changed since the guide was written: update the guide by [component-library.md](component-library.md) › Keeping It Current before composing UI from it |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
+
+The `skill route` line is no `due` item: it names a candidate for Offers row 4 ([skill-routing.md](skill-routing.md) › The Route), said at its moment, never when declined.
 
 Two block states need no command: for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
 
@@ -83,6 +90,7 @@ When Node is not available, do the same by reading:
 - Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
 - In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
 - Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes. A missing file or block is written by hand as proactive-use.md › Writing The Block says.
+- For the skill route, look for the files skill-routing.md › The Route lists, and read the `Skill offers declined:` line.
 - To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
 
 ## Design Conventions
@@ -164,11 +172,12 @@ When the documents leave a choice about what users see open, decide from the fir
 `DECISION_LOG.md` says what changed, when, why, and who confirmed it. It is not where content lives.
 
 - **Two sentences an entry, about 300 characters.** Change says what changed and names the document and heading that now hold it. Reason says why. A request that changes several entries is still one row that lists them by document and heading. An entry that runs longer is repeating a document: cut it back to the pointers. A pointer is the document and the heading, without a clause on what was done there. The status check reports the average length of the newest ten entries and how many run past 400 characters: when any do, this session's entries are written as pointers; the earlier ones stay as they are.
+- **Reasons in design terms, with the person's words.** A Reason written from what someone said in plain words names the design idea behind it, in terms the whole team follows, a less common one with its meaning, at most two a sentence, saying no more than they did and changing nobody's decision; it ends with their words, at most 30 characters: 「原話：取消太搶眼了」. The agent's own reasons need none. [design-terms.md](design-terms.md) has the usual terms.
 - **Left out of an entry:** what the documents now say (copy, sizes, states, motion values, step counts), what was moved or renumbered inside them, token names and how many were added (the token file is their record; a new role or step is in the Token Plan), what was not touched, how the result was checked, and which principle or convention decided a detail (that is in the screen's entry).
 
   | Date | Mode | Change | Reason | Confirmed by |
   | --- | --- | --- | --- | --- |
-  | 2026-12-08 | build | 自選股首頁新增空狀態：`EXPERIENCE_MAP.md` › Screens And States › 自選股；`DESIGN_DIRECTION.md` › Motion 兩列 | PM 要求沒有自選股時也要有畫面 | PM in the conversation（畫面）；unconfirmed（文案、動效） |
+  | 2026-12-08 | build | 自選股首頁新增空狀態：`EXPERIENCE_MAP.md` › Screens And States › 自選股；`DESIGN_DIRECTION.md` › Motion 兩列 | 補上空狀態（empty state），還沒加自選股的人也知道下一步去哪。原話：沒有自選股的時候不能一片白 | PM in the conversation（畫面）；unconfirmed（文案、動效） |
 
 - **Rotation.** When Entries holds more than 30 rows, the oldest move to `product-design/log/<YYYY>.md`, by the year of each row's date, and the newest 20 stay. When Resolved Questions holds more than 20 rows, the newest 10 stay. Run `rotate`; do not move rows by hand when the script can run. A moved row keeps its text exactly: nothing is rewritten, summarized, or deleted, which is what "append only" means for this file. The line `Earlier entries: log/2025.md (12), log/2026.md (40)` under the heading says where the rest is (`Earlier answers:` under Resolved Questions).
 - **Before a row leaves the log,** what it decided is already in the document that owns it; that is what SKILL.md › Product Design Documents, Write when deciding, guarantees. When a rotated row turns out to be the only place a decision was written, copy the decision into its document and append an entry saying so.

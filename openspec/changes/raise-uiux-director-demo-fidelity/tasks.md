@@ -1,0 +1,18 @@
+## 1. 規則
+
+- [x] 1.1 `uiux-director/references/design-direction.md` › Build the demo，對應規格 Design direction comparison with references and demo 新增的段落，依設計決定「示範畫面做到上線的完成度，而不是留著草圖另外補一步」「做不到的部分用真實素材代替並寫明」「示範在給 PM 看之前先跑 craft checklist」：新增 **A finished screen** 與 **Checked like a built screen** 兩條，把 **Honest label** 換成說明範例資料與替身、並說選定的方向會做到這個完成度的一條，兩個做完的方向勝過三個草圖。完成時 `grep -n "direction sketch" uiux-director/references/design-direction.md` 沒有結果，對照規格的三個新情境（Demo is a finished screen、Missing material is replaced by a named stand-in、Page no longer calls the demos a sketch）都找得到對應的規則句子
+- [x] 1.2 `uiux-director/references/design-direction.md` 新增 `## The Reference Screen` 段落，並改 Let the PM choose 的混搭與寫入步驟，對應規格 Reference screen，依設計決定「基準畫面是選定示範的截圖，存在 `product-design/reference-screens/`」「混搭先畫成一個示範」「舊專案補做基準畫面只確認完成度」：寫出存檔路徑與命名、`DESIGN_DIRECTION.md` › Reference Screen 要記的欄位、混搭先畫成示範並讓 PM 看過、後來補做（從已記錄的 Token Plan 畫、PM 看過才存、不改任何已記錄決定、不同處當方向變更）、方向變更後 V15 以記錄為準並提議換一張；`uiux-director/assets/DESIGN_DIRECTION.template.md` 新增 `## Reference Screen` 段落與 Item／Value 表（At rest、Open、Source、Viewport、Stands in）和 Confirmation 行。完成時對照規格 Reference screen 的五個情境，每一個都找得到對應的規則句子或範本欄位 [after: 1.1]
+- [x] 1.3 `uiux-director/references/visual-craft.md` 依設計決定「V15 Reference finish 往後加」：checklist 表在 V14 之後加 V15 列，不適用段落加上沒有基準畫面時 V15 不適用、說一句並提議補做；Look At The Result 第 2 步加「打開基準畫面截圖並排判斷 V15」；discover 段落加上每個示範在收合與展開兩個狀態跑 checklist。`uiux-director/SKILL.md` Resource Map 的 `V1–V14` 改為 `V1–V15`（同長度）。完成時 `git diff` 顯示 V1–V14 的定義列沒有改動、V15 只在表尾新增，`SKILL.md` 行數與字元數沒有變多 [after: 1.2]
+- [x] 1.4 接線：`uiux-director/references/reading-list.md` 的 `direction` 清單加入 `visual-craft.md › The Craft Checklist`，Every Mode 情況表加一列（`DESIGN_DIRECTION.md` 沒有 Reference Screen 而 PM 同意補做，或基準畫面要換 → `design-direction.md › The Reference Screen`）；`uiux-director/references/project-memory.md` › What To Read 加 `reference-screens/` 與 `direction-assets/` 一列。完成時 `node uiux-director/scripts/reading-list.mjs --check` 通過、`--sizes` 每份清單在上限內（超過的清單依設計的風險處理調高上限，前後數字寫進 verification-notes.md），`node uiux-director/scripts/reading-list.mjs build` 的輸出含 V15 [after: 1.3]
+
+## 2. 範本
+
+- [x] 2.1 `uiux-director/assets/direction-comparison.template.html` 依設計決定「範本的範例示範升級成完整畫面」：三個範例改成完整手機畫面（狀態列、app bar 與圖示按鈕、四個分頁的底部導覽列、一套 `<symbol>`／`<use>` inline SVG 圖示、方向 A 每列走勢小圖、方向 C 今日走勢圖），範例資料改為 8 檔且三個方向相同，畫面比例用 `aspect-ratio`；頁面說明不再說示意，改說明範例資料與完成度；每個方向的「配色、字與形狀」加圖示一列；檔頭填寫說明改成新規則（完成度、替身、`direction-assets/`、圖示、先跑 checklist）。完成時：demo CSS 沒有 hex、`--md-ref-*`、字面時間值，px 只出現在示範寬度與 1px 細線；在 1440 與 390 寬度、`#no-color`、三個示範按下「新增股票」後各截圖看過；`node anti-ai-style/scripts/scan_ai_tells.mjs uiux-director/assets/direction-comparison.template.html` 沒有新的發現；記下檔案大小前後數字 [after: 1.4]
+
+## 3. 說明文件
+
+- [x] 3.1 `uiux-director/README.md`、`docs/skills-usage.md`、根目錄 `README.md` 說明示範畫面做到完成度、替身、基準畫面與 V15（V1–V14 的說法改為 V1–V15，「比較頁是方向示意」的說法改掉）；說明頁本機檔 `~/Movies/cm-skills-videos/uiux-director-site/index.html` 做同樣的修改，claude.ai artifact（https://claude.ai/artifact/WoPobRA2AoFEWGjbHWtsza，以 `shared_live: "org"` 更新）與 Vercel 公開版（該資料夾 `vercel deploy --prod --yes`）同步。完成時一致性測試的連結檢查通過，`grep -n "方向示意" uiux-director/README.md` 沒有結果，說明頁在 1280 與 390 寬度各看過一次且沒有橫向捲動，Vercel 取回的頁面與本機檔 `shasum` 相同 [after: 2.1]
+
+## 4. 驗證與交付
+
+- [x] 4.1 檔案層級檢查：`node --test uiux-director/scripts/*.test.mjs`、`node --test scripts/test_install_agent_skills.mjs`、`node --test scripts/test_skill_consistency.test.mjs` 全過；`spectra validate raise-uiux-director-demo-fidelity` 通過；`SKILL.md` 行數、字元數、description 在上限內；其他四個 skill 的 `git diff` 為 0 行；MO1–MO10、C1–C9 出現次數和 HEAD 相同；重裝 Claude Code 與 Cursor 的 `uiux-director`（`--no-deps --force`），`diff -rq` 比對兩份安裝副本與 repo 沒有差異。結果寫進 `openspec/changes/raise-uiux-director-demo-fidelity/verification-notes.md`，含沒驗證到的項目（沒有用全新 agent 實際跑一次 `discover` 方向步驟） [after: 3.1]
