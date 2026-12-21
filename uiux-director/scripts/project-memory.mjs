@@ -10,8 +10,9 @@
 //   node project-memory.mjs redesign <project-root> [--date <YYYY-MM-DD>] [--dry-run] [--json]
 //
 // status         sizes, row counts, conventions per section, how far the documents are behind
-//                the code, where the project stands on the skill route, the state of the
-//                instruction block, and what is due.
+//                the code, whether the component guide matches the project's component library,
+//                where the project stands on the skill route, the state of the instruction block,
+//                and what is due.
 // rotate         moves the oldest decision entries and answered questions, text unchanged, to
 //                product-design/log/<YYYY>.md once the log passes its limits.
 // refresh-block  replaces a full instruction block written by an earlier version of the skill.
@@ -35,6 +36,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import { FILE_LIMIT, scanLibrary, walk } from "./component-library.mjs";
 
 // More than ENTRY_LIMIT entries: keep the newest ENTRY_KEEP. The gap means a move happens
 // about once in ten entries, not on every one.
@@ -424,58 +426,33 @@ export function readFreshness(root) {
 
 // ---------- Skill route ----------
 
-// Folders that never hold the product's own screens or the earlier stations' results.
-const SKIP_DIRS = new Set([
-  "node_modules", ".git", ".hg", ".svn", "dist", "build", "out", "coverage", "storybook-static",
-  ".next", ".nuxt", ".svelte-kit", ".turbo", ".cache", ".vercel", ".expo", "Pods", "DerivedData",
-  "vendor", "tmp", "product-design",
-]);
-// Stop walking after this many files: the status check reads a product, not a disk.
-export const FILE_LIMIT = 30000;
-const toPosix = (relative) => relative.split(path.sep).join("/");
-
-// Every file under root, relative and in forward slashes, skipping SKIP_DIRS and hidden folders;
-// a .storybook folder is noted in configDirs and not entered.
-export function walk(root) {
-  const files = [];
-  const configDirs = [];
-  let truncated = false;
-  const visit = (dir) => {
-    if (truncated) return;
-    let entries;
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
-      return;
-    }
-    entries.sort((a, b) => a.name.localeCompare(b.name));
-    for (const entry of entries) {
-      const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (entry.name === ".storybook") {
-          configDirs.push(toPosix(path.relative(root, full)));
-          continue;
-        }
-        if (SKIP_DIRS.has(entry.name) || entry.name.startsWith(".")) continue;
-        visit(full);
-      } else if (entry.isFile()) {
-        if (files.length >= FILE_LIMIT) {
-          truncated = true;
-          return;
-        }
-        files.push(toPosix(path.relative(root, full)));
-      }
-    }
+// The project's component library against product-design/COMPONENT_GUIDE.md: `none` (no library),
+// `missing` (a library and no guide), `behind` (the guide's fingerprint differs), or `current`
+// (references/component-library.md › Keeping It Current). `walked` is the status check's one walk.
+export function readLibrary(root, designDir, walked) {
+  let scan;
+  try {
+    scan = scanLibrary(root, { walked });
+  } catch {
+    return { library: "none", state: "none" };
+  }
+  if (scan.library === "none") return { library: "none", state: "none" };
+  const summary = {
+    library: scan.library,
+    storyFiles: scan.stories.length,
+    catalog: scan.catalog ? scan.catalog.file : null,
+    fingerprint: scan.fingerprint,
   };
-  visit(root);
-  return { files, configDirs, truncated };
+  const guide = readIfPresent(path.join(designDir, "COMPONENT_GUIDE.md"));
+  if (guide === null) return { ...summary, state: "missing" };
+  const recorded = guide.match(/^Library fingerprint:\s*`?([0-9a-f]{16})`?\s*$/m);
+  return { ...summary, recorded: recorded ? recorded[1] : null, state: recorded && recorded[1] === scan.fingerprint ? "current" : "behind" };
 }
 
 // What each station of the route leaves in the project (references/skill-routing.md › The Route).
 const UI_SOURCE = /\.(tsx|jsx|vue|svelte|astro|swift|kt|dart)$/;
 const NOT_UI = /\.(stories|test|spec)\.|(^|\/)(tests?|__tests__|scripts)\//;
 const UI_SOURCE_MIN = 3;
-export const STORY_FILE = /\.stories\.(?:[cm]?[jt]sx?|mdx|svelte|vue)$/;
 const DESIGN_SYSTEM_DOC = /(^|\/)design-system\/(TOKEN_ARCHITECTURE|DESIGN_PRINCIPLES|DESIGN_ELEMENTS|COMPONENT_INVENTORY|DESIGN_EVIDENCE_MAP)\.md$/;
 // A prototype is its handoff: storybook-product-prototype writes docs/PRODUCTION_HANDOFF.md beside the
 // prototype or at the root. A template's example prototype ships with one, and example folders never count.
@@ -578,8 +555,9 @@ export function status(root, { gitName } = {}) {
   } catch {
     walked = { files: [], configDirs: [], truncated: false };
   }
-  const storybook = walked.configDirs.length > 0 || walked.files.some((file) => STORY_FILE.test(file));
-  const route = { ...readRoute(walked.files, storybook, readDeclinedOffers(logText)), truncated: walked.truncated };
+  // One walk serves the library and the route; a project with Storybook has its library there.
+  const library = readLibrary(root, designDir, walked);
+  const route = { ...readRoute(walked.files, library.library === "storybook", readDeclinedOffers(logText)), truncated: walked.truncated };
   const current = currentBlock();
   const instructionBlock = INSTRUCTION_FILES.map((file) => {
     const text = readIfPresent(path.join(root, file));
@@ -621,8 +599,10 @@ export function status(root, { gitName } = {}) {
   if (freshness.checked && freshness.commitsSince >= BEHIND_LIMIT) due.push("documents-behind");
   if (coreCharacters > CORE_SIZE_LIMIT) due.push("core-size");
   if (!person.known) due.push("ask-role");
+  if (library.state === "missing") due.push("component-guide");
+  if (library.state === "behind") due.push("component-guide-behind");
 
-  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, route, instructionBlock, due };
+  return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
 }
 
 const DUE_TEXT = {
@@ -634,6 +614,8 @@ const DUE_TEXT = {
   "documents-behind": "say how far the documents are behind and offer a review",
   "core-size": "the core documents are large: see which one, and tidy it",
   "ask-role": "after the result, ask once what the person in the conversation is responsible for",
+  "component-guide": "after the result, learn the component library and write COMPONENT_GUIDE.md (first pass)",
+  "component-guide-behind": "the component library changed: run `component-library.mjs scan` and update COMPONENT_GUIDE.md",
 };
 
 function formatStatus(report) {
@@ -693,6 +675,15 @@ function formatStatus(report) {
     freshness.checked
       ? `freshness: ${freshness.commitsSince} commits outside product-design/ since it last changed (${freshness.lastChanged})`
       : `freshness: skipped (${freshness.reason})`,
+  );
+  const { library } = report;
+  out.push(
+    library.state === "none"
+      ? "component library: none"
+      : `component library: ${library.library}, ${library.storyFiles} story files${library.catalog ? `, catalog ${library.catalog}` : ""}; ` +
+          (library.state === "missing"
+            ? "no COMPONENT_GUIDE.md yet"
+            : `guide ${library.state} (library ${library.fingerprint}, guide ${library.recorded ?? "no fingerprint"})`),
   );
   const { route } = report;
   const yesNo = (value) => (value ? "yes" : "no");

@@ -34,6 +34,7 @@ Everything else in `product-design/` is read only when the work needs it:
 | `designer-checks/`, the latest page | `designer-check`, `handoff` |
 | `handoffs/` pages | Someone asks what a person was told when they joined or took over. A page is a guide written for one reader, never the source of a decision |
 | `history/INDEX.md` and its screenshots | Someone asks how a screen or a feature came to look the way it does: through `scripts/screen-history.mjs list` ([screen-history.md](screen-history.md) › Reading The History) |
+| `COMPONENT_GUIDE.md` | UI is composed in `build`, `fix`, or `feature-change`, and the library checks in `review` ([component-library.md](component-library.md) › Composing With The Library) |
 | `PERSONAS.md` | A persona walkthrough |
 | `direction-comparison.html`, `color-system.html` | The direction or the colors change |
 | `reference-screens/` and `direction-assets/` | A screen is built, fixed, or reviewed in a direction whose Reference Screen names them: the screenshots for V15, the assets to reuse ([design-direction.md](design-direction.md) › The Reference Screen) |
@@ -60,7 +61,7 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, where the project stands on the skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, where the project stands on the skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
 
 | `due` | Do |
 | --- | --- |
@@ -72,6 +73,8 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `confirm-open-questions` | After the result, offer the one pass (Keeping The Log Small, Open Questions In One Pass). The line `waiting for the PM` gives the count to say |
 | `conventions-full:<Section>` | Tidy that section before adding a row to it (Design Conventions, A Full Section) |
 | `ask-role` | The person in the conversation is not on the Team: unless they already said who they are, ask once after the result ([roles.md](roles.md) › Who Is In The Conversation). Before the one pass when both are due |
+| `component-guide` | The project has a component library and no `COMPONENT_GUIDE.md`. After the result, learn the library's first pass and say so in one sentence ([component-library.md](component-library.md) › Keeping It Current). Before the document language is recorded, use the scan in the session and write nothing |
+| `component-guide-behind` | The library changed since the guide was written: update the guide by [component-library.md](component-library.md) › Keeping It Current before composing UI from it |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
 
 The `skill route` line is no `due` item: it names a candidate for Offers row 4 ([skill-routing.md](skill-routing.md) › The Route), said at its moment, never when declined.

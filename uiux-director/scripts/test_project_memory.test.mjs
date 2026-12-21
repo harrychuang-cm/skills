@@ -28,7 +28,6 @@ import {
   status,
   verifyRedesign,
   verifyRotation,
-  walk,
   writeBlock,
 } from "./project-memory.mjs";
 
@@ -514,22 +513,6 @@ test("readDeclinedOffers: reads the skill names on the log's declined line", () 
   assert.deepEqual(readDeclinedOffers("Skill offers declined:\n"), [], "a line without a skill declines nothing");
 });
 
-test("walk: lists the project's files and skips dependencies, build output, and product-design", () => {
-  const root = project({
-    "src/pages/Watchlist.tsx": "",
-    "node_modules/react/index.js": "",
-    "dist/app.js": "",
-    ".git/HEAD": "",
-    "product-design/DECISION_LOG.md": "",
-    ".storybook/main.ts": "",
-    "packages/ui/.storybook/main.ts": "",
-  });
-  const walked = walk(root);
-  assert.deepEqual(walked.files, ["src/pages/Watchlist.tsx"]);
-  assert.deepEqual(walked.configDirs, [".storybook", "packages/ui/.storybook"]);
-  assert.equal(walked.truncated, false);
-});
-
 test("status: prints the skill route as a candidate, never as a due item", () => {
   const root = project({
     "product-design/DECISION_LOG.md": tableLog(),
@@ -564,6 +547,40 @@ test("status: a story file alone is Storybook", () => {
     "src/PriceRow.stories.tsx": "",
   });
   assert.equal(status(root).route.storybook, true);
+});
+
+test("status: compares COMPONENT_GUIDE.md with the project's component library", () => {
+  const base = status(project({ "product-design/DECISION_LOG.md": tableLog() })).due;
+  const story = 'export default { title: "Components/PriceChange", component: PriceChange };\nexport const Up = {};\n';
+  const root = project({
+    "product-design/DECISION_LOG.md": tableLog(),
+    ".storybook/main.ts": "export default {};\n",
+    "src/components/price-change/PriceChange.tsx": "export const PriceChange = () => null;\n",
+    "src/components/price-change/PriceChange.stories.tsx": story,
+  });
+  let report = status(root);
+  assert.equal(report.library.state, "missing");
+  assert.equal(report.library.library, "storybook");
+  assert.equal(report.route.storybook, true, "the route reads Storybook from the same walk");
+  assert.deepEqual(report.due, [...base, "component-guide"]);
+  assert.match(run(["status", root]).out, /^component library: storybook, 1 story files; no COMPONENT_GUIDE\.md yet$/m);
+
+  const fingerprint = report.library.fingerprint;
+  fs.writeFileSync(path.join(root, "product-design/COMPONENT_GUIDE.md"), `# Component Guide\n\nLibrary: Storybook\nLibrary fingerprint: ${fingerprint}\nScanned: 2026-12-21\n`);
+  report = status(root);
+  assert.equal(report.library.state, "current");
+  assert.deepEqual(report.due, base);
+  assert.match(run(["status", root]).out, new RegExp(`^component library: storybook, 1 story files; guide current \\(library ${fingerprint}, guide ${fingerprint}\\)$`, "m"));
+
+  fs.appendFileSync(path.join(root, "src/components/price-change/PriceChange.stories.tsx"), "export const Down = {};\n");
+  report = status(root);
+  assert.equal(report.library.state, "behind");
+  assert.deepEqual(report.due, [...base, "component-guide-behind"]);
+  assert.match(run(["status", root]).out, /component-guide-behind: the component library changed/);
+
+  const none = status(project({ "product-design/DECISION_LOG.md": tableLog() }));
+  assert.equal(none.library.state, "none", "no library, nothing due");
+  assert.match(run(["status", project({ "product-design/DECISION_LOG.md": tableLog() })]).out, /^component library: none$/m);
 });
 
 test("setRedesignLine: a Skill offers declined line counts as a header line", () => {

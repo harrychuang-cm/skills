@@ -41,6 +41,7 @@ Limit: 26,000 characters
 | The Token Plan is to become Figma Variables | companion-skills.md › `figma-m3-variables` |
 | The request asks for what another cm-skills skill does, or a next step is to be named | list: route |
 | The status check's `skill route` line names a next skill that is not declined, and the reply did `build`, `review`, `fix`, or `feature-change` work | skill-routing.md › The Route |
+| The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks why or how something is designed | list: question |
 | The person supplies a website, an app, or a screenshot as a reference | product-research.md › Start From The PM's References; reference-study.md |
 | The project has a spec folder (`openspec/` or another change-proposal folder) | spec-changes.md |
@@ -61,7 +62,7 @@ Limit: 26,000 characters
 
 Steps 1 to 3 of Discover: language and role, the interview, the research.
 
-Limit: 40,000 characters
+Limit: 41,000 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
@@ -78,7 +79,7 @@ Includes: Every Mode
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 132,000 characters
+Limit: 133,500 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -178,10 +179,11 @@ Includes: Every Mode
 | The request changes a recorded direction decision | design-direction.md › The Eight Decisions; design-direction.md › Density Profile |
 | The person gives a feeling word (沉穩, 高級, clean) | visual-craft.md › Feeling Words Into Moves |
 | The motion plan has no row for a change, or the motion character has to be read again | motion-design.md › What Motion Is For; motion-design.md › Motion Character; motion-design.md › The Motion Plan |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## review
 
-Limit: 78,000 characters
+Limit: 79,000 characters
 Includes: Every Mode
 
 - discovery-interview.md › Review Variant
@@ -209,6 +211,7 @@ Includes: Every Mode
 | No design principles are recorded | design-principles.md › Without Recorded Principles |
 | A color finding needs the reason behind a check | color-system.md |
 | A token finding needs the method behind a check | md3-token-method.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Library Checks In Review; component-library.md › Recipes |
 
 ## fix
 
@@ -240,6 +243,7 @@ Includes: Every Mode
 | A fix changes composition, type, spacing, or a state's wording | visual-craft.md › Craft Moves |
 | `anti-ai-style` is not installed | visual-craft.md › Baseline Rules |
 | A color is added or changed | color-system.md |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## feature-change
 
@@ -254,6 +258,7 @@ Includes: Every Mode
 | --- | --- |
 | The feature is implemented in this request | list: build |
 | A feature is removed, parked, or moved, so that a screen shows something else, without `build` | screen-history.md › Keeping A Snapshot |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
 ## designer-check
 
@@ -270,7 +275,7 @@ Includes: Every Mode
 
 ## handoff
 
-Limit: 31,000 characters
+Limit: 32,000 characters
 Includes: Every Mode
 
 - roles.md › Handoff

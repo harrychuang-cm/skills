@@ -29,7 +29,7 @@ Most products pass through the cm-skills skills in one order, each station build
 | 5 Production | `frontend-product-implementation`, or `native-product-implementation` for an iOS or Android project | Production UI behind sample-data seams | The real web product or app |
 | 6 Real data | `production-data-integration` | API clients behind the same seams | The product on real data |
 
-The check names the first station whose result is missing after the ones present: three or more UI source files and no design system name station 2; a design system and no Storybook, station 3; Storybook and no prototype, station 4; a prototype, station 5. A project that already has Storybook and no `design-system/` is not sent back to station 2: its library does that job. Station 6 is never named by the check, because nothing in the files shows that the real data is ready; its moment is below. When the files sit somewhere the check does not look and the person says where the project stands, what they say holds.
+The check names the first station whose result is missing after the ones present: three or more UI source files and no design system name station 2; a design system and no Storybook, station 3; Storybook and no prototype, station 4; a prototype, station 5. A project that already has Storybook and no `design-system/` is not sent back to station 2: its library does that job, and `COMPONENT_GUIDE.md` records how to use it ([component-library.md](component-library.md)). Station 6 is never named by the check, because nothing in the files shows that the real data is ready; its moment is below. When the files sit somewhere the check does not look and the person says where the project stands, what they say holds.
 
 Beside the route, not on it: `figma-m3-variables` and `figma-componentize` when the team designs in Figma (Not In cm-skills); `storybook-code-layer`, `storybook-tools-install`, `figma-sync-back`, and `ui-screenshot-to-storybook-product` once station 3 exists; `ui-compare-to-reference`, `ui-pixel-align-report`, `platform-parity-handoff`, and `iphone-duo-adaptation` to check or adapt a build; `executive-presentation` and `presentation-review` to present. The companions work at every station.
 
@@ -39,8 +39,8 @@ The offer is row 4 of [proactive-use.md](proactive-use.md) › Offers and keeps 
 
 | Next skill | Say it when |
 | --- | --- |
-| `design-system-extractor` | The reply's work touched screens, and `EXPERIENCE_MAP.md` lists three or more screens, or `review` found values written outside tokens |
-| `design-system-to-storybook` | A `build` composed UI from parts the project repeats on several screens |
+| `design-system-extractor` | The reply's work touched screens, and `EXPERIENCE_MAP.md` lists three or more screens, or `review` found the same composition built two ways (CL3) or values written outside tokens |
+| `design-system-to-storybook` | A `build` composed UI from parts the project repeats on several screens, or `review` found a component rebuilt on a screen (CL1) |
 | `storybook-product-prototype` | `feature-change` adds a feature that spans two or more screens |
 | `frontend-product-implementation`, `native-product-implementation` | The PM says the prototype is confirmed, or asks about building it for real |
 | `production-data-integration` | Engineering rows about sample data are open and someone says the API or the backend is ready. Not named by the status line |

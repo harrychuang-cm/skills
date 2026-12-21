@@ -42,6 +42,7 @@ const PRODUCT_DOCUMENTS = {
   "EXPERIENCE_MAP.md": "assets/EXPERIENCE_MAP.template.md",
   "DECISION_LOG.md": "assets/DECISION_LOG.template.md",
   "PERSONAS.md": "assets/PERSONAS.template.md",
+  "COMPONENT_GUIDE.md": "assets/COMPONENT_GUIDE.template.md",
 };
 
 // Prose only: fenced code is example text, not a reference.
@@ -132,6 +133,20 @@ test("the checklist IDs are each defined once and are not renumbered", () => {
   assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 15));
   assert.deepEqual(rows("references/motion-design.md", "MO"), expected("MO", 10));
   assert.deepEqual(rows("references/color-system.md", "C"), expected("C", 9));
+  assert.deepEqual(rows("references/component-library.md", "CL"), expected("CL", 3));
+});
+
+// The status script reads the guide's fingerprint line; the template has to write it the same way.
+test("the component guide template holds its sections and the fingerprint line the status script reads", () => {
+  const guide = read("assets/COMPONENT_GUIDE.template.md");
+  for (const name of ["Components", "Recipes", "Gaps", "Removed", "Retired Recipes"]) assert.ok(headings("assets/COMPONENT_GUIDE.template.md").includes(name), `the guide has ${name}`);
+  assert.match(guide, /^Library: .+$/m);
+  assert.match(guide, /^Library fingerprint: .+$/m);
+  assert.match(guide, /^Scanned: .+$/m);
+  assert.ok(guide.includes("## Recipes\n\n| ID | Builds | Level | Made of | Rules | Example | Source | Confirmation | Since |\n"), "the Recipes table");
+  const script = fs.readFileSync(path.join(SKILL_DIR, "scripts", "project-memory.mjs"), "utf8");
+  assert.ok(script.includes("^Library fingerprint:"), "project-memory.mjs reads the same line");
+  for (const level of ["component", "composite", "module", "screen", "feature"]) assert.match(read("references/component-library.md"), new RegExp(`\\| \`${level}\` \\|`), `the levels table names ${level}`);
 });
 
 test("the Resource Map lists every reference file and every script", () => {
