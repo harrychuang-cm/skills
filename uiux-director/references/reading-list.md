@@ -48,6 +48,7 @@ Limit: 24,000 characters
 | In a project with a brief, the request asks for a redesign, or would change the concept, the audience or purpose, or three or more design decisions | redesign.md › Is It A Redesign |
 | The status check lists `redesign-pass`, or a convention recorded before the `Redesign:` date disagrees with the new direction | redesign.md › Going Through The Earlier Rules; redesign.md › Before The Pass Is Done |
 | `EXPERIENCE_MAP.md` › Transition holds an aid past its end, or an aid is to be built or removed | redesign.md › Temporary Aids |
+| `DESIGN_DIRECTION.md` › Reference Screen names no screenshots and the PM agreed to make one, or a reference screen is to be replaced | design-direction.md › The Reference Screen |
 | A rule is stated, a correction will recur, or a choice repeats, in a mode whose list has no conventions | project-memory.md › Design Conventions; project-memory.md › Deciding With Conventions |
 | No direction is recorded and the first-touch answer was to go on without one | proactive-use.md › Without A Direction |
 | The person does not want screenshots of changed screens kept, wants them kept again, or asks to delete them | screen-history.md › Declining |
@@ -75,7 +76,7 @@ Includes: Every Mode
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 128,000 characters
+Limit: 132,000 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -86,6 +87,7 @@ Includes: Every Mode
 - visual-craft.md › Feeling Words Into Moves
 - visual-craft.md › Concept And Signature
 - visual-craft.md › Craft Moves
+- visual-craft.md › The Craft Checklist
 - typeface-plan.md
 - motion-design.md › What Motion Is For
 - motion-design.md › Motion Character

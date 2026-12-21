@@ -128,7 +128,7 @@ test("every \"file › Heading\" reference names a heading that exists", () => {
 test("the checklist IDs are each defined once and are not renumbered", () => {
   const rows = (file, prefix) => [...read(file).matchAll(new RegExp(`^\\| (${prefix}\\d+) \\|`, "gm"))].map((match) => match[1]);
   const expected = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`);
-  assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 14));
+  assert.deepEqual(rows("references/visual-craft.md", "V"), expected("V", 15));
   assert.deepEqual(rows("references/motion-design.md", "MO"), expected("MO", 10));
   assert.deepEqual(rows("references/color-system.md", "C"), expected("C", 9));
 });
