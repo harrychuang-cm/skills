@@ -772,7 +772,11 @@
       </details>
       <details>
         <summary>token 檔裡有深色主題區塊，換 token 會寫到哪裡？</summary>
-        <div class="a"><p>1.14.0 起可以編輯。範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則是主題區塊，列在綁定的 <code>tokens.themes</code>（例如 <code>{ "name": "dark", "selector": ".sv-theme.sv-theme--dark" }</code>）。安裝時的推導會照檔裡的順序提出，名稱取多加的那個 class（<code>sv-theme--dark</code> → <code>dark</code>），不清楚可以自己改。</p><p>範圍元素同時有 <code>sv-theme--dark</code> 時，深色就是作用中：元素資訊列會顯示「主題：dark」，token 鏈照實際生效的區塊走。換 token 時，深色區塊有宣告這個 token，就寫進深色區塊、只有深色會變；深色區塊沒有宣告，就寫回基本區塊，範圍選單下方會先提醒「基本、dark 都會變」。Code Layer 不會在主題區塊裡新增宣告，預覽、驗證、還原都用同一個區塊。</p><p>主題區塊要寫在範圍規則後面；範圍規則後面還有別的規則（例如 <code>@media</code>、後代選擇器）時，token 編輯會停用並列出問題。值帶預設值的 <code>var(--x, #fff)</code> 目前只供檢視，下一版會支援。</p></div>
+        <div class="a"><p>1.14.0 起可以編輯。範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則是主題區塊，列在綁定的 <code>tokens.themes</code>（例如 <code>{ "name": "dark", "selector": ".sv-theme.sv-theme--dark" }</code>）。安裝時的推導會照檔裡的順序提出，名稱取多加的那個 class（<code>sv-theme--dark</code> → <code>dark</code>），不清楚可以自己改。</p><p>範圍元素同時有 <code>sv-theme--dark</code> 時，深色就是作用中：元素資訊列會顯示「主題：dark」，token 鏈照實際生效的區塊走。換 token 時，深色區塊有宣告這個 token，就寫進深色區塊、只有深色會變；深色區塊沒有宣告，就寫回基本區塊，範圍選單下方會先提醒「基本、dark 都會變」。Code Layer 不會在主題區塊裡新增宣告，預覽、驗證、還原都用同一個區塊。</p><p>主題區塊要寫在範圍規則後面；範圍規則後面還有別的規則（例如 <code>@media</code>、後代選擇器）時，token 編輯會停用並列出問題。值帶預設值的 <code>var(--x, #fff)</code> 與 <code>--proto-accent</code> 這種別名，見下一題（1.15.0 起）。</p></div>
+      </details>
+      <details>
+        <summary>樣式表用 <code>var(--proto-accent)</code> 這種別名，或 <code>var(--token, #fff)</code> 帶預設值，可以改嗎？</summary>
+        <div class="a"><p>1.15.0 起可以。帶預設值的 <code>var(--md-sys-color-primary, #6750a4)</code> 換 token 時，預設值會一起換成新 token 的值（預設值只在所有範圍元素外面才會用到，那裡沒有主題，所以用基本區塊解析出的值）；範圍選單下方在暫存前就會說明。</p><p>別名是元件樣式表裡的自訂屬性，值是一個 token 的 <code>var()</code>，例如原型樣式表開頭的 <code>--proto-accent: var(--md-sys-color-primary, #6750a4)</code>。選到用 <code>var(--proto-accent)</code> 的元素時，那一列顯示真正的 token，鏈的第一環是別名。預設範圍是「這個別名」：改寫別名那一行（預設值一起換），用到這個別名的每個地方、每個主題都會變，浮層會寫出別名在哪個檔、用到幾處。也可以選「全域 system token」改 token 本身，深色時照上一題寫進深色區塊。改別名的那一列不提供「這條宣告」：那樣會繞過別名。</p><p>別名的值又是另一個別名、別名寫在行內樣式或沒有索引的樣式表、預設值裡還有 <code>var()</code> 時，只供檢視並說明原因。別名所在的樣式表要在綁定的 <code>components.roots</code> 裡。</p></div>
       </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
@@ -871,6 +875,15 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.15.0<small>2026-12-22</small></div>
+        <ul>
+          <li>帶預設值的 <code>var(--token, #fff)</code> 可以換 token：預設值一起換成新 token 的值，換之前就會說明。</li>
+          <li>別名（元件樣式表裡值是一個 token 的自訂屬性，例如 <code>--proto-accent</code>）會追到真正的 token；預設範圍「這個別名」改寫別名那一行，說明用到幾處、每個主題都會變。</li>
+          <li>別名的別名、行內樣式或沒有索引的樣式表裡的別名，只供檢視並說明原因。</li>
+          <li>升級只要更新並重新啟動；綁定不用改。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.14.0<small>2026-12-22</small></div>
         <ul>
@@ -1036,7 +1049,7 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.14.0";
+  const GUIDE_VERSION = "1.15.0";
   const GUIDE_UPDATED = "2026-12-22";
 
   const $ = (sel, root = document) => root.querySelector(sel);

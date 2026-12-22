@@ -246,14 +246,18 @@ export type ChainLink = {
   file: string | null;
   line: number | null;
   value: string | null;
-  status: "ok" | "overridden" | "undefined" | "not-a-token";
+  /** "alias" (since 1.15.0): a custom property of a component stylesheet that names the next link. */
+  status: "ok" | "overridden" | "undefined" | "not-a-token" | "alias";
   overriddenBy: { file: string; line: number | null; selector: string | null } | null;
   /** The theme block whose declaration is in effect (since 1.14.0); null or absent for the scope rule. */
   theme?: string | null;
 };
 
-/** Where a change can be made: the declaration, the component token it references, the system token on its chain. */
-export type ScopeId = "declaration" | "component-token" | "system-token";
+/**
+ * Where a change can be made: the declaration, the alias it references (since 1.15.0), the component token
+ * it references, the system token on its chain.
+ */
+export type ScopeId = "declaration" | "alias" | "component-token" | "system-token";
 
 export type ScopeTarget =
   | { type: "rebind-declaration"; file: string; workspacePath: string; ordinal: number; selector: string; property: string; refIndex: number; line: number }
@@ -279,8 +283,8 @@ export type RowScope = {
    */
   fromToken: string;
   before: string;
-  /** Tier a new token must be in; a declaration may also use its own component's tokens. */
-  targetTier: "sys" | "ref";
+  /** Tier a new token must be in; a declaration may also use its own component's tokens. An alias keeps its token's tier. */
+  targetTier: "comp" | "sys" | "ref";
   writes: { files: string[]; line: number };
   impact: { declarations: number; components: number; excludesInlineStyles: boolean };
   /**
@@ -289,6 +293,13 @@ export type RowScope = {
    * rule, the themes that do not override the token and so change with it.
    */
   block?: { theme: string | null; active: string[]; alsoChanges: string[] };
+  /**
+   * The alias scope (since 1.15.0): the alias, its stylesheet and line, the declarations in indexed component
+   * stylesheets that reference it and their components, and the binding's themes, which all change with it.
+   */
+  alias?: { name: string; file: string; line: number; uses: number; components: number; themes: string[] };
+  /** The literal fallback at the target (since 1.15.0): a re-bind replaces it with the chosen token's value. */
+  fallback?: string;
 };
 
 export type InheritedFrom = {

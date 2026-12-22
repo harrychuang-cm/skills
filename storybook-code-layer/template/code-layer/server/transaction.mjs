@@ -17,7 +17,7 @@ import { decodeCss, diskHash, servedTextHashSync } from "./css-source.mjs";
 import { buildIndex } from "./index-builder.mjs";
 import { Journal, newApplyId } from "./journal.mjs";
 import { restoreComponent } from "../shared/literals.mjs";
-import { replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
+import { literalFallbackOf, normalizeValue, rebindVarValue, replaceComponent, replaceVarName } from "../shared/value-refs.mjs";
 import { resolveOperations, validateBatch } from "./operations.mjs";
 import { patchFile } from "./patcher.mjs";
 import { pairingReport } from "./pairing.mjs";
@@ -342,6 +342,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       // Literal operations: which component, and the literal the server read from the file (never the request's).
       ...(r.type === "tokenize-literal" || r.type === "restore-literal" ? { component: r.component, literal: r.literal } : {}),
       ...(r.type === "rebind-declaration" && Number.isInteger(r.component) ? { component: r.component } : {}),
+      // The literal fallback a declaration re-bind replaced, and what it wrote (since 1.15.0).
+      ...(r.fallback ? { fallback: { from: r.fallback.from, to: r.fallback.to } } : {}),
     }));
     const response = {
       ok: true,
@@ -558,10 +560,23 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         // Find the reference by its component when the journal has it (1.4.0): a tokenization in the same
         // apply may have added a reference earlier in the value, which moved the reference's number.
         const byComponent = Number.isInteger(o.component) ? decl?.components[o.component] : null;
-        const refIndex = byComponent ? (byComponent.shape === "single-var" ? byComponent.refIndex : -1) : o.refIndex;
+        // A reference with a literal fallback is one "expression" component (since 1.15.0).
+        const usable = byComponent && (byComponent.shape === "single-var" || (o.fallback && byComponent.shape === "expression" && byComponent.refIndex === 0));
+        const refIndex = byComponent ? (usable ? byComponent.refIndex : -1) : o.refIndex;
         const ref = decl?.refs.find((r) => r.refIndex === refIndex);
         if (!decl || !ref || ref.name !== o.toToken) {
           throw new ApiError("stale-before", `${o.property} of ${o.rule.selector} in ${o.file} no longer holds what this apply wrote; it cannot be reversed`, { file: o.file, selector: o.rule.selector, property: o.property, expected: o.toToken, actual: decl?.value ?? null });
+        }
+        // The fallback goes back to the literal the apply replaced; it must still read as what the apply wrote.
+        let after;
+        try {
+          if (o.fallback) {
+            const current = literalFallbackOf(decl.value, refIndex);
+            if (!current || current.text !== normalizeValue(o.fallback.to)) throw new Error("fallback changed");
+          }
+          after = rebindVarValue(decl.value, refIndex, o.toToken, o.fromToken, o.fallback ? o.fallback.from : null);
+        } catch {
+          throw new ApiError("stale-before", `${o.property} of ${o.rule.selector} in ${o.file} no longer holds what this apply wrote; it cannot be reversed`, { file: o.file, selector: o.rule.selector, property: o.property, expected: o.toToken, actual: decl.value });
         }
         return {
           id,
@@ -573,7 +588,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
           fromToken: o.toToken,
           toToken: o.fromToken,
           before: { value: decl.value },
-          after: { value: replaceVarName(decl.value, refIndex, o.toToken, o.fromToken) },
+          after: { value: after },
         };
       });
       const batchId = `reverse-${tx.applyId}`.slice(0, 64);

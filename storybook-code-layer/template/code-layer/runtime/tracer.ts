@@ -25,14 +25,17 @@ import type {
   TokenItem,
 } from "../shared/protocol";
 import { physicalSideOf, sidesOf } from "../shared/sides.mjs";
-import { findVarRefs, replaceComponent } from "../shared/value-refs.mjs";
+import { findVarRefs, literalFallbackOf, replaceComponent } from "../shared/value-refs.mjs";
 import { toHex } from "./color";
 import { candidatesFor, collectSheetEntries, declarationsOf, inlineDeclarations, type Candidate, type Decl, type SheetEntry } from "./cascade";
 import { describe, pathText } from "./descriptor";
 import { isAnimating, withFreeze } from "./freeze";
 import { findInheritedSource, inheritsSlot } from "./inherit";
 import { flattenStyleRules, ruleAt, styleByDevId, verifySheet, type SheetIdentity } from "./sheets";
-import { STYLE_ATTRIBUTE, TokenResolver, blockSelector, declarationIn, type BlockDeclaration } from "./tokens";
+import { STYLE_ATTRIBUTE, TokenResolver, blockSelector, declarationIn, type AliasLookup, type BlockDeclaration } from "./tokens";
+
+/** An alias the row's reference resolves through (since 1.15.0). */
+type Alias = Extract<AliasLookup, { kind: "alias" }>;
 
 export type TraceContext = {
   index: IndexJson;
@@ -116,7 +119,9 @@ function sideComponents(decl: Decl, ctx: TraceContext): Array<{ text: string; ki
   return decl.components.map((component) => {
     if (component.refIndex === null) return { text: component.text };
     const ref = decl.refs.find((r) => r.refIndex === component.refIndex);
-    return { text: component.text, kind: ref && component.shape === "single-var" ? kindOfReference(ref.name, ctx) : "unknown" };
+    // One var() with a literal fallback (since 1.15.0) has the kind of its reference.
+    const withFallback = component.shape === "expression" && decl.components.length === 1 && component.refIndex === 0 && Boolean(literalFallbackOf(component.text, 0));
+    return { text: component.text, kind: ref && (component.shape === "single-var" || withFallback) ? kindOfReference(ref.name, ctx) : "unknown" };
   });
 }
 
@@ -217,6 +222,47 @@ function componentsUsing(index: IndexJson, usages: Array<{ file: string }>): num
   return new Set(usages.map((u) => byFile.get(u.file) ?? u.file)).size;
 }
 
+/** The declarations in indexed component stylesheets that reference a custom property. */
+function referencesTo(index: IndexJson, name: string): Array<{ file: string }> {
+  const uses: Array<{ file: string }> = [];
+  for (const file of index.css.files) {
+    for (const rule of file.rules) {
+      for (const decl of rule.declarations) if (decl.refs.some((ref) => ref.name === name)) uses.push({ file: file.file });
+    }
+  }
+  return uses;
+}
+
+/** The scope of a row through an alias: a re-bind of the alias declaration, to a token of its token's tier. */
+function aliasScope(alias: Alias, token: TokenItem | null, ctx: TraceContext): RowScope {
+  const workspacePath = alias.file.workspacePath;
+  const problem: { reason: string; detail: string | null } | null = ctx.unwritable.has(workspacePath)
+    ? { reason: "file-not-writable", detail: workspacePath }
+    : alias.decl.duplicateInRule
+      ? { reason: "duplicate-declaration", detail: alias.name }
+      : alias.decl.important
+        ? { reason: "important", detail: null }
+        : null;
+  const uses = referencesTo(ctx.index, alias.name);
+  const components = componentsUsing(ctx.index, uses);
+  const line = alias.decl.line;
+  return {
+    id: "alias",
+    available: problem === null,
+    reason: problem?.reason ?? null,
+    detail: problem?.detail ?? null,
+    target: { type: "rebind-declaration", file: alias.file.file, workspacePath, ordinal: alias.rule.ordinal, selector: alias.rule.selector, property: alias.name, refIndex: 0, line },
+    fromToken: alias.token,
+    before: alias.decl.value,
+    // Same tier as the token it names; a reference token is not allowed in component CSS, so it is replaced by a system token.
+    targetTier: token?.tier === "comp" ? "comp" : "sys",
+    writes: { files: [workspacePath], line },
+    impact: { declarations: uses.length, components, excludesInlineStyles: false },
+    alias: { name: alias.name, file: alias.file.file, line, uses: uses.length, components, themes: (ctx.index.tokens.themes ?? []).map((theme) => theme.name) },
+    ...(alias.fallback !== null ? { fallback: alias.fallback } : {}),
+  };
+}
+
 /** The scopes at which the reference of a declaration can be re-bound. */
 export function buildScopes(args: {
   file: CssFileInfo;
@@ -229,8 +275,11 @@ export function buildScopes(args: {
   ctx: TraceContext;
   /** The themes active on the element's scope element (since 1.14.0). */
   active?: string[];
+  /** The alias the reference goes through (since 1.15.0): `refName` is then the token it names. */
+  alias?: Alias | null;
 }): { scopes: RowScope[]; defaultScope: ScopeId | null } {
   const { file, ordinal, selector, decl, refIndex, refName, chain, ctx } = args;
+  const alias = args.alias ?? null;
   const active = args.active ?? [];
   const index = ctx.index;
   const token = ctx.tokens.get(refName) ?? null;
@@ -239,20 +288,27 @@ export function buildScopes(args: {
   const editing = index.tokens.editing;
   const linkOf = (name: string) => chain.find((link) => link.name === name) ?? null;
 
-  const declarationTarget: ScopeTarget = { type: "rebind-declaration", file: file.file, workspacePath: file.workspacePath, ordinal, selector, property: decl.property, refIndex, line: decl.indexed?.line ?? 0 };
-  const declarationProblem = unwritable(file.workspacePath) ? "file-not-writable" : null;
-  scopes.push({
-    id: "declaration",
-    available: declarationProblem === null,
-    reason: declarationProblem,
-    detail: declarationProblem ? file.workspacePath : null,
-    target: declarationTarget,
-    fromToken: refName,
-    before: decl.value,
-    targetTier: "sys",
-    writes: { files: [file.workspacePath], line: decl.indexed?.line ?? 0 },
-    impact: { declarations: 1, components: 1, excludesInlineStyles: false },
-  });
+  if (alias) {
+    // Through an alias the declaration itself is not offered: changing it would bypass the alias layer.
+    scopes.push(aliasScope(alias, token, ctx));
+  } else {
+    const declarationTarget: ScopeTarget = { type: "rebind-declaration", file: file.file, workspacePath: file.workspacePath, ordinal, selector, property: decl.property, refIndex, line: decl.indexed?.line ?? 0 };
+    const declarationProblem = unwritable(file.workspacePath) ? "file-not-writable" : null;
+    const fallback = literalFallbackOf(decl.value, refIndex);
+    scopes.push({
+      id: "declaration",
+      available: declarationProblem === null,
+      reason: declarationProblem,
+      detail: declarationProblem ? file.workspacePath : null,
+      target: declarationTarget,
+      fromToken: refName,
+      before: decl.value,
+      targetTier: "sys",
+      writes: { files: [file.workspacePath], line: decl.indexed?.line ?? 0 },
+      impact: { declarations: 1, components: 1, excludesInlineStyles: false },
+      ...(fallback ? { fallback: fallback.text } : {}),
+    });
+  }
 
   // Since 1.14.0 a token is written in the block whose declaration is in effect on the scope element: a theme's or the scope rule's.
   const themes = index.tokens.themes ?? [];
@@ -306,8 +362,18 @@ export function buildScopes(args: {
     scopes.push(tokenScope("system-token", systemToken, "ref", usages));
   }
 
-  // The default is the layer the value comes from; a broken default is never replaced by another scope.
-  const defaultScope: ScopeId | null = componentScope ? (componentScope.available ? "component-token" : null) : scopes[0].available ? "declaration" : null;
+  // The default is the layer the value comes from (the alias, when there is one); a broken default is never replaced by another scope.
+  const defaultScope: ScopeId | null = alias
+    ? scopes[0].available
+      ? "alias"
+      : null
+    : componentScope
+      ? componentScope.available
+        ? "component-token"
+        : null
+      : scopes[0].available
+        ? "declaration"
+        : null;
   return { scopes, defaultScope };
 }
 
@@ -452,7 +518,9 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
   if (winner.failure) return readOnlyRow(row, winner.failure);
   const indexed = decl.indexed!;
   if (indexed.duplicateInRule) return readOnlyRow(row, "duplicate-declaration", decl.property);
-  if (indexed.shape === "var-with-fallback") return readOnlyRow(row, "var-with-fallback");
+  // Since 1.15.0 one var() with a literal fallback is re-bound with its fallback; a fallback that holds a var() is not.
+  const literalFallback = indexed.shape === "var-with-fallback" ? literalFallbackOf(indexed.value, 0) : null;
+  if (indexed.shape === "var-with-fallback" && !literalFallback) return readOnlyRow(row, "var-with-fallback");
   if (indexed.shape === "expression") {
     const reason = indexed.shapeDetail === "list" ? "reference-list" : indexed.shapeDetail === "slash" ? "slash-value" : indexed.shapeDetail === "fallback" ? "var-with-fallback" : "expression";
     return readOnlyRow(row, reason);
@@ -480,7 +548,13 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
     };
     return { ...row, literal: { text: component.text, kind: verdict.kind }, scopes: [scope], defaultScope: scope.available ? "declaration" : null };
   }
-  if (component.shape !== "single-var" || !ref) return readOnlyRow(row, "raw-value");
+  const withFallback = Boolean(literalFallback) && component.shape === "expression" && component.refIndex === 0;
+  if ((component.shape !== "single-var" && !withFallback) || !ref) return readOnlyRow(row, "raw-value");
+
+  // A custom property that is not a design token may be an alias of one (since 1.15.0): follow it.
+  const alias = token && token.source === "tier" ? null : ctx.resolver.aliasOf(traced.element, ref.name);
+  if (alias && alias.kind !== "alias") return readOnlyRow(row, alias.kind, alias.detail);
+  if (alias) return aliasRow(row, alias, decl, ordinal, selector, identity.file, traced.element, ctx);
 
   // The custom property must come from the scope element (the document root for :root): a re-declaration on an element below it is a scoped override.
   const scoped = ctx.resolver.scopedOverride(traced.element, ref.name);
@@ -493,6 +567,19 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
   if (chain.some((link) => link.status === "overridden")) warnings.push("overridden-in-theme");
   const { scopes, defaultScope } = buildScopes({ file: identity.file, ordinal, selector, decl, refIndex: ref.refIndex, refName: ref.name, chain, ctx, active: ctx.resolver.activeThemes(traced.element) });
   return { ...row, scopes, defaultScope, warnings };
+}
+
+/** A row whose reference is an alias: its token, the chain from the alias on, and the scopes of the alias and its token. */
+function aliasRow(row: RowTrace, alias: Alias, decl: Decl, ordinal: number, selector: string, file: CssFileInfo, element: Element, ctx: TraceContext): RowTrace {
+  const token = ctx.tokens.get(alias.token) ?? null;
+  const first: ChainLink = { name: alias.name, tier: null, file: alias.file.file, line: alias.decl.line, value: alias.value, status: "alias", overriddenBy: null, theme: null };
+  const chain = [first, ...ctx.resolver.chain(alias.token, element)];
+  const warnings: string[] = [];
+  if (token?.tier === "ref") warnings.push("references-ref");
+  if (chain.some((link) => link.status === "overridden")) warnings.push("overridden-in-theme");
+  const ref = decl.refs.find((r) => r.name === alias.name);
+  const { scopes, defaultScope } = buildScopes({ file, ordinal, selector, decl, refIndex: ref?.refIndex ?? 0, refName: alias.token, chain, ctx, active: ctx.resolver.activeThemes(element), alias });
+  return { ...row, tokenName: alias.token, tokenKind: token?.kind ?? null, chain, scopes, defaultScope, warnings };
 }
 
 export type TraceMeta = { storyId: string | null; storyTitle: string | null; storyName: string | null; traceId: string };

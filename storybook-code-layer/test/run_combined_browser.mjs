@@ -36,6 +36,14 @@
 // rgb(61, 111, 180)), and B13, without the theme, re-binds its base declaration to
 // CODE_LAYER_COMBINED_BASE_TO (--lw-ref-palette-neutral10, CODE_LAYER_COMBINED_BASE_TO_RGB
 // rgb(42, 36, 32)). The binding's sys tier must be writable.
+// CODE_LAYER_COMBINED_ALIAS_ELEMENT (unset: B14–B17 are skipped) selects an element of the first story
+// whose color references CODE_LAYER_COMBINED_ALIAS (--demo-accent), an alias declared on its scope
+// element in CODE_LAYER_COMBINED_ALIAS_FILE (src/site/code-layer-demo/alias.css) as
+// var(FROM, CODE_LAYER_COMBINED_ALIAS_FALLBACK) (#6b5f58) and used CODE_LAYER_COMBINED_ALIAS_USES (2)
+// times (1.15.0). CODE_LAYER_COMBINED_ALIAS_OTHER selects another element that uses it; B15
+// rewrites the alias to TO, whose value is CODE_LAYER_COMBINED_ALIAS_TO_VALUE (#3d6fb4); B16 needs
+// THEME_CLASS. CODE_LAYER_COMBINED_ALIAS_CHAINED (unset: B17 is skipped) selects an element whose
+// color references an alias of an alias.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -70,6 +78,14 @@ const THEME_TO = env("THEME_TO", "--lw-ref-palette-primary40");
 const THEME_TO_RGB = env("THEME_TO_RGB", "rgb(61, 111, 180)");
 const BASE_TO = env("BASE_TO", "--lw-ref-palette-neutral10");
 const BASE_TO_RGB = env("BASE_TO_RGB", "rgb(42, 36, 32)");
+const ALIAS_ELEMENT = env("ALIAS_ELEMENT", null);
+const ALIAS_OTHER = env("ALIAS_OTHER", null);
+const ALIAS_CHAINED = env("ALIAS_CHAINED", null);
+const ALIAS = env("ALIAS", "--demo-accent");
+const ALIAS_FILE = env("ALIAS_FILE", "src/site/code-layer-demo/alias.css");
+const ALIAS_FALLBACK = env("ALIAS_FALLBACK", "#6b5f58");
+const ALIAS_TO_VALUE = env("ALIAS_TO_VALUE", "#3d6fb4");
+const ALIAS_USES = Number(env("ALIAS_USES", "2"));
 const TEMPLATE_VERSION = JSON.parse(fs.readFileSync(new URL("../template/code-layer/package.json", import.meta.url), "utf8")).version;
 const args = process.argv.slice(2);
 const headed = args.includes("--headed");
@@ -305,6 +321,39 @@ async function applyAndUndo(tokensBefore, expected, appliedRgb, backRgb) {
   return `${applied.status}, undo ${undone.status}`;
 }
 
+/** Select any element through the runtime and return what its rows say. */
+async function selectAt(selector) {
+  await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active" && d.querySelector(${JSON.stringify(selector)}))`), { timeout: 90000, label: `${selector} on an active story` });
+  return inPreview(
+    page,
+    `const cl = w.__CODE_LAYER__; const el = d.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({ block: "center" });
+     const before = cl.lastTrace; cl.select(el, "panel");
+     for (let i = 0; i < 100 && (cl.lastTrace === before || cl.selected !== el || !cl.lastTrace); i += 1) await new Promise((r) => setTimeout(r, 30));
+     const t = cl.lastTrace; if (cl.selected !== el || !t) return null;
+     return { label: t.label, rows: t.rows.map((row) => ({ id: row.id, group: row.group, tokenName: row.tokenName, readOnly: row.readOnly, chain: row.chain.map((link) => [link.name, link.status, link.line]), scopes: row.scopes.map((sc) => sc.id), defaultScope: row.defaultScope })) };`,
+  );
+}
+
+const colorAt = (selector) => inPreview(page, `const el = d.querySelector(${JSON.stringify(selector)}); return el ? getComputedStyle(el).color : null;`);
+
+/** The alias and fallback notes under the scopes (1.15.0). */
+const aliasNotes = () =>
+  inManager(`const a = document.querySelector("[data-code-layer-alias]"); const f = document.querySelector("[data-code-layer-fallback]");
+    return { alias: a ? { name: a.getAttribute("data-code-layer-alias"), text: a.textContent } : null, fallback: f ? f.textContent : null };`);
+
+/** Apply the one draft, check `file`, undo, check every byte of it is back; `colorOf` reads the element checked. */
+async function applyAndUndoIn(file, before, expected, colorOf, appliedRgb, backRgb) {
+  await clickAction("apply");
+  const applied = await waitSeen(report, (r) => r.mode === "apply" && ["verified", "written-not-observable"].includes(r.status), "apply report", 30000);
+  assert.equal(fs.readFileSync(file, "utf8"), expected);
+  await waitSeen(colorOf, (c) => c === appliedRgb, `the element drawn in ${appliedRgb}`);
+  await clickAction("undo");
+  const undone = await waitSeen(report, (r) => r.mode === "undo" && ["verified", "written-not-observable"].includes(r.status), "undo report", 30000);
+  await waitFor(() => fs.readFileSync(file).equals(before), { label: `${path.relative(PROJECT, file)} restored` });
+  await waitSeen(colorOf, (c) => c === backRgb, `the element drawn in ${backRgb} again`);
+  return `${applied.status}, undo ${undone.status}`;
+}
+
 const lineOf = (text, needle) => {
   assert.equal(text.split(needle).length - 1, 1, `${needle} occurs once in ${TOKEN_FILE}`);
   return text.slice(0, text.indexOf(needle)).split("\n").length;
@@ -535,6 +584,86 @@ async function main() {
         assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
         return `header "${seen.header.text.trim()}"; note "${note.text}"; line ${lineOf(text, base[0])}; ${result}; component token: "${compNote.text}"`;
       });
+    }
+
+    if (ALIAS_ELEMENT) {
+      const aliasPath = path.join(PROJECT, ALIAS_FILE);
+      const aliasBefore = fs.readFileSync(aliasPath);
+      const aliasText = aliasBefore.toString("utf8");
+      const declared = `${ALIAS}: var(${FROM}, ${ALIAS_FALLBACK});`;
+      const rewritten = `${ALIAS}: var(${TO}, ${ALIAS_TO_VALUE});`;
+      assert.equal(aliasText.split(declared).length - 1, 1, `${ALIAS_FILE} declares ${declared} once`);
+      const aliasLine = aliasText.slice(0, aliasText.indexOf(declared)).split("\n").length;
+      const colorRow = (trace) => trace?.rows.find((row) => row.group === "color") ?? null;
+      let aliasRowId = null;
+
+      await check(`B14 a row through the alias ${ALIAS}: its token, the chain from the alias, the alias scope by default and no declaration scope`, async () => {
+        // A fresh preview document: the theme checks applied token drafts in the previous one.
+        await freshStory(STORY);
+        if (THEME_CLASS) await setTheme(false);
+        const trace = await selectAt(ALIAS_ELEMENT);
+        const row = colorRow(trace);
+        assert.ok(row, `${ALIAS_ELEMENT} has a color row: ${JSON.stringify(trace?.rows.map((r) => r.id))}`);
+        aliasRowId = row.id;
+        assert.equal(row.readOnly, null, JSON.stringify(row.readOnly));
+        assert.equal(row.tokenName, FROM);
+        assert.deepEqual(row.chain[0], [ALIAS, "alias", aliasLine]);
+        assert.equal(row.chain[1][0], FROM);
+        assert.deepEqual([row.scopes, row.defaultScope], [["alias", "system-token"], "alias"]);
+        assert.equal(await colorAt(ALIAS_ELEMENT), FROM_RGB);
+        await openRow(aliasRowId);
+        const notes = await waitSeen(aliasNotes, (n) => n.alias && n.fallback, "the alias and fallback notes");
+        assert.equal(notes.alias.name, ALIAS);
+        for (const part of [ALIAS, ALIAS_FILE, String(ALIAS_USES), ...(THEME_CLASS ? [THEME] : [])]) assert.ok(notes.alias.text.includes(part), `the alias note names ${part}: ${notes.alias.text}`);
+        assert.ok(notes.fallback.includes(ALIAS_FALLBACK), notes.fallback);
+        await shot("alias-row");
+        return `chain ${row.chain.map((l) => `${l[0]}(${l[1]})`).join(" → ")}; scopes ${row.scopes.join(", ")}; "${notes.alias.text}"; "${notes.fallback}"`;
+      });
+
+      await check(`B15 the alias rewritten to ${TO}: the preview rewrites the alias rule, only that line is written with the fallback ${ALIAS_TO_VALUE}, undo restores every byte`, async () => {
+        await pickToken(aliasRowId, searchFor(TO), TO);
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.ok(!list[0].id.startsWith("token:"), `a declaration draft: ${list[0].id}`);
+        const previewed = await inPreview(page, `for (const s of d.styleSheets) { let rules; try { rules = s.cssRules; } catch { continue; } for (const r of rules) if (r.selectorText === ".lw-alias-host") return r.style.getPropertyValue(${JSON.stringify(ALIAS)}).trim(); } return null;`);
+        assert.equal(previewed, `var(${TO}, ${ALIAS_TO_VALUE})`);
+        await waitSeen(() => colorAt(ALIAS_ELEMENT), (c) => c === TO_RGB, "the element previews the new color");
+        if (ALIAS_OTHER) await waitSeen(() => colorAt(ALIAS_OTHER), (c) => c === TO_RGB, "the other element that uses the alias previews it too");
+        await shot("alias-preview");
+        const expected = aliasText.replace(declared, rewritten);
+        const result = await applyAndUndoIn(aliasPath, aliasBefore, expected, () => colorAt(ALIAS_ELEMENT), TO_RGB, FROM_RGB);
+        assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
+        return `draft ${list[0].id}; preview "${previewed}"; line ${aliasLine}: ${rewritten}; ${result}`;
+      });
+
+      if (THEME_CLASS) {
+        await check(`B16 the ${THEME} theme through the alias: the system token is written in the ${THEME} block only`, async () => {
+          await setTheme(true);
+          const trace = await selectAt(ALIAS_ELEMENT);
+          const row = colorRow(trace);
+          assert.equal(await colorAt(ALIAS_ELEMENT), THEME_RGB, `${ALIAS} resolves through the ${THEME} block`);
+          await openRow(row.id);
+          await chooseScope("system-token");
+          const note = await waitSeen(blockNote, (n) => n.block === THEME, `the ${THEME} block note`);
+          await pickToken(row.id, searchFor(THEME_TO), THEME_TO);
+          const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+          assert.equal(list[0].id, `token:${FROM}@${THEME}`);
+          const text = tokensBefore.toString("utf8");
+          const needle = `${FROM}: var(${THEME_FROM})`;
+          const result = await applyAndUndoIn(TOKENS, tokensBefore, text.replace(needle, `${FROM}: var(${THEME_TO})`), () => colorAt(ALIAS_ELEMENT), THEME_TO_RGB, THEME_RGB);
+          assert.ok(fs.readFileSync(aliasPath).equals(aliasBefore), `${ALIAS_FILE} untouched`);
+          await setTheme(false);
+          return `note "${note.text}"; draft ${list[0].id}; line ${lineOf(text, needle)}; ${result}`;
+        });
+      }
+
+      if (ALIAS_CHAINED) {
+        await check("B17 an alias of an alias: the row is read-only with the reason alias-of-alias", async () => {
+          const trace = await selectAt(ALIAS_CHAINED);
+          const row = colorRow(trace);
+          assert.deepEqual(row?.readOnly?.reason, "alias-of-alias", JSON.stringify(row));
+          return `${row.id}: ${row.readOnly.reason} (${row.readOnly.detail})`;
+        });
+      }
     }
 
     await check("B8 no page errors", async () => {

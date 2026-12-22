@@ -7,7 +7,7 @@ import { KEYWORD_PATTERN, isFlexDisplay, isLayoutKeyword, isLayoutProperty, sett
 import { LITERAL_KINDS, restoreComponent, tokenizeComponent } from "../shared/literals.mjs";
 import { kindsOfSlot } from "../shared/property-table.mjs";
 import { SUPPORTED_FLOWS, sidesOf } from "../shared/sides.mjs";
-import { normalizeValue, replaceComponent, replaceVarName, splitTopLevel } from "../shared/value-refs.mjs";
+import { isFallbackLiteral, literalFallbackOf, normalizeValue, rebindVarValue, replaceComponent, splitTopLevel } from "../shared/value-refs.mjs";
 import { walkStyleRules } from "./css-index.mjs";
 import { readCssSource } from "./css-source.mjs";
 import { planInsertion } from "./patcher.mjs";
@@ -462,10 +462,25 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     }
     const refIndex = op.type === "rebind-declaration" ? op.replacements[0].refIndex : 0;
     const before = normalizeValue(op.before.value);
+    // Since 1.15.0 a declaration's reference may carry a literal fallback (var(--x, #fff)): it becomes the new
+    // token's resolved value, which is what the page shows outside every scope element. A reverse puts back the
+    // literal its journal recorded. A fallback that holds a var() stays read-only.
+    let fallback = null;
+    if (op.type === "rebind-declaration") {
+      const found = literalFallbackOf(before, refIndex);
+      if (found === false) fail("unsupported-value-shape", `${where}: the fallback of reference ${refIndex} holds a var()`);
+      if (found) {
+        const given = internal ? literalFallbackOf(op.after.value, refIndex) : null;
+        const next = given ? given.text : to.resolvedValue;
+        if (!isFallbackLiteral(next)) fail("unsupported-value-shape", `${where}: ${op.toToken} has no literal value for the fallback`);
+        fallback = { from: found.text, to: next };
+      }
+    }
     let expectedAfter;
     try {
-      expectedAfter = replaceVarName(before, refIndex, op.fromToken, op.toToken);
-    } catch {
+      expectedAfter = normalizeValue(rebindVarValue(before, refIndex, op.fromToken, op.toToken, fallback?.to ?? null));
+    } catch (error) {
+      if (error?.code === "unsupported-value-shape") fail("unsupported-value-shape", `${where}: ${error.message}`);
       fail("schema-invalid", `${where}: reference ${refIndex} of before.value is not ${op.fromToken}`);
     }
     if (normalizeValue(op.after.value) !== expectedAfter) {
@@ -539,15 +554,23 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     if (!decl) fail("locator-mismatch", `${where}: ${op.declaration.property} is not declared in ${rule.selector}`);
     if (decl.duplicateInRule) fail("unsupported-value-shape", `${where}: ${op.declaration.property} is declared more than once in its rule`);
     if (decl.important) fail("unsupported-value-shape", `${where}: !important declarations are not supported`);
-    // Only a reference that is a whole component of a single var() or of a var() list can be re-bound.
-    const component = decl.shape === "single-var" || decl.shape === "var-list" ? decl.components.find((c) => c.refIndex === refIndex && c.shape === "single-var") : null;
+    // Only a reference that is a whole component of a single var() or of a var() list can be re-bound,
+    // and since 1.15.0 a value that is one var() with a literal fallback.
+    const component =
+      decl.shape === "single-var" || decl.shape === "var-list"
+        ? decl.components.find((c) => c.refIndex === refIndex && c.shape === "single-var")
+        : decl.shape === "var-with-fallback" && fallback && refIndex === 0
+          ? decl.components.find((c) => c.refIndex === 0)
+          : null;
     const ref = decl.refs.find((r) => r.refIndex === refIndex);
     if (!component || !ref) fail("unsupported-value-shape", `${where}: reference ${refIndex} of ${op.declaration.property} cannot be re-bound (${decl.shape})`, { shape: decl.shape });
     if (component.overridden || decl.overriddenInRule) fail("unsupported-value-shape", `${where}: the declaration is overridden inside its rule`);
     if (decl.value !== before || ref.name !== op.fromToken) {
       fail("stale-before", `${where}: the declaration is now ${decl.value}`, { actual: decl.value });
     }
-    if (to.tier === "comp" && !to.name.startsWith(`--${prefix}-comp-${file.componentId}-`)) {
+    // A custom property declaration (an alias such as --proto-accent) is where a stylesheet maps tokens of
+    // other components or of the system into its own names: the comp-token rule is for the rules that use them.
+    if (to.tier === "comp" && !op.declaration.property.startsWith("--") && !to.name.startsWith(`--${prefix}-comp-${file.componentId}-`)) {
       fail("foreign-comp-token", `${where}: ${to.name} belongs to another component`);
     }
     if (to.tier === "ref") fail("tier-rule", `${where}: component CSS must not reference ref tokens`);
@@ -564,6 +587,15 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
     const declNode = (ruleNode?.nodes ?? []).filter((n) => n.type === "decl")[decl.index];
     if (!declNode || declNode.prop !== op.declaration.property) fail("locator-mismatch", `${where}: the declaration moved`);
     entry.edits.push({ decl: declNode, refIndex, fromName: op.fromToken, toName: to.name, opId: op.id });
+    if (fallback) {
+      // The fallback is a second span of the same declaration, located in its raw text.
+      const raw = literalFallbackOf(declNode.raws.value?.raw ?? declNode.value, refIndex);
+      if (!raw || !isFallbackLiteral(raw.text) || normalizeValue(raw.text) !== fallback.from) {
+        fail("unsupported-value-shape", `${where}: the fallback of ${op.declaration.property} is not a plain literal`);
+      }
+      fallback.from = raw.text;
+      if (raw.text !== fallback.to) entry.edits.push({ kind: "fallback", decl: declNode, refIndex, fromText: raw.text, toText: fallback.to, opId: op.id });
+    }
     results.push({
       id: op.id,
       type: op.type,
@@ -581,6 +613,7 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
       component: decl.components.indexOf(component),
       fromToken: op.fromToken,
       toToken: to.name,
+      ...(fallback ? { fallback: { from: fallback.from, to: fallback.to } } : {}),
     });
   }
   return { files, results };

@@ -3,11 +3,21 @@
 // compared with where the index says the token lives. A configured theme block
 // that wins (since 1.14.0) is the link's block and its alias continues the
 // chain; any other rule that wins marks the link "overridden".
-import type { ChainLink, IndexJson, ThemeDeclaration, TokenItem } from "../shared/protocol";
-import { normalizeValue } from "../shared/value-refs.mjs";
+import type { ChainLink, CssDecl, CssFileInfo, CssRuleInfo, IndexJson, ThemeDeclaration, TokenItem } from "../shared/protocol";
+import { classifyValue, literalFallbackOf, normalizeValue } from "../shared/value-refs.mjs";
 import { candidatesFor, type SheetEntry } from "./cascade";
 
-export type EffectiveDecl = { entry: SheetEntry | null; selector: string; value: string };
+/** `ordinal` is the rule's place among the sheet's style rules (null for a style attribute), as the index numbers them. */
+export type EffectiveDecl = { entry: SheetEntry | null; selector: string; value: string; ordinal: number | null };
+
+/**
+ * What a custom property that is not a design token is for an element (since 1.15.0): an alias, declared in
+ * an indexed component stylesheet as one var() of a design token (a literal fallback allowed), or why it
+ * cannot be followed. Null when it is no alias at all (a literal, an expression, nothing declares it).
+ */
+export type AliasLookup =
+  | { kind: "alias"; name: string; token: string; value: string; node: Element; file: CssFileInfo; rule: CssRuleInfo; decl: CssDecl; fallback: string | null }
+  | { kind: "alias-of-alias" | "alias-not-indexed" | "var-with-fallback"; name: string; value: string; detail: string | null };
 
 /** Marks a value that comes from an element's style attribute (translated where it is shown). */
 export const STYLE_ATTRIBUTE = "style-attribute";
@@ -75,7 +85,7 @@ export class TokenResolver {
 
   effectiveOn(element: Element, name: string): EffectiveDecl | null {
     const inline = (element as HTMLElement).style?.getPropertyValue?.(name);
-    if (inline) return { entry: null, selector: STYLE_ATTRIBUTE, value: inline.trim() };
+    if (inline) return { entry: null, selector: STYLE_ATTRIBUTE, value: inline.trim(), ordinal: null };
     let candidates = this.candidates.get(element);
     if (!candidates) {
       candidates = candidatesFor(element, this.entries);
@@ -83,7 +93,7 @@ export class TokenResolver {
     }
     for (let i = candidates.length - 1; i >= 0; i -= 1) {
       const value = candidates[i].flat.rule.style.getPropertyValue(name);
-      if (value !== "") return { entry: candidates[i].entry, selector: candidates[i].flat.rule.selectorText, value: value.trim() };
+      if (value !== "") return { entry: candidates[i].entry, selector: candidates[i].flat.rule.selectorText, value: value.trim(), ordinal: candidates[i].flat.index };
     }
     return null;
   }
@@ -118,6 +128,35 @@ export class TokenResolver {
       if (found) return found;
     }
     return null;
+  }
+
+  /**
+   * Follow a custom property that is not a design token to the declaration `element` gets it from (its own
+   * or its nearest declaring ancestor's). It is an alias when that declaration's value is one var() of a
+   * design token; the declaration must then be in an indexed component stylesheet to be written.
+   */
+  aliasOf(element: Element, name: string): AliasLookup | null {
+    if (this.tokens.has(name)) return null;
+    const hit = this.effectiveFrom(element, name);
+    if (!hit) return null;
+    const value = normalizeValue(hit.decl.value);
+    const shape = classifyValue(value);
+    if (shape.kind !== "single-var" && shape.kind !== "var-with-fallback") return null;
+    const target = shape.name;
+    const fallback = shape.kind === "var-with-fallback" ? literalFallbackOf(value, 0) : null;
+    if (fallback === false) return { kind: "var-with-fallback", name, value, detail: null };
+    const token = this.tokens.get(target);
+    if (!token) return { kind: "alias-of-alias", name, value, detail: target };
+    // A read-only token source is not a design token: such a property behaves as before 1.15.0.
+    if (token.source !== "tier") return null;
+    const identity = hit.decl.entry?.identity ?? null;
+    if (!identity || !identity.ok || hit.decl.ordinal === null) {
+      return { kind: "alias-not-indexed", name, value, detail: hit.decl.selector === STYLE_ATTRIBUTE ? null : hit.decl.entry?.label ?? null };
+    }
+    const rule = identity.file.rules[hit.decl.ordinal];
+    const decl = rule?.declarations.filter((d) => d.property === name).at(-1);
+    if (!rule || !decl) return { kind: "alias-not-indexed", name, value, detail: identity.file.file };
+    return { kind: "alias", name, token: target, value: decl.value, node: hit.node, file: identity.file, rule, decl, fallback: fallback ? fallback.text : null };
   }
 
   /** The chain of `name` as the page resolves it for `element`: read on its scope element, block by block. */

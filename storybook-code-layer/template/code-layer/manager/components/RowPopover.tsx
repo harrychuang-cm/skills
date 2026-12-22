@@ -124,6 +124,8 @@ export function RowPopover({ trace, row, index, editable: modeEditable, dev, onC
           </Segmented>
           {scope ? <Note data-code-layer-impact>{t("reach.impact", { components: scope.impact.components })}</Note> : null}
           {scope?.block ? <Note data-code-layer-block={scope.block.theme ?? "base"}>{blockText(scope.block)}</Note> : null}
+          {scope?.alias ? <Note data-code-layer-alias={scope.alias.name}>{aliasText(scope.alias)}</Note> : null}
+          {scope?.fallback ? <Note data-code-layer-fallback>{t("reach.fallback", { fallback: scope.fallback })}</Note> : null}
           {row.defaultScope === null ? (
             <Note>
               <Warn>{t("scope.noDefault")}</Warn>
@@ -173,7 +175,7 @@ export function RowPopover({ trace, row, index, editable: modeEditable, dev, onC
             <div data-code-layer-chain>
               {row.chain.map((link) => (
                 <div key={link.name} data-code-layer-link={link.name} data-status={link.status}>
-                  {`${shortToken(link.name, prefix)} · ${link.tier ?? t("chain.noTier")}${link.file ? ` · ${link.file}${link.line ? `:${link.line}` : ""}` : ""}${link.value ? ` = ${link.value}` : ""}`}
+                  {`${shortToken(link.name, prefix)} · ${link.tier ?? (link.status === "alias" ? t("chain.alias") : t("chain.noTier"))}${link.file ? ` · ${link.file}${link.line ? `:${link.line}` : ""}` : ""}${link.value ? ` = ${link.value}` : ""}`}
                   {link.status === "overridden" ? <Warn>{` ${t("chain.overridden", { file: tMaybe(`source.${link.overriddenBy?.file}`) ?? link.overriddenBy?.file ?? "" })}`}</Warn> : null}
                   {link.status === "undefined" ? <Warn>{` ${t("chain.undefined")}`}</Warn> : null}
                   {link.status === "not-a-token" ? <Warn>{` ${t("chain.notAToken")}`}</Warn> : null}
@@ -198,6 +200,13 @@ function blockText(block: NonNullable<RowScope["block"]>): string {
   if (inheriting.length > 0) return t("reach.block.baseActive", { theme: list(inheriting), themes: list([t("header.themeBase"), ...block.alsoChanges]) });
   if (block.alsoChanges.length > 0) return t("reach.block.base", { themes: list(block.alsoChanges) });
   return t("reach.block.baseOnly");
+}
+
+/** What an alias rewrite reaches (since 1.15.0): the alias's uses, and every theme, since an alias has no theme blocks. */
+function aliasText(alias: NonNullable<RowScope["alias"]>): string {
+  const note = t("reach.alias.note", { name: alias.name, file: alias.file, uses: alias.uses, components: alias.components });
+  if (alias.themes.length === 0) return note;
+  return `${note}${t("list.semicolon")}${t("reach.alias.themes", { themes: [t("header.themeBase"), ...alias.themes].join(t("list.separator")) })}`;
 }
 
 type ListProps = { trace: ElementTrace; row: RowTrace; scope: RowScope; index: IndexJson; currentToken: string; onClose: () => void };
