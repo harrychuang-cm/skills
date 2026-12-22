@@ -130,6 +130,7 @@ export function serializeIndex(index, config) {
     revision: index.revision,
     tokens: {
       prefix: config.tokens?.prefix ?? "",
+      scope: config.tokens?.scope ?? ":root",
       entry: tokenIndex.entry ?? { source: "", mirror: null, devId: null, blocks: [] },
       files: tokenIndex.files,
       mirrors: tokenIndex.mirrors,

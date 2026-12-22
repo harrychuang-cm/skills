@@ -566,3 +566,40 @@ test("a stylesheet with one tier, or with an @import, is not a single token file
   const result = await derive({ projectRoot: project });
   assert.deepEqual([result.ok, codes(result)], [false, ["token-entry-not-found"]]);
 });
+
+test("a scoped single token file (1.13.0): the draft names tokens.scope from its one top-level rule", async () => {
+  const { project } = singleFileProject();
+  const all = path.join(project, "src/tokens/all.css");
+  fs.writeFileSync(all, fs.readFileSync(all, "utf8").replace(":root {", ".app-theme {"));
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, result.issues.filter((i) => i.severity === "error")], [true, "proposed", []]);
+  assert.equal(result.binding.tokens.scope, ".app-theme");
+  assert.equal(result.binding.tokens.entry.source, "src/tokens/all.css");
+  assert.deepEqual(result.binding.tokens.tiers, [{ tier: "ref", writable: false }, { tier: "sys", writable: false }, { tier: "comp", writable: true }]);
+  assert.match(byKey(result.evidence, "tokens.scope")[0].evidence, /src\/tokens\/all\.css/);
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig(result.binding, { projectRoot: project });
+  assert.equal(config.tokens.scope, ".app-theme");
+  // The index built from the draft reads the scope rule.
+  const { buildIndex } = await addon("server/index-builder.mjs");
+  const { loadPostcss } = await import("./helpers.mjs");
+  const index = buildIndex({ config, postcss: await loadPostcss() });
+  assert.deepEqual(index.tokenIndex.tokenEditing, { ok: true, problems: [] });
+  // Without a scope (a :root file), the draft has none.
+  const plain = await derive({ projectRoot: singleFileProject().project });
+  assert.equal("scope" in plain.binding.tokens, false);
+});
+
+test("tier files on one class selector (1.13.0): the draft names it as tokens.scope", async () => {
+  const { project } = fixtureProject();
+  for (const name of ["tokens-ref.css", "tokens-sys.css", "tokens-comp.css"]) {
+    for (const dir of [path.join(project, "..", "tokens"), path.join(project, "tokens")]) {
+      const file = path.join(dir, name);
+      fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(":root {", ".fx-theme {"));
+    }
+  }
+  const result = await derive({ projectRoot: project });
+  assert.equal(result.ok, true, JSON.stringify(result.issues));
+  assert.equal(result.binding.tokens.scope, ".fx-theme");
+  assert.match(byKey(result.evidence, "tokens.scope")[0].evidence, /tokens-ref\.css.*tokens-sys\.css.*tokens-comp\.css/);
+});

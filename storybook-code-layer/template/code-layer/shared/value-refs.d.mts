@@ -46,4 +46,5 @@ export function classifyValue(text: string): ValueShape;
 export function replaceVarName(text: string, refIndex: number, fromName: string, toName: string): string;
 export function replaceComponent(text: string, index: number, expected: string, replacement: string): string;
 export function scanDeclarations(text: string): ScannedDeclaration[];
-export function findRootDeclaration(text: string, name: string): ScannedDeclaration | "ambiguous" | null;
+/** `prelude`: the block to look in, the token scope (`:root` by default). */
+export function findRootDeclaration(text: string, name: string, prelude?: string): ScannedDeclaration | "ambiguous" | null;

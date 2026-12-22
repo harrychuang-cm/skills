@@ -356,10 +356,10 @@ function readDeclaration(text, masked, start, end) {
   return { property, value: text.slice(valueStart, valueEnd), important, valueStart, valueEnd };
 }
 
-/** The declared value of `name` inside a `:root` block, or null / "ambiguous". */
-export function findRootDeclaration(text, name) {
+/** The declared value of `name` inside a block on `prelude` (the token scope, `:root` by default), or null / "ambiguous". */
+export function findRootDeclaration(text, name, prelude = ":root") {
   const matches = scanDeclarations(text).filter(
-    (d) => d.prelude === ":root" && d.property === name,
+    (d) => d.prelude === prelude && d.property === name,
   );
   if (matches.length === 0) return null;
   if (matches.length > 1) return "ambiguous";

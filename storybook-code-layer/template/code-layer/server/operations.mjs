@@ -208,11 +208,12 @@ function designToken(index, name, where) {
   return token;
 }
 
-function findTokenDecl(root, name) {
+/** The token's declarations in a top-level rule on the scope (:root unless the binding sets tokens.scope). */
+function findTokenDecl(root, name, scope = ":root") {
   const matches = [];
   root.walkDecls(name, (decl) => {
     const parent = decl.parent;
-    if (parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === ":root") matches.push(decl);
+    if (parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === scope) matches.push(decl);
   });
   return matches;
 }
@@ -487,7 +488,7 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
       targets.add(key);
       const tier = config.tokens.tiers.find((t) => t.tier === token.tier);
       const entry = sourceFor(tier.source, "token-source");
-      const decls = findTokenDecl(entry.root, op.token);
+      const decls = findTokenDecl(entry.root, op.token, config.tokens.scope);
       if (decls.length !== 1) fail("locator-mismatch", `${where}: ${op.token} is not declared exactly once in the source file`);
       entry.edits.push({ decl: decls[0], refIndex: 0, fromName: op.fromToken, toName: to.name, opId: op.id });
       results.push({

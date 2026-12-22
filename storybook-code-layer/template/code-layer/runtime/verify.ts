@@ -11,6 +11,7 @@ import { toHex } from "./color";
 import { resolve } from "./descriptor";
 import { withFreeze } from "./freeze";
 import { styleByDevId, styleTextHash } from "./sheets";
+import { scopeElementOf } from "./tokens";
 
 export type Expect = {
   css: Array<{ file: string; devId: string; servedTextHashAfter: string | null }>;
@@ -81,7 +82,7 @@ function level1(draft: Draft, request: VerifyRequest, index: IndexJson | null): 
     const style = devId ? styleByDevId(devId) : null;
     if (!expect) return Promise.resolve("ok");
     if (!style) return Promise.resolve("not-loaded");
-    const decl = findRootDeclaration(style.textContent ?? "", op.token);
+    const decl = findRootDeclaration(style.textContent ?? "", op.token, index?.tokens.scope ?? ":root");
     const ok = !!decl && decl !== "ambiguous" && normalizeValue(decl.value) === normalizeValue(expect.value);
     return Promise.resolve(ok ? "ok" : "pending");
   }
@@ -92,14 +93,14 @@ function level1(draft: Draft, request: VerifyRequest, index: IndexJson | null): 
   return styleTextHash(style).then((hash) => (hash === expect.servedTextHashAfter ? "ok" : "pending"));
 }
 
-/** The value a draft's witness should show after the write (or after the undo). */
-function expectedFromTokens(draft: Draft, mode: "apply" | "undo"): string | null {
+/** The value a draft's witness should show after the write (or after the undo), read on the witness's scope element. */
+function expectedFromTokens(draft: Draft, mode: "apply" | "undo", at: Element): string | null {
   // A layout keyword is its own computed value; before an added declaration there is nothing to name.
   if (isLayoutOp(draft.op)) return mode === "apply" ? draft.op.toKeyword : draft.op.type === "set-keyword" ? draft.op.fromKeyword : null;
   // After an undo a tokenized row holds its literal again, which is not a token to resolve.
   const token = isLiteralOp(draft.op) ? (mode === "apply" ? draft.op.toToken : null) : mode === "apply" ? draft.op.toToken : draft.op.fromToken;
   if (!token) return null;
-  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const value = getComputedStyle(at).getPropertyValue(token).trim();
   return value || null;
 }
 
@@ -138,10 +139,11 @@ export async function runVerification(
     if (!element) return { draftId: draft.id, status: "written-not-observable", expected: null, actual: null, reason: "verify.reason.witnessMissing" };
     const measured = armed?.witnesses.find((w) => w.draftId === draft.id) ?? null;
     const A = measured?.A ?? witness.beforeComputed;
-    const expected = request.mode === "apply" ? measured?.B ?? expectedFromTokens(draft, "apply") : A;
+    const at = scopeElementOf(element, context.index()?.tokens.scope ?? ":root") ?? document.documentElement;
+    const expected = request.mode === "apply" ? measured?.B ?? expectedFromTokens(draft, "apply", at) : A;
     const actual = measure(element, witness.property);
     if (!sameValue(actual, expected)) return { draftId: draft.id, status: "mismatch", expected, actual, reason: null };
-    const changed = request.mode === "apply" ? !sameValue(A, expected) : !sameValue(measured?.B ?? expectedFromTokens(draft, "apply"), A);
+    const changed = request.mode === "apply" ? !sameValue(A, expected) : !sameValue(measured?.B ?? expectedFromTokens(draft, "apply", at), A);
     if (changed) return { draftId: draft.id, status: "verified", expected, actual, reason: null };
     // A tokenization with a token of the literal's value: the content arrived, the witness is on this page, and its
     // value was the same with previews removed, with previews applied, and after the write. That is its success.

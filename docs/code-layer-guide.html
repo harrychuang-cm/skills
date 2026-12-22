@@ -764,7 +764,11 @@
       </details>
       <details>
         <summary>token 全寫在同一個檔，也可以用嗎？</summary>
-        <div class="a"><p>可以（1.12.0 起）。ref、sys、comp 三層寫在同一個檔唯一的 <code>:root</code> 規則裡時，工具靠名稱的前綴分層：<code>--lw-ref-*</code> 是 ref、<code>--lw-sys-*</code> 是 sys、<code>--lw-comp-*</code> 是 comp。綁定的入口指向這個檔，三層都不寫 <code>source</code>，例如 <code>"tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }]</code>。安裝時的推導會自己找到這種檔，並列出是哪些模組匯入它。</p><p>可以改的層和以前一樣：comp 可寫、sys 要綁定打開才可寫，ref 永遠不可寫。換 token 只改檔裡那一行，還原逐位元組放回去；請 AI 修改時，結果只要改到不可寫那一層，整筆都不採用。</p><p>這個檔可以由 Storybook 的 preview 載入，也可以由某個頁面或元件匯入；後者只有畫出那個頁面或元件的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。目前檔裡只能有這一條 <code>:root</code>：用 class 當範圍（例如 <code>.sv-theme</code>）或另外寫深色主題區塊的檔，工具會列出問題、不寫入任何檔。</p></div>
+        <div class="a"><p>可以（1.12.0 起）。ref、sys、comp 三層寫在同一個檔唯一的 <code>:root</code> 規則裡時，工具靠名稱的前綴分層：<code>--lw-ref-*</code> 是 ref、<code>--lw-sys-*</code> 是 sys、<code>--lw-comp-*</code> 是 comp。綁定的入口指向這個檔，三層都不寫 <code>source</code>，例如 <code>"tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }]</code>。安裝時的推導會自己找到這種檔，並列出是哪些模組匯入它。</p><p>可以改的層和以前一樣：comp 可寫、sys 要綁定打開才可寫，ref 永遠不可寫。換 token 只改檔裡那一行，還原逐位元組放回去；請 AI 修改時，結果只要改到不可寫那一層，整筆都不採用。</p><p>這個檔可以由 Storybook 的 preview 載入，也可以由某個頁面或元件匯入；後者只有畫出那個頁面或元件的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。1.13.0 起，這一條規則也可以是 <code>.sv-theme</code> 這種範圍選擇器（見下一題）；另外寫深色主題區塊的檔，工具目前會列出問題、不寫入任何檔。</p></div>
+      </details>
+      <details>
+        <summary>token 寫在 <code>.sv-theme</code> 這種範圍裡，不是 <code>:root</code>，可以改嗎？</summary>
+        <div class="a"><p>可以（1.13.0 起）。token 檔唯一的頂層規則是 <code>.sv-theme { … }</code> 這種選擇器時，在綁定的 <code>tokens</code> 加上 <code>"scope": ".sv-theme"</code>，重新啟動 Storybook 就能編輯。安裝時的推導看到所有 token 檔都用同一個選擇器，會自己提出這個值，並列出是哪幾個檔。</p><p>範圍裡的元素（祖先有 <code>.sv-theme</code>）會顯示 token 的值、可以換 token，換了就寫回那條規則；在所有 <code>.sv-theme</code> 外面的元素，token 是未定義。沒寫 <code>scope</code> 就是 <code>:root</code>，和以前一樣。</p><p>範圍要是一個複合選擇器：元素名稱、class、id 組成，例如 <code>.sv-theme</code>、<code>main.app-theme</code>；<code>.a .b</code>、<code>:is(…)</code> 或用逗號列出多個都不行。檔裡另外寫深色等主題區塊（例如 <code>.sv-theme.sv-theme--dark</code>）時，目前仍會列出問題、不寫入，下一版會支援。</p></div>
       </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
@@ -863,6 +867,15 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.13.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 可以寫在範圍選擇器裡：綁定加上 <code>tokens.scope</code>（例如 <code>.sv-theme</code>），token 檔的那一條頂層規則就不必是 <code>:root</code>。</li>
+          <li>檢視器在選取元素最近的範圍元素讀 token 的值，換 token 寫回範圍那條規則；範圍外的元素看到 token 未定義。</li>
+          <li>安裝時的推導看到所有 token 檔都用同一個選擇器，會提出 <code>tokens.scope</code> 並附上證據。</li>
+          <li>升級只要更新並重新啟動；沒寫 <code>tokens.scope</code> 的專案看不到任何改變。主題區塊（深色）下一版支援。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.12.0<small>2026-12-22</small></div>
         <ul>
@@ -1010,7 +1023,7 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.12.0";
+  const GUIDE_VERSION = "1.13.0";
   const GUIDE_UPDATED = "2026-12-22";
 
   const $ = (sel, root = document) => root.querySelector(sel);

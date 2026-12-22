@@ -193,6 +193,8 @@ export type IndexJson = {
   revision: string;
   tokens: {
     prefix: string;
+    /** The selector the tokens are declared on (since 1.13.0; ":root" by default). */
+    scope: string;
     entry: { source: string; mirror: string | null; devId: string | null; blocks: Array<{ tier: string; rootRuleIndex: number }> };
     files: Array<{ id: string; role: string; tier?: string; source: string; mirror: string | null; writable?: boolean }>;
     mirrors: MirrorInfo[];

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -155,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "sha256:06b1d354176979410076bf1e09ab3dcb900724ad69179018720547ac6f518df1",
+      "sha256": "sha256:b8a39ae2a2a8fbb8d5861cb4a8f552c916b19b95d987eabca759c96579df2590",
       "bytes": 65
     },
     {
@@ -210,8 +210,8 @@
     },
     {
       "path": "runtime/index.ts",
-      "sha256": "sha256:372fdf3eef3444d91dc91cc4f4c143f52984143898cfc220d2fe69a512df0b9d",
-      "bytes": 41360
+      "sha256": "sha256:c3bb61728eda5bdb7e7897b097439a8f232b099891675ac6805519ec4fa22064",
+      "bytes": 41915
     },
     {
       "path": "runtime/inherit.ts",
@@ -220,8 +220,8 @@
     },
     {
       "path": "runtime/livePreview.ts",
-      "sha256": "sha256:4515d269272ada36da0ff192f873b488404abf4bc9fa9e633e087d1bc8bae1d9",
-      "bytes": 13408
+      "sha256": "sha256:84caa357431d1ddacb825d0c98d080d370a7b1635d7c1bcc67dbfc6a663f32bd",
+      "bytes": 13501
     },
     {
       "path": "runtime/navigate.ts",
@@ -270,18 +270,18 @@
     },
     {
       "path": "runtime/tokens.ts",
-      "sha256": "sha256:8599cbe118ab4d2141eeba940f24d3b8c2d377e0bfea88aeab0588abf9f4c3f3",
-      "bytes": 4318
+      "sha256": "sha256:41f83851d989adc7bda36beab059a1d30f8e9b09b1445a3045780b6539102570",
+      "bytes": 6439
     },
     {
       "path": "runtime/tracer.ts",
-      "sha256": "sha256:fcf7da55ac65e64d6fba119b9a29c3ce0b936dccb4809e49cdabd5adcdc330b9",
-      "bytes": 34979
+      "sha256": "sha256:aef30509cb5c137f6035a6c5d320d775811f4c1100b55e466026374d1988436b",
+      "bytes": 35114
     },
     {
       "path": "runtime/verify.ts",
-      "sha256": "sha256:b5558af81228045a73778eafc4a4a876bf0cdb1b5b7af961d20ca48b1805c6d2",
-      "bytes": 8771
+      "sha256": "sha256:97f1cb1ee0b739ba7c6a3a74b8cd6f6841a793273fdb6e3d34b4226bf53d1d8f",
+      "bytes": 8992
     },
     {
       "path": "server/agent/check-result.mjs",
@@ -365,8 +365,8 @@
     },
     {
       "path": "server/config.mjs",
-      "sha256": "sha256:2051b6c87f4ac807ee91baece61d930c0aa16f7d7b255efd6aba468eca7816ed",
-      "bytes": 26932
+      "sha256": "sha256:8c710ae9e90c9573166151a576ca4178a95c7c22a5c8b74fc1ee8b5ed32b1809",
+      "bytes": 27721
     },
     {
       "path": "server/css-index.mjs",
@@ -390,8 +390,8 @@
     },
     {
       "path": "server/index-builder.mjs",
-      "sha256": "sha256:ed492256e2ba2fde65e2111b73fcf86d2ead81257a4ed1db8647cac90e7eae5e",
-      "bytes": 8728
+      "sha256": "sha256:29aa90c691d42a698e6639d955e47c541d87db36e9c61178edb5beb52a0512be",
+      "bytes": 8774
     },
     {
       "path": "server/journal.mjs",
@@ -405,8 +405,8 @@
     },
     {
       "path": "server/operations.mjs",
-      "sha256": "sha256:cf2d39f7d820b8295bc8a76f3b4aa8660c01015e15ff68b08d8fdf2546ac16a0",
-      "bytes": 35492
+      "sha256": "sha256:1cb0b944327bd8c6f61d3d604040cea1b35c1a1f6313fff649c032afeaa62da3",
+      "bytes": 35639
     },
     {
       "path": "server/pairing.mjs",
@@ -480,8 +480,8 @@
     },
     {
       "path": "server/token-index.mjs",
-      "sha256": "sha256:601f70832c0017f816500859358cc3360a46ebe6cf6d6d1240153936bbdb2b7e",
-      "bytes": 12031
+      "sha256": "sha256:1e032b421a7dd03986fd1f9c6956f5246a60dda86a4b0e8c0da595a23ba45be1",
+      "bytes": 12256
     },
     {
       "path": "server/transaction.mjs",
@@ -620,8 +620,8 @@
     },
     {
       "path": "shared/protocol.ts",
-      "sha256": "sha256:90ef96b0c979ce29f531675b94578c122dd447a0b2ab87a2ea62fb45306f031d",
-      "bytes": 20599
+      "sha256": "sha256:d71d181d5734fbaa658c386187929943ba28bb26ddf0405c25ea785f18970610",
+      "bytes": 20705
     },
     {
       "path": "shared/reference.ts",
@@ -640,13 +640,13 @@
     },
     {
       "path": "shared/value-refs.d.mts",
-      "sha256": "sha256:f6c0e7e28ba107e871635d99c4332c03b7ce0ee5290517129f71e2f3ad8b00dd",
-      "bytes": 1915
+      "sha256": "sha256:8d73aa7b2f91718de669f14bf1c433e5d25f3e98fa75409af0eb14407f7dcafa",
+      "bytes": 2011
     },
     {
       "path": "shared/value-refs.mjs",
-      "sha256": "sha256:6c09648d23b816638fcbafc2f931e00f472578fc7408ffdd7052a6ace9d9130a",
-      "bytes": 12768
+      "sha256": "sha256:234ddc680182c5a103f1d25140705b0b765b1032300b0e4f91eb2c8882a0993e",
+      "bytes": 12830
     },
     {
       "path": "tsconfig.json",

@@ -20,7 +20,7 @@
 ## 需求
 
 - Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。Storybook 11 會顯示 `storybook-version-partly-verified`：選取與檢視（含 3D）已在 11.0 驗證，寫入 token 只在 10 驗證過。
-- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`。兩種寫法擇一：每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；或（1.12.0 起）三層都寫在同一個檔唯一的頂層 `:root` 規則裡、靠前綴分層，由 preview 或某個元件模組匯入都可以。元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。兩種寫法的 ref 層都不可寫。
+- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`。兩種寫法擇一：每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；或（1.12.0 起）三層都寫在同一個檔唯一的頂層 `:root` 規則裡、靠前綴分層，由 preview 或某個元件模組匯入都可以。1.13.0 起，那一條頂層規則也可以不是 `:root`，而是綁定的 `tokens.scope` 指定的選擇器（例如 `.sv-theme`）。元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。兩種寫法的 ref 層都不可寫。
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
 - 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：綁定有 `scene.components`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
@@ -83,10 +83,25 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --check
 
 沒寫 `source` 的層用入口的檔（有 `entry.mirror` 時也用它的鏡像）；有的層寫 `source`、有的不寫，綁定會被拒絕。證據會列出匯入這個檔的模組，以及 preview 有沒有載入它：只有頁面或元件匯入時，只有畫出它們的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。
 
+1.13.0 起，token 檔唯一的頂層規則如果是 `:root` 以外的單一選擇器（元素名稱、class、id 組成的一個複合選擇器，例如 `.sv-theme`、`main.app-theme`），兩種寫法都會被提出；所有 token 檔都用同一個選擇器時，草稿會在 `prefix` 後面加上 `tokens.scope`，並在證據列出是哪幾個檔：
+
+```json
+"tokens": {
+  "prefix": "app",
+  "scope": ".app-theme",
+  "entry": { "source": "src/styles/app-tokens.css" },
+  "tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }],
+  "readonlySources": []
+}
+```
+
+沒寫 `tokens.scope` 時就是 `:root`，行為和以前一樣。有範圍時，token 從那條規則讀、也寫回那條規則：在 `.app-theme` 元素裡面的元素會顯示 token 的值、可以換 token；在所有 `.app-theme` 元素外面的元素，token 是未定義。`.a .b`、`:is(…)`、用逗號列出多個選擇器都不行，綁定會被拒絕（`config-invalid`）。每層一個檔時，各檔的頂層規則不一樣就不會提出範圍，改成留一則說明。
+
 綁定檔 `code-layer.config.json` 歸專案所有：安裝器、更新、移除都不會改它。常用的選用鍵：
 
 - `scene.units`：3D 尺寸後面顯示的單位，例如 `"m"`。
 - `locale`：`"zh-Hant"` 或 `"en"`，是沒有在檢視器切換過語言的人看到的語言（沒設定時依瀏覽器語言）。每個人在標題列切換的選擇優先。
+- `tokens.scope`（1.13.0 起）：token 規則所在的選擇器，沒寫就是 `:root`。推導會依上面的方式提出，通常不用自己寫。
 - `tokens.tiers` 裡 sys 層的 `writable: true`：開放「全域 system token」範圍。預設關閉，因為改一個 system token 會影響所有用到該角色的元件。ref 層永遠不可寫。
 - `governance.componentSpecsDir`：元件規格（`<元件 id>.md`，內含 `## Token Contract` 表）所在目錄。設定後，改綁 comp token 時表中對應的列會在同一筆交易裡改寫。
 - `governance.proseScan: false`：關閉「仍提到舊角色名稱的文字」的搜尋。
@@ -107,6 +122,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 移除只拿走安裝器放進去的東西：preset 元素、它加的 import 與 tsconfig 排除項、沒被改過的模板檔。綁定檔與紀錄、備份都保留。
 - 更新或移除成功後要重新啟動 Storybook。
 - 從 1.11.0 升級到 1.12.0：沒有新增的檔，綁定不用改；每層一個檔的專案行為不變。想改成三層同檔時，把三層的 `:root` 內容合進一個檔的同一個 `:root`，入口改成那個檔，tiers 拿掉 `source` 與 `mirror`。
+- 從 1.12.0 升級到 1.13.0：沒有新增的檔，綁定不用改；沒寫 `tokens.scope` 的專案行為不變。token 檔寫在 `.sv-theme { … }` 這種範圍裡的專案，在綁定的 `tokens` 加上 `"scope": ".sv-theme"`（或重新跑推導比對），重新啟動 Storybook 後就能編輯；檔裡另有深色等主題區塊時，要等下一版。
 - 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
@@ -288,7 +304,7 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 ## 已知限制
 
 - 只處理 CSS 自訂屬性形式的 token。Sass 變數、CSS-in-JS、Tailwind 類別不在範圍內。
-- 三層同檔（1.12.0 起）的檔裡只能有一條頂層規則，而且是 `:root`：用 class 當範圍（例如 `.sv-theme`）或另寫主題區塊（深色）的 token 檔目前不能編輯，會列出問題、不寫入任何檔。前綴不屬於任何一層的宣告不列入 token 表（`token-without-tier`）。AI 的結果改到不可寫那一層的宣告時，整筆結果被拒絕（`tier-not-writable`）。
+- token 檔裡只能有一條頂層規則：`:root`，或 1.13.0 起 `tokens.scope` 指定的選擇器（例如 `.sv-theme`）。另寫主題區塊（例如深色的 `.sv-theme.sv-theme--dark`）的 token 檔目前不能編輯，會列出問題、不寫入任何檔，要等下一版。範圍只能是一個複合選擇器，不能是後代選擇器或選擇器清單。前綴不屬於任何一層的宣告不列入 token 表（`token-without-tier`）。AI 的結果改到不可寫那一層的宣告時，整筆結果被拒絕（`tier-not-writable`）。
 - 支援的書寫模式：`horizontal-tb`、`vertical-rl`、`vertical-lr`（`sideways-*` 的元素整個只供檢視）。
 - 追蹤看得到的樣式表是 `document.styleSheets` 裡、而且內容與原始檔一致的那些。以 `adoptedStyleSheets` 掛上的樣式、含 `@import` 或 `url()` 的元件樣式表不納入；被這類規則蓋過的列會被判為無法確認。
 - 偽元素（`::before`、`::after`）與互動狀態（`:hover`、`:focus`）的樣式不能選取或編輯。
@@ -370,6 +386,7 @@ CODE_LAYER_TEST_PROJECT=<複本> CODE_LAYER_SCENE_PROJECT=<複本> node test/run
 CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> node test/run_scene_resize_browser.mjs [--shots <資料夾>]
 
 # token 與 3D 用同一份綁定（1.11.0 起；請用專案的複本，綁定要有 tokens、scene.swap 與 agent：會真的寫入再還原；不送出 AI 請求）
+# 選用：CODE_LAYER_COMBINED_OTHER_STORY（沒載入 token 檔的 story）、CODE_LAYER_COMBINED_SCOPE 與 CODE_LAYER_COMBINED_OUTSIDE（1.13.0：範圍外的元素看到 token 未定義）
 CODE_LAYER_COMBINED_PROJECT=<複本> CODE_LAYER_COMBINED_URL=http://localhost:<port> node test/run_combined_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）

@@ -113,7 +113,7 @@ export class LivePreview {
     if (draft.op.type === "rebind-token") {
       const style = index.tokens.entry.devId ? styleByDevId(index.tokens.entry.devId) : null;
       if (!style) return { style: null, state: "missing", message: "draft.message.tokenSheetMissing" };
-      const decl = findRootDeclaration(style.textContent ?? "", draft.op.token);
+      const decl = findRootDeclaration(style.textContent ?? "", draft.op.token, index.tokens.scope ?? ":root");
       if (!decl || decl === "ambiguous") return { style, state: "other", message: "draft.message.tokenNotUnique" };
       const value = normalizeValue(decl.value);
       if (value === before) return { style, state: "before", message: null };
@@ -168,7 +168,8 @@ export class LivePreview {
       const { draft } = entry;
       if (draft.op.type === "rebind-token") {
         const token = draft.op.token;
-        const rules = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === ":root" && flat.rule.style.getPropertyValue(token) !== "");
+        const scope = this.getIndex()?.tokens.scope ?? ":root";
+        const rules = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === scope && flat.rule.style.getPropertyValue(token) !== "");
         if (rules.length !== 1) failed.add(draft.id);
         else rules[0].rule.style.setProperty(token, draft.after);
         continue;

@@ -31,6 +31,8 @@ const SCENE_WRITE_DEFAULTS = { exportTimeoutMs: 900000, maxObjects: 12 };
 const SCENE_SWAP_DEFAULTS = { maxLines: 30 };
 
 export const LOCALES = ["zh-Hant", "en"];
+/** A token scope (since 1.13.0): `:root`, or an optional element name followed by classes and ids. */
+export const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
 export const DEFAULT_PAIRING = { containerSuffix: "-container-color", contentSuffix: "-text-color" };
 
 function requireType(value, type, where) {
@@ -74,9 +76,16 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   // Since 1.11.0 tokens and 3D writes (scene.write, scene.swap) may share one
   // binding: an AI request follows what is selected, an element or a 3D object.
   if (tokens) {
-    onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
+    onlyKeys(tokens, ["prefix", "scope", "entry", "tiers", "readonlySources"], "config.tokens");
     requireType(tokens.prefix, "string", "config.tokens.prefix");
     requireType(tokens.entry, "object", "config.tokens.entry");
+    // Since 1.13.0 the tokens may be declared on a selector other than :root. Only
+    // a compound of an element name, classes and ids: written the same way by
+    // postcss, the declaration scanner and the browser's CSSOM, so all three
+    // compare it as a string.
+    if (tokens.scope !== undefined && (typeof tokens.scope !== "string" || !SCOPE_PATTERN.test(tokens.scope))) {
+      throw new ConfigError("config.tokens.scope must be :root or one compound selector of an element name, classes and ids");
+    }
   }
   const entry = tokens ? tokens.entry : null;
   const rawTiers = tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : [];
@@ -217,6 +226,7 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     tokens: tokens
       ? {
           prefix: tokens.prefix,
+          scope: tokens.scope ?? ":root",
           entry: {
             source: abs(entry.source, "config.tokens.entry.source"),
             mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,

@@ -106,9 +106,9 @@ function findEntries(cssFiles) {
   return entries;
 }
 
-/** The bodies of the top-level rules of a stylesheet whose selector is exactly `:root`. */
-function topLevelRootBodies(text) {
-  const bodies = [];
+/** The top-level rules of a stylesheet: their selector (whitespace collapsed) and body; at-rules included by their prelude. */
+function topLevelRules(text) {
+  const rules = [];
   const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
   let depth = 0;
   let start = 0;
@@ -124,7 +124,7 @@ function topLevelRootBodies(text) {
     } else if (ch === "}") {
       depth -= 1;
       if (depth === 0) {
-        if (prelude === ":root") bodies.push(css.slice(start, i));
+        rules.push({ selector: prelude.replace(/\s+/g, " "), body: css.slice(start, i) });
         start = i + 1;
       }
       if (depth < 0) return [];
@@ -132,15 +132,30 @@ function topLevelRootBodies(text) {
       start = i + 1;
     }
   }
-  return bodies;
+  return rules;
 }
 
 const TIER_ORDER = ["ref", "sys", "comp"];
+// The scopes a binding accepts (template server/config.mjs SCOPE_PATTERN, since 1.13.0).
+const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
+
+/** The selector the token files share as their one top-level rule, when it is a scope other than :root. */
+function sharedScope(files) {
+  const selectors = new Set();
+  for (const file of files) {
+    const rules = topLevelRules(read(file));
+    if (rules.length !== 1) return null;
+    selectors.add(rules[0].selector);
+  }
+  const [selector] = selectors;
+  return selectors.size === 1 && selector !== ":root" && SCOPE_PATTERN.test(selector) ? selector : null;
+}
 
 /**
  * Since 1.12.0: stylesheets inside the project that import nothing and hold at least two tiers of
  * one prefix in a top-level `:root` rule, each a single token file whose tiers are told apart by
- * the prefix. Tier files of a multi-file entry are not candidates.
+ * the prefix. Since 1.13.0 the rule may be on another scope selector when it is the file's only
+ * top-level rule. Tier files of a multi-file entry are not candidates.
  */
 function findSingleFiles(cssFiles, exclude) {
   const singles = [];
@@ -148,7 +163,9 @@ function findSingleFiles(cssFiles, exclude) {
     if (exclude.has(file)) continue;
     const text = read(file);
     if (/@import\b/.test(text)) continue;
-    const body = topLevelRootBodies(text).join("\n");
+    const rules = topLevelRules(text);
+    const scoped = rules.length === 1 && rules[0].selector !== ":root" && SCOPE_PATTERN.test(rules[0].selector);
+    const body = (scoped ? rules : rules.filter((rule) => rule.selector === ":root")).map((rule) => rule.body).join("\n");
     if (!body) continue;
     const byTier = Object.fromEntries(TIER_ORDER.map((tier) => [tier, new Map()]));
     for (const match of body.matchAll(/(?:^|[\s;{])--([a-z][a-z0-9]*)-(ref|sys|comp)-[a-z0-9-]+\s*:/g)) {
@@ -446,13 +463,22 @@ export async function derive({ projectRoot }) {
   if (configFacts?.tokenPrefix && configFacts.tokenPrefix !== prefix) {
     needsConfirmation.push({ key: "tokens.prefix", question: `The token files use the prefix "${prefix}" but ${configFacts.file} says "${configFacts.tokenPrefix}". Which is right?`, proposed: prefix, options: [prefix, configFacts.tokenPrefix] });
   }
+  // Since 1.13.0: the selector the tokens are declared on, when every token file's one rule shares one other than :root.
+  const tokenFiles = [...new Set(sourceEntry.tiers.map((t) => t.file))];
+  const scope = sharedScope(tokenFiles);
+  if (scope) {
+    evidence.push({ key: "tokens.scope", value: scope, evidence: `the one top-level rule of ${tokenFiles.map(rel).join(", ")} is ${scope}: tokens are read and written there, and an element outside every ${scope} element sees them undefined` });
+  } else {
+    const other = tokenFiles.filter((file) => topLevelRules(read(file)).some((rule) => rule.selector !== ":root"));
+    if (other.length > 0) notes.push(`${other.map(rel).join(", ")} ${other.length === 1 ? "has" : "have"} top-level rules other than one :root (or one shared scope selector): token editing stays off until each token file has exactly one top-level rule on the scope`);
+  }
   if (sourceEntry.single) {
     const names = sourceEntry.tiers.map((t) => t.tier);
     const tierList = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
     const byPreview = importedByPreview(sourceEntry);
     const importers = sourceEntry.importers.map(rel);
     const loadedBy = importers.length > 0 ? `imported by ${importers.join(", ")}${byPreview ? " and by the preview" : ", not by the preview: only stories that render one of these load it"}` : byPreview ? "imported by the preview" : "nothing in the project imports it: no story loads it";
-    evidence.push({ key: "tokens.entry", value: rel(sourceEntry.file), evidence: `holds the ${tierList} tiers in one :root rule, told apart by the prefix (the tiers name no source file); ${loadedBy}` });
+    evidence.push({ key: "tokens.entry", value: rel(sourceEntry.file), evidence: `holds the ${tierList} tiers in one ${scope ?? ":root"} rule, told apart by the prefix (the tiers name no source file); ${loadedBy}` });
     for (const tier of sourceEntry.tiers) evidence.push({ key: `tokens.tiers.${tier.tier}`, value: rel(tier.file), evidence: `${tier.prefixes.get(prefix) ?? 0} declarations named --${prefix}-${tier.tier}-* in ${rel(tier.file)}` });
   } else {
     const tierOrder = sourceEntry.tiers.map((t) => t.tier).join(" → ");
@@ -630,6 +656,7 @@ export async function derive({ projectRoot }) {
     stateDir: rel(stateDir),
     tokens: {
       prefix,
+      ...(scope ? { scope } : {}),
       entry: { source: rel(sourceEntry.file), ...(mirrorEntry ? { mirror: rel(mirrorEntry.file) } : {}) },
       tiers: sourceEntry.tiers.map(tierEntry),
       readonlySources: readonlySources.map(rel),

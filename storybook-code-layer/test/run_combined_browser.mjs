@@ -22,6 +22,10 @@
 // CODE_LAYER_COMBINED_OTHER_STORY (unset: B9 is skipped) names a story that does not
 // load the token file: a token draft made in the first story must say there that the
 // token stylesheet is not loaded (1.12.0, a token file a component module imports).
+// CODE_LAYER_COMBINED_SCOPE (:root) is the binding's tokens.scope, which B1 compares with
+// the index; CODE_LAYER_COMBINED_OUTSIDE (unset: B10 is skipped) selects an element of the
+// first story that uses the component token outside every scope element: its chain must
+// say the token is undefined there (1.13.0).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -45,6 +49,8 @@ const PLACE_FILE = env("PLACE_FILE", "src/site/Landing.tsx");
 const PLACE = env("PLACE", "['star', 0.85]");
 const SIZE = env("SIZE", "1.2");
 const OTHER_STORY = env("OTHER_STORY", null);
+const SCOPE = env("SCOPE", ":root");
+const OUTSIDE = env("OUTSIDE", null);
 const TEMPLATE_VERSION = JSON.parse(fs.readFileSync(new URL("../template/code-layer/package.json", import.meta.url), "utf8")).version;
 const args = process.argv.slice(2);
 const headed = args.includes("--headed");
@@ -245,7 +251,9 @@ async function main() {
       const status = await waitSeen(() => get("/agent/status"), (s) => s.reasons.every((r) => r.code !== "checking"), "AI status settled", 30000);
       assert.deepEqual([status.scope, status.kinds, status.ready], ["both", { edit: true, swap: true }, true], JSON.stringify(status.reasons));
       assert.deepEqual(status.sceneReasons, []);
-      return `scope ${status.scope}, kinds ${JSON.stringify(status.kinds)}`;
+      const index = await get("/index");
+      assert.equal(index.tokens.scope, SCOPE, "tokens.scope in the index");
+      return `scope ${status.scope}, kinds ${JSON.stringify(status.kinds)}; tokens on ${index.tokens.scope}`;
     });
 
     await check("B2 the element: its token row is listed and the AI control is offered on the panel and the canvas", async () => {
@@ -336,8 +344,9 @@ async function main() {
         await pickToken(id, TO.replace(/^--[a-z]+-sys-color-/, ""), TO);
         await waitSeen(drafts, (list) => list.length === 1 && list[0].status === "previewing", "one previewing draft");
         // Another story in a fresh preview document: nothing it renders imports the token file.
+        // Load the other story's own preview URL: a reload would first render the story in the iframe's address.
         await selectStory(OTHER_STORY);
-        await inManager(`document.getElementById("storybook-preview-iframe").contentWindow.location.reload(); return true;`);
+        await inManager(`const w = document.getElementById("storybook-preview-iframe").contentWindow; const u = new URL(w.location.href); u.searchParams.set("id", ${JSON.stringify(OTHER_STORY)}); w.location.replace(u.href); return true;`);
         await delayMs(500);
         await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active")`), { timeout: 90000, label: `${OTHER_STORY} active` });
         const sheet = await inPreview(page, `return [...d.querySelectorAll("style[data-vite-dev-id]")].some((s) => s.getAttribute("data-vite-dev-id").endsWith(${JSON.stringify(`/${TOKEN_FILE}`)}))`);
@@ -352,6 +361,26 @@ async function main() {
         await waitSeen(drafts, (list) => list.length === 0, "no draft left");
         assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
         return `${OTHER_STORY}: ${waiting[0].status}, "${/The token stylesheet is not loaded yet|token 樣式表尚未載入/.exec(waiting[0].title)[0]}"`;
+      });
+    }
+
+    if (OUTSIDE) {
+      await check(`B10 an element outside every ${SCOPE} element: the component token is undefined there`, async () => {
+        await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active" && d.querySelector(${JSON.stringify(OUTSIDE)}))`), { timeout: 90000, label: `${OUTSIDE} on an active story` });
+        const seen = await inPreview(
+          page,
+          `const cl = w.__CODE_LAYER__; const el = d.querySelector(${JSON.stringify(OUTSIDE)}); el.scrollIntoView({ block: "center" });
+           const before = cl.lastTrace; cl.select(el, "panel");
+           for (let i = 0; i < 100 && (cl.lastTrace === before || cl.selected !== el || !cl.lastTrace); i += 1) await new Promise((r) => setTimeout(r, 30));
+           const t = cl.lastTrace; if (cl.selected !== el || !t) return null;
+           const row = t.rows.find((r) => (r.chain ?? []).some((link) => link.name === ${JSON.stringify(COMP)}));
+           return { inScope: !!el.closest(${JSON.stringify(SCOPE)}), chain: row ? row.chain.map((link) => [link.name, link.status]) : null };`,
+        );
+        assert.ok(seen, `${OUTSIDE} selected`);
+        assert.equal(seen.inScope, false, `${OUTSIDE} is outside every ${SCOPE} element`);
+        assert.ok(seen.chain, `a row of ${OUTSIDE} shows the chain of ${COMP}`);
+        assert.deepEqual(seen.chain[0], [COMP, "undefined"], JSON.stringify(seen.chain));
+        return `${OUTSIDE}: ${COMP} ${seen.chain[0][1]}`;
       });
     }
 

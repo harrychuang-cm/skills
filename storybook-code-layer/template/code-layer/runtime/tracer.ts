@@ -391,7 +391,7 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
   // An expression still shows the chain of its first reference.
   const shownRef = ref ?? (decl.indexed && decl.indexed.shape !== "raw" && decl.indexed.shape !== "keyword" ? decl.refs[0] ?? null : null);
   const token = shownRef ? ctx.tokens.get(shownRef.name) ?? null : null;
-  const chain = shownRef ? ctx.resolver.chain(shownRef.name) : [];
+  const chain = shownRef ? ctx.resolver.chain(shownRef.name, traced.element) : [];
   const row: RowTrace = {
     ...base,
     source: "declaration",
@@ -468,7 +468,7 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
   }
   if (component.shape !== "single-var" || !ref) return readOnlyRow(row, "raw-value");
 
-  // The custom property must come from the document root: a re-declaration on an element is a scoped override.
+  // The custom property must come from the scope element (the document root for :root): a re-declaration on an element below it is a scoped override.
   const scoped = ctx.resolver.scopedOverride(traced.element, ref.name);
   if (scoped) return readOnlyRow(row, "scoped-override", scoped.selector === STYLE_ATTRIBUTE ? null : scoped.selector);
 
@@ -485,6 +485,7 @@ export type TraceMeta = { storyId: string | null; storyTitle: string | null; sto
 
 export function traceElement(element: Element, ctx: TraceContext, meta: TraceMeta): ElementTrace | null {
   const started = performance.now();
+  ctx.resolver.beginTrace();
   const descriptor = describe(element, meta.storyId, ctx.classPrefixes);
   if (!descriptor) return null;
   const style = getComputedStyle(element);
@@ -568,7 +569,8 @@ export function editTarget(target: ScopeTarget, ctx: { index: IndexJson }): Edit
     const devId = ctx.index.tokens.entry.devId;
     const style = devId ? styleByDevId(devId) : null;
     if (!style?.sheet) return null;
-    const matches = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === ":root" && flat.rule.style.getPropertyValue(target.token) !== "");
+    const scope = ctx.index.tokens.scope ?? ":root";
+    const matches = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === scope && flat.rule.style.getPropertyValue(target.token) !== "");
     return matches.length === 1 ? { rule: matches[0].rule, property: target.token, style, refIndex: null } : null;
   }
   const file = ctx.index.css.files.find((f) => f.file === target.file);

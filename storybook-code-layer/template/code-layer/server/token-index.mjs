@@ -40,6 +40,8 @@ function countDiffLines(a, b) {
 
 export function buildTokenIndex({ config, postcss }) {
   const prefix = config.tokens.prefix;
+  // The selector the tokens are declared on (since 1.13.0; :root by default).
+  const scope = config.tokens.scope ?? ":root";
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
   const problems = [];
   const diagnostics = [];
@@ -90,7 +92,7 @@ export function buildTokenIndex({ config, postcss }) {
     tokenFiles = tiers.map((tier) => ({ id: `tokens:${tier.tier}`, role: "tier", tier: tier.tier, source: tier.source, mirror: tier.mirror, writable: tier.writable, tierOf: () => tier.tier }));
   }
 
-  // Token files: exactly one top-level :root each; each token declared once.
+  // Token files: exactly one top-level rule each, on the scope; each token declared once.
   for (const tokenFile of tokenFiles) {
     const source = readCssSource(tokenFile.source);
     const fileId = tokenFile.id;
@@ -113,8 +115,8 @@ export function buildTokenIndex({ config, postcss }) {
     const root = postcss.parse(source.text);
     const topRules = root.nodes.filter((n) => n.type === "rule");
     const topAtRules = root.nodes.filter((n) => n.type === "atrule");
-    info.singleRoot = topRules.length === 1 && topRules[0].selector.trim() === ":root" && topAtRules.length === 0;
-    if (!info.singleRoot) problems.push(`${info.source} must contain exactly one top-level :root rule`);
+    info.singleRoot = topRules.length === 1 && topRules[0].selector.trim() === scope && topAtRules.length === 0;
+    if (!info.singleRoot) problems.push(`${info.source} must contain exactly one top-level ${scope} rule`);
     const untiered = new Set();
     root.walkDecls((decl) => {
       if (!decl.prop.startsWith("--")) return;
@@ -126,7 +128,7 @@ export function buildTokenIndex({ config, postcss }) {
         return;
       }
       const parent = decl.parent;
-      const inRoot = parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === ":root";
+      const inRoot = parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === scope;
       const rawValue = decl.raws.value?.raw ?? decl.value;
       const existing = tokens.get(decl.prop);
       if (existing) {
@@ -176,7 +178,8 @@ export function buildTokenIndex({ config, postcss }) {
       const atRules = atRuleChain(decl);
       const rawValue = decl.raws.value?.raw ?? decl.value;
       const where = { file: relW(abs), line: decl.source.start.line, selector, atRules, declaredValue: normalizeValue(rawValue) };
-      const isRoot = selector === ":root" && atRules.length === 0;
+      // :root reaches the scope element too, by inheritance.
+      const isRoot = (selector === ":root" || selector === scope) && atRules.length === 0;
       const existing = tokens.get(decl.prop);
       if (existing?.source === "tier") {
         existing.shadowedBy.push(where);
