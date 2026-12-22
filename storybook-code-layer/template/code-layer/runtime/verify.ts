@@ -5,6 +5,7 @@
 //   witness's computed value must equal what was previewed (B, measured at
 //   arm time) or, without an arm measurement, the target token's live value.
 //   "Verified" also requires that the value actually changed (A != expected).
+import { sameKeyword } from "../shared/layout.mjs";
 import { findRootDeclaration, normalizeValue } from "../shared/value-refs.mjs";
 import { isLayoutOp, isLiteralOp, type Descriptor, type Draft, type IndexJson } from "../shared/protocol";
 import { toHex } from "./color";
@@ -45,7 +46,8 @@ export function measure(element: Element, property: string): string {
 /** Exact, colour-normalised, or numeric within 0.01 for the same unit. */
 export function sameValue(a: string | null, b: string | null): boolean {
   if (a === null || b === null) return false;
-  if (a === b) return true;
+  // A layout keyword: Chrome 159 reads flex-start and flex-end back as flow-start and flow-end.
+  if (a === b || sameKeyword(a, b)) return true;
   const ha = toHex(a);
   const hb = toHex(b);
   if (ha && hb) return ha === hb;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -155,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "sha256:6ff991b041b0919c13caa3b72226d1bf3ec057baf7719e0cc05fc62fb566f921",
+      "sha256": "sha256:7666194d223b65904910846f934b29ea68686804ffe66e432d60decb1cdd0702",
       "bytes": 65
     },
     {
@@ -220,8 +220,8 @@
     },
     {
       "path": "runtime/livePreview.ts",
-      "sha256": "sha256:4b01f2cbcb1ef13343b4e78b9bf96453ced22d56b2a2236e0f5aa4b2a989b206",
-      "bytes": 14045
+      "sha256": "sha256:932b44c948bc8fa1a605b9bc1cdff9d321c1b446673144a2078170435827ca10",
+      "bytes": 14425
     },
     {
       "path": "runtime/navigate.ts",
@@ -280,8 +280,8 @@
     },
     {
       "path": "runtime/verify.ts",
-      "sha256": "sha256:5dd759251669021d213d6ae68ab4aaa169212d7d33844e7499239e74e2c2b37e",
-      "bytes": 9208
+      "sha256": "sha256:017ecef0e2e9ba07331af96120c8edbb14d47dc3876ca86bb1654e18b4f9f3bc",
+      "bytes": 9378
     },
     {
       "path": "server/agent/check-result.mjs",
@@ -565,13 +565,13 @@
     },
     {
       "path": "shared/layout.d.mts",
-      "sha256": "sha256:a58e54721208fb0e3f184fc1e4f04e59d2f9731ac4141e12fe06178d0c915877",
-      "bytes": 800
+      "sha256": "sha256:1157f90a50bb7062648ecf37b3ef315ecdae78cba1850f2639476d0ce98c61e7",
+      "bytes": 898
     },
     {
       "path": "shared/layout.mjs",
-      "sha256": "sha256:ac9d6cd9e9d7ec965571b4c095bdb68366ac1833d7e113ffac4a5a4641b08e75",
-      "bytes": 2447
+      "sha256": "sha256:5ecadfe71e7fc995ceeba6df6a5c39a222e2633a967e111657e496e46d8cfc8a",
+      "bytes": 2939
     },
     {
       "path": "shared/literals.d.mts",

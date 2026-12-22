@@ -30,8 +30,12 @@ export class LivePreview {
   private transient: Draft | null = null;
   private compare = false;
   private settled = new Set<string>();
-  /** Drafts this preview stopped previewing for an apply in flight. */
-  private readonly localSettled = new Set<string>();
+  /**
+   * Drafts this preview stopped previewing for an apply in flight, by id, with the creation time of
+   * the staging that is applied (null: none was staged here). A draft staged again after the apply
+   * has a new creation time and is previewed again.
+   */
+  private readonly localSettled = new Map<string, number | null>();
   private active = false;
   private rev = 0;
   private readonly applied = new Map<HTMLStyleElement, { sheet: CSSStyleSheet | null; signature: string }>();
@@ -75,7 +79,10 @@ export class LivePreview {
   }
 
   settleLocal(ids: string[]): void {
-    for (const id of ids) this.localSettled.add(id);
+    for (const id of ids) {
+      const draft = this.drafts.find((d) => d.id === id) ?? (this.transient?.id === id ? this.transient : null);
+      this.localSettled.set(id, draft ? draft.createdAt : null);
+    }
   }
 
   unsettleLocal(ids: string[]): void {
@@ -102,9 +109,9 @@ export class LivePreview {
   }
 
   private effectiveDrafts(): Draft[] {
-    const skip = (id: string) => this.settled.has(id) || this.localSettled.has(id);
-    const map = new Map(this.drafts.filter((d) => !skip(d.id)).map((d) => [d.id, d] as const));
-    if (this.transient && !skip(this.transient.id)) map.set(this.transient.id, this.transient);
+    const skip = (d: Draft) => this.settled.has(d.id) || this.localSettled.get(d.id) === d.createdAt;
+    const map = new Map(this.drafts.filter((d) => !skip(d)).map((d) => [d.id, d] as const));
+    if (this.transient && !skip(this.transient)) map.set(this.transient.id, this.transient);
     return [...map.values()];
   }
 

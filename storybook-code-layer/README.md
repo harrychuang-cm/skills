@@ -19,7 +19,7 @@
 
 ## 需求
 
-- Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。Storybook 11 會顯示 `storybook-version-partly-verified`：選取與檢視（含 3D）已在 11.0 驗證，寫入 token 只在 10 驗證過。
+- Storybook 10 或 11，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。1.16.0 起所有 CSS 寫入都在 Storybook 11.0.5 驗證過（改 token、宣告與別名、主題區塊、寫死的值換成 token、排列關鍵字、反向還原），和 10 一樣不再顯示警告；其他主版本會顯示 `storybook-version-unverified`（只是提醒，不擋安裝）。
 - 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`。兩種寫法擇一：每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；或（1.12.0 起）三層都寫在同一個檔唯一的頂層 `:root` 規則裡、靠前綴分層，由 preview 或某個元件模組匯入都可以。1.13.0 起，那一條頂層規則也可以不是 `:root`，而是綁定的 `tokens.scope` 指定的選擇器（例如 `.sv-theme`）。1.14.0 起，這條規則後面可以再接主題區塊，每個主題一條規則，列在綁定的 `tokens.themes`（例如深色的 `.sv-theme.sv-theme--dark`）。元件樣式表以 `var(--…)` 引用 token；1.15.0 起也可以經過別名引用（元件樣式表裡的自訂屬性，值是一個 token 的 `var()`，例如 `--proto-accent: var(--md-sys-color-primary, #6750a4)`），別名所在的樣式表要在 `components.roots` 裡。元件的根元素有 `data-component`。兩種寫法的 ref 層都不可寫。
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
@@ -144,6 +144,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 從 1.12.0 升級到 1.13.0：沒有新增的檔，綁定不用改；沒寫 `tokens.scope` 的專案行為不變。token 檔寫在 `.sv-theme { … }` 這種範圍裡的專案，在綁定的 `tokens` 加上 `"scope": ".sv-theme"`（或重新跑推導比對），重新啟動 Storybook 後就能編輯；檔裡另有深色等主題區塊時，見下一項。
 - 從 1.13.0 升級到 1.14.0：沒有新增的檔，綁定不用改；沒寫 `tokens.themes` 的專案行為不變。token 檔在範圍規則後面還有主題區塊（例如 `.sv-theme.sv-theme--dark`）的專案，在綁定的 `tokens` 加上 `themes`（或重新跑推導比對），重新啟動 Storybook 後就能編輯。主題區塊要寫在範圍規則後面。
 - 從 1.14.0 升級到 1.15.0：沒有新增的檔，綁定不用改。帶字面預設值的 `var()` 與別名（例如原型樣式表裡的 `--proto-*` 對照區塊）重新啟動 Storybook 後就能改；別名所在的樣式表要在 `components.roots` 裡才會被索引。原本引用「沒有索引的樣式表裡的別名」的列，以前可以在「這條宣告」把別名換成 token，現在改成唯讀並說明原因。
+- 從 1.15.0 升級到 1.16.0：沒有新增的檔，綁定不用改。Storybook 11 的專案不再出現「token 寫入只在 10 驗證過」的警告。同一個頁面裡，一個修改套用（或還原）之後再暫存同一個修改，現在會照常預覽，不用重新整理頁面。在 Chrome 159 上換成 `flex-start`／`flex-end` 的排列修改，回到那一頁再驗證時不會再被誤判成不一致（Chrome 159 把這兩個值讀成 `flow-start`／`flow-end`）。
 - 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
@@ -335,7 +336,8 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 - 一次套用只在目前這個 story 上驗證畫面；其他 story 用到同一個 token 的地方不會逐一檢查（報告會列出影響的宣告數與元件數）。
 - 宣告範圍的 token 清單會列出同元件所有型別相容的 comp token，包含語意不相關的（例如線寬的候選裡有間距 token）；同一刻度的排在前面。
 - 規格表只在精確比對成立時改寫（唯一的 `## Token Contract` 標題、唯一一列、第二格等於舊 token）。其他情況不猜，列為文件待同步。
-- 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox。
+- 沒有驗證過：story 的 play function、loader、story 開啟的 dialog／portal、Safari、Firefox，以及 Storybook 11.0.5 以外的 11.x 小版本。
+- Chrome 159 起，沒有宣告的排列列（值來自沒有索引的規則或繼承）如果是 `flex-start`／`flex-end`，選項裡不會標出目前的值（瀏覽器回報的是 `flow-start`／`flow-end`）；選擇與寫入不受影響。
 - 同一個專案同時只能跑一個 Storybook。
 - 3D 物件只能透過「請 AI 修改」改顏色與部件的材質（1.7.0 起，需要 Blender 原始檔），用「換成…」換成清單裡的另一個物件（1.8.0 起），以及用「大小」改程式碼裡寫成一個數字的大小（1.10.0 起）；形狀、位置、方向、各軸不同的縮放、新增物件都不在範圍內。
 - 「換成…」只找得到以物件名稱字串放的物件；名稱由變數組出來、或放在這則 story 沒有用到的檔案裡時找不到，請改用「交給 AI…」。只支援 three.js（WebGL）；Babylon.js、PlayCanvas、`<model-viewer>` 與純 WebGPU 的場景選不到，會被當成一般的 canvas 元素。
@@ -413,6 +415,7 @@ CODE_LAYER_SCENE_PROJECT=<複本> CODE_LAYER_SCENE_URL=http://localhost:<port> n
 # 選用：CODE_LAYER_COMBINED_OTHER_STORY（沒載入 token 檔的 story）、CODE_LAYER_COMBINED_SCOPE 與 CODE_LAYER_COMBINED_OUTSIDE（1.13.0：範圍外的元素看到 token 未定義）
 # 選用：CODE_LAYER_COMBINED_THEME_CLASS（1.14.0：在範圍元素加上這個 class 就是主題 CODE_LAYER_COMBINED_THEME；檢查元素資訊列、寫進主題區塊、寫回基本區塊；sys 層要可寫，其餘變數見腳本開頭）
 # 選用：CODE_LAYER_COMBINED_ALIAS_ELEMENT、_ALIAS_OTHER、_ALIAS_CHAINED（1.15.0：經過別名的列、改寫別名與預設值、深色時經過別名寫主題區塊、別名的別名唯讀；其餘變數見腳本開頭）
+# 選用：CODE_LAYER_COMBINED_LITERAL、CODE_LAYER_COMBINED_FLEX（1.16.0：寫死的顏色換成 token、換排列關鍵字、新增一行排列宣告，樣式表是 CODE_LAYER_COMBINED_EDITS_FILE）；同一個頁面裡套用並還原後再暫存同一個修改（B21）、手動改檔後反向還原（B22）一律執行
 CODE_LAYER_COMBINED_PROJECT=<複本> CODE_LAYER_COMBINED_URL=http://localhost:<port> node test/run_combined_browser.mjs [--shots <資料夾>]
 
 # build 產物不含 Code Layer（執行前先停掉 dev server）

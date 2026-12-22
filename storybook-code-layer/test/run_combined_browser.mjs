@@ -44,12 +44,21 @@
 // rewrites the alias to TO, whose value is CODE_LAYER_COMBINED_ALIAS_TO_VALUE (#3d6fb4); B16 needs
 // THEME_CLASS. CODE_LAYER_COMBINED_ALIAS_CHAINED (unset: B17 is skipped) selects an element whose
 // color references an alias of an alias.
+// CODE_LAYER_COMBINED_LITERAL (unset: B18 is skipped) selects an element of the first story whose color is
+// the literal CODE_LAYER_COMBINED_LITERAL_VALUE (#2a2420, drawn CODE_LAYER_COMBINED_LITERAL_RGB rgb(42, 36, 32))
+// in CODE_LAYER_COMBINED_EDITS_FILE (src/site/code-layer-demo/edits.css); B18 replaces it by TO (1.16.0, on
+// Storybook 11). CODE_LAYER_COMBINED_FLEX (unset: B19 and B20 are skipped) selects a flex container of the
+// first story whose rule in that file declares `justify-content: center;` and no align-items: B19 replaces the
+// keyword by flex-end, B20 adds `align-items: center`. B21 (the same token change staged again after an apply
+// and an undo, in the same preview document) and B22 (a reverse apply after a hand edit of the token file)
+// always run.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
 import { click, delayMs, evaluate, inPreview, launchChrome, mouse, openPage, waitFor } from "./cdp.mjs";
+import { sameKeyword } from "../template/code-layer/shared/layout.mjs";
 
 const env = (name, fallback) => process.env[`CODE_LAYER_COMBINED_${name}`] ?? fallback;
 const BASE = env("URL", "http://localhost:6006");
@@ -86,6 +95,11 @@ const ALIAS_FILE = env("ALIAS_FILE", "src/site/code-layer-demo/alias.css");
 const ALIAS_FALLBACK = env("ALIAS_FALLBACK", "#6b5f58");
 const ALIAS_TO_VALUE = env("ALIAS_TO_VALUE", "#3d6fb4");
 const ALIAS_USES = Number(env("ALIAS_USES", "2"));
+const LITERAL = env("LITERAL", null);
+const LITERAL_VALUE = env("LITERAL_VALUE", "#2a2420");
+const LITERAL_RGB = env("LITERAL_RGB", "rgb(42, 36, 32)");
+const FLEX = env("FLEX", null);
+const EDITS_FILE = env("EDITS_FILE", "src/site/code-layer-demo/edits.css");
 const TEMPLATE_VERSION = JSON.parse(fs.readFileSync(new URL("../template/code-layer/package.json", import.meta.url), "utf8")).version;
 const args = process.argv.slice(2);
 const headed = args.includes("--headed");
@@ -189,12 +203,12 @@ const aiControls = async () => ({
 const color = () => inPreview(page, `const el = d.querySelector(${JSON.stringify(ELEMENT)}); return el ? getComputedStyle(el).color : null;`);
 
 const report = () =>
-  inManager(`const r = document.querySelector("[data-code-layer-report]"); if (!r) return null; return { status: r.getAttribute("data-code-layer-report"), mode: r.getAttribute("data-code-layer-report-mode"), text: r.textContent.slice(0, 200) };`);
+  inManager(`const r = document.querySelector("[data-code-layer-report]"); if (!r) return null; return { status: r.getAttribute("data-code-layer-report"), mode: r.getAttribute("data-code-layer-report-mode"), error: r.getAttribute("data-code-layer-error"), actions: [...r.querySelectorAll("[data-code-layer-action]")].map((e) => e.getAttribute("data-code-layer-action")), text: r.textContent.slice(0, 300) };`);
 
 const swapReport = () =>
   inManager(`const r = document.querySelector("[data-code-layer-swap-report]"); if (!r) return null; return { state: r.getAttribute("data-code-layer-swap-report"), kind: r.getAttribute("data-kind"), text: r.textContent, actions: [...r.querySelectorAll("[data-code-layer-action]")].map((e) => e.getAttribute("data-code-layer-action")) };`);
 
-const drafts = () => inManager(`return [...document.querySelectorAll("[data-code-layer-draft]")].map((e) => ({ id: e.getAttribute("data-code-layer-draft"), status: e.getAttribute("data-status"), to: e.getAttribute("data-to"), title: e.querySelector("[title]")?.getAttribute("title") ?? "" }));`);
+const drafts = () => inManager(`return [...document.querySelectorAll("[data-code-layer-draft]")].map((e) => ({ id: e.getAttribute("data-code-layer-draft"), status: e.getAttribute("data-status"), type: e.getAttribute("data-type"), to: e.getAttribute("data-to"), title: e.querySelector("[title]")?.getAttribute("title") ?? "" }));`);
 
 /** Select a story the way a link in a story does; the manager keeps its drafts. */
 async function selectStory(storyId) {
@@ -296,10 +310,7 @@ const headerTheme = async () => ({
 const setTheme = (on) =>
   inPreview(page, `const el = d.querySelector(${JSON.stringify(ELEMENT)})?.closest(${JSON.stringify(SCOPE)}); if (!el) return null; el.classList.toggle(${JSON.stringify(THEME_CLASS)}, ${on ? "true" : "false"}); return el.className;`);
 
-/**
- * Load a story's own preview URL in a fresh preview document: one that applied a draft of a token
- * does not preview a new draft of the same token again, even after the undo.
- */
+/** Load a story's own preview URL in a fresh preview document, so a check does not depend on the ones before it. */
 async function freshStory(storyId) {
   await inManager(`const w = document.getElementById("storybook-preview-iframe").contentWindow; const u = new URL(w.location.href); u.searchParams.set("id", ${JSON.stringify(storyId)}); w.location.replace(u.href); return true;`);
   await delayMs(500);
@@ -354,10 +365,39 @@ async function applyAndUndoIn(file, before, expected, colorOf, appliedRgb, backR
   return `${applied.status}, undo ${undone.status}`;
 }
 
-const lineOf = (text, needle) => {
-  assert.equal(text.split(needle).length - 1, 1, `${needle} occurs once in ${TOKEN_FILE}`);
+const lineOf = (text, needle, file = TOKEN_FILE) => {
+  assert.equal(text.split(needle).length - 1, 1, `${needle} occurs once in ${file}`);
   return text.slice(0, text.indexOf(needle)).split("\n").length;
 };
+
+/** A computed property of the first element a selector finds in the preview. */
+const computedAt = (selector, property) =>
+  inPreview(page, `const el = d.querySelector(${JSON.stringify(selector)}); return el ? getComputedStyle(el).getPropertyValue(${JSON.stringify(property)}) : null;`);
+
+/** A layout property's computed keyword, with flow-start and flow-end read as flex-start and flex-end (Chrome 159). */
+async function keywordAt(selector, property) {
+  const value = await computedAt(selector, property);
+  return ["flex-start", "flex-end"].find((keyword) => sameKeyword(keyword, value)) ?? value;
+}
+
+/** Discard whatever an earlier check left staged, so a check starts from an empty changes list. */
+async function clearDrafts() {
+  if ((await drafts()).length === 0) return;
+  await clickAction("discard");
+  await waitSeen(drafts, (l) => l.length === 0, "no draft left");
+}
+
+/** Open a layout row's options and choose a keyword; returns whether the choice adds a declaration. */
+async function chooseKeyword(rowId, keyword) {
+  const box = `[data-code-layer-layout-options="${rowId}"]`;
+  if (!(await inManager(`return !!document.querySelector('${box}')`))) await clickSelector(`[data-code-layer-row="${rowId}"]`, `row ${rowId}`);
+  await waitFor(() => inManager(`return document.querySelector('${box}')?.getAttribute("data-probe") === "confirmed"`), { label: `options of ${rowId} confirmed`, timeout: 20000 });
+  const adds = await inManager(`return document.querySelector('${box}').getAttribute("data-adds")`);
+  await clickSelector(`${box} [data-keyword="${keyword}"]`, `option ${keyword}`);
+  return adds === "true";
+}
+
+const settledReport = (mode) => (r) => r.mode === mode && ["verified", "written-not-observable"].includes(r.status);
 
 // ---- the stage ----------------------------------------------------------------------
 
@@ -457,15 +497,15 @@ async function main() {
       const undone = await post("/undo", { applyId: top.applyId });
       assert.equal(undone.status, 200, JSON.stringify(undone.json));
       assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore));
-      await waitSeen(color, (c) => c === FROM_RGB, `the element drawn in ${FROM_RGB} again`);
+      // The restored story module remounts the 3D page first, which can take longer than a stylesheet update.
+      await waitSeen(color, (c) => c === FROM_RGB, `the element drawn in ${FROM_RGB} again`, 45000);
       await clickAction("swap-report-dismiss");
       return `stack back to ${(await get("/state")).undoStack.length} entr(ies)`;
     });
 
     if (OTHER_STORY) {
       await check("B9 a story that does not load the token file: the token draft says the token stylesheet is not loaded", async () => {
-        // A fresh preview document first: one that applied a draft of this token (B3) does not preview a new
-        // draft of the same token again, even after the undo (the runtime keeps its id as settled).
+        // A fresh preview document first, so the check does not depend on the ones before it.
         await inManager(`document.getElementById("storybook-preview-iframe").contentWindow.location.reload(); return true;`);
         await delayMs(500);
         // The panel restores the story's last selection once the runtime is active: select after that.
@@ -598,7 +638,7 @@ async function main() {
       let aliasRowId = null;
 
       await check(`B14 a row through the alias ${ALIAS}: its token, the chain from the alias, the alias scope by default and no declaration scope`, async () => {
-        // A fresh preview document: the theme checks applied token drafts in the previous one.
+        // A fresh preview document, so the check does not depend on the theme checks before it.
         await freshStory(STORY);
         if (THEME_CLASS) await setTheme(false);
         const trace = await selectAt(ALIAS_ELEMENT);
@@ -665,6 +705,149 @@ async function main() {
         });
       }
     }
+
+    const editsPath = path.join(PROJECT, EDITS_FILE);
+    if (LITERAL) {
+      await check(`B18 a literal replaced by ${TO}: only its line of ${EDITS_FILE} is written, verified, and undo restores every byte`, async () => {
+        await freshStory(STORY);
+        await clearDrafts();
+        if (THEME_CLASS) await setTheme(false);
+        const before = fs.readFileSync(editsPath);
+        const text = before.toString("utf8");
+        const declared = `color: ${LITERAL_VALUE};`;
+        const line = lineOf(text, declared, EDITS_FILE);
+        const trace = await selectAt(LITERAL);
+        const row = trace?.rows.find((r) => r.group === "color") ?? null;
+        assert.ok(row && !row.readOnly, `${LITERAL} has an editable color row: ${JSON.stringify(row)}`);
+        assert.equal(await colorAt(LITERAL), LITERAL_RGB);
+        await pickToken(row.id, searchFor(TO), TO);
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].type, "tokenize-literal");
+        await waitSeen(() => colorAt(LITERAL), (c) => c === TO_RGB, "the literal previews the token");
+        await shot("literal-preview");
+        const result = await applyAndUndoIn(editsPath, before, text.replace(declared, `color: var(${TO});`), () => colorAt(LITERAL), TO_RGB, LITERAL_RGB);
+        assert.equal(result, "verified, undo verified");
+        assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
+        return `${list[0].id}: line ${line} ${declared} → color: var(${TO}); ${result}`;
+      });
+    }
+
+    if (FLEX) {
+      await check(`B19 a layout keyword replaced: justify-content: center of ${FLEX} becomes flex-end, only that line is written, verified, and undo restores every byte`, async () => {
+        await freshStory(STORY);
+        await clearDrafts();
+        const before = fs.readFileSync(editsPath);
+        const text = before.toString("utf8");
+        const declared = "justify-content: center;";
+        const line = lineOf(text, declared, EDITS_FILE);
+        assert.equal(text.includes("align-items"), false, `${EDITS_FILE} declares no align-items`);
+        const trace = await selectAt(FLEX);
+        const ids = trace?.rows.map((r) => r.id) ?? [];
+        assert.ok(ids.includes("justifyContent") && ids.includes("alignItems"), JSON.stringify(ids));
+        assert.equal(await keywordAt(FLEX, "justify-content"), "center");
+        assert.equal(await chooseKeyword("justifyContent", "flex-end"), false, "a declared row replaces its keyword");
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].type, "set-keyword");
+        await waitSeen(() => keywordAt(FLEX, "justify-content"), (v) => v === "flex-end", "the keyword previews");
+        const result = await applyAndUndoIn(editsPath, before, text.replace(declared, "justify-content: flex-end;"), () => keywordAt(FLEX, "justify-content"), "flex-end", "center");
+        assert.equal(result, "verified, undo verified");
+        return `${list[0].id}: line ${line} ${declared} → justify-content: flex-end; ${result}`;
+      });
+
+      await check(`B20 a layout declaration added: align-items: center is one new line in the rule of ${FLEX}, verified, and undo restores every byte`, async () => {
+        const before = fs.readFileSync(editsPath);
+        const lines = before.toString("utf8").split("\n");
+        await selectAt(FLEX);
+        assert.equal(await keywordAt(FLEX, "align-items"), "normal");
+        assert.equal(await chooseKeyword("alignItems", "center"), true, "a row nothing declares adds a line");
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].type, "add-declaration");
+        await waitSeen(() => keywordAt(FLEX, "align-items"), (v) => v === "center", "the added line previews");
+        await clickAction("apply");
+        const applied = await waitSeen(report, settledReport("apply"), "apply report", 30000);
+        const after = fs.readFileSync(editsPath, "utf8").split("\n");
+        const at = after.findIndex((l, i) => l !== lines[i]);
+        assert.equal(after.length, lines.length + 1, "one line more");
+        assert.equal(after[at].trim(), "align-items: center;");
+        assert.deepEqual([...after.slice(0, at), ...after.slice(at + 1)], lines, "nothing else changed");
+        await waitSeen(() => keywordAt(FLEX, "align-items"), (v) => v === "center", "drawn with the added line");
+        await clickAction("undo");
+        const undone = await waitSeen(report, settledReport("undo"), "undo report", 30000);
+        await waitFor(() => fs.readFileSync(editsPath).equals(before), { label: `${EDITS_FILE} restored` });
+        await waitSeen(() => keywordAt(FLEX, "align-items"), (v) => v === "normal", "drawn without it again");
+        assert.deepEqual([applied.status, undone.status], ["verified", "verified"]);
+        return `${list[0].id}: line ${at + 1} "${after[at]}"; ${applied.status}, undo ${undone.status}`;
+      });
+    }
+
+    await check("B21 the same token change staged again after an apply and an undo, in the same preview document: it is previewed", async () => {
+      // One fresh preview document for the whole check: the change is applied, undone and staged again in it.
+      await freshStory(STORY);
+      await clearDrafts();
+      if (THEME_CLASS) await setTheme(false);
+      const stage = async () => {
+        const trace = await selectElement();
+        const id = trace?.rows.find((row) => row.text)?.id ?? null;
+        assert.ok(id, `a row names ${COMP}`);
+        await openRow(id);
+        await chooseScope("component-token");
+        await pickToken(id, searchFor(TO), TO);
+      };
+      await stage();
+      const first = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+      assert.equal(first[0].id, `token:${COMP}`);
+      const text = tokensBefore.toString("utf8");
+      const result = await applyAndUndo(tokensBefore, text.replace(`${COMP}: var(${FROM})`, `${COMP}: var(${TO})`), TO_RGB, FROM_RGB);
+      await stage();
+      const again = await waitSeen(drafts, (l) => l.length === 1 && l[0].id === `token:${COMP}` && l[0].status === "previewing", "the change staged again is previewing");
+      await waitSeen(color, (c) => c === TO_RGB, `the element previews ${TO_RGB}`);
+      await shot("staged-again");
+      await clickAction("remove-draft");
+      await waitSeen(drafts, (l) => l.length === 0, "no draft left");
+      await waitSeen(color, (c) => c === FROM_RGB, `the element drawn in ${FROM_RGB} again`);
+      assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
+      return `${result}; staged again: ${again[0].id} ${again[0].status}`;
+    });
+
+    await check("B22 a reverse apply after a hand edit: undo is refused as undo-conflict, the reverse apply puts back only the re-bound reference and keeps the edit", async () => {
+      await clearDrafts();
+      const trace = await selectElement();
+      const id = trace?.rows.find((row) => row.text)?.id ?? null;
+      assert.ok(id, `a row names ${COMP}`);
+      await openRow(id);
+      await chooseScope("component-token");
+      await pickToken(id, searchFor(TO), TO);
+      await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+      await clickAction("apply");
+      const applied = await waitSeen(report, settledReport("apply"), "apply report", 30000);
+      const text = tokensBefore.toString("utf8");
+      const appliedText = text.replace(`${COMP}: var(${FROM})`, `${COMP}: var(${TO})`);
+      assert.equal(fs.readFileSync(TOKENS, "utf8"), appliedText);
+      await waitSeen(color, (c) => c === TO_RGB, `the element drawn in ${TO_RGB}`);
+      const EDIT = "\n/* edited by hand after the apply */\n";
+      let offered = [];
+      try {
+        fs.writeFileSync(TOKENS, appliedText + EDIT);
+        await delayMs(800);
+        await clickAction("undo");
+        const refused = await waitSeen(report, (r) => r.error === "undo-conflict", "undo refused", 30000);
+        offered = refused.actions;
+        assert.ok(offered.includes("reverse") && offered.includes("skip"), JSON.stringify(offered));
+        assert.equal(fs.readFileSync(TOKENS, "utf8"), appliedText + EDIT, "the refusal wrote nothing");
+        await shot("undo-refused");
+        await clickAction("reverse");
+        const reversed = await waitSeen(report, (r) => r.mode === "undo" && r.status === "verified" && r.error === "", "reverse apply verified", 30000);
+        assert.match(reversed.text, /Undone by a reverse apply|以反向套用還原/);
+        assert.equal(fs.readFileSync(TOKENS, "utf8"), text + EDIT, "only the re-bound reference went back; the hand edit is kept");
+        await waitSeen(color, (c) => c === FROM_RGB, `the element drawn in ${FROM_RGB} again`);
+        assert.equal((await get("/state")).undoStack.filter((e) => !ownUndo.has(e.applyId)).length, 0, "no entry of this run is left");
+      } finally {
+        const now = fs.readFileSync(TOKENS, "utf8");
+        if (now.endsWith(EDIT)) fs.writeFileSync(TOKENS, now.slice(0, -EDIT.length));
+      }
+      await waitFor(() => fs.readFileSync(TOKENS).equals(tokensBefore), { label: `${TOKEN_FILE} as it was` });
+      return `${applied.status}; undo refused as undo-conflict, offering ${offered.join(", ")}; reverse verified; the hand edit was kept`;
+    });
 
     await check("B8 no page errors", async () => {
       await delayMs(500);
