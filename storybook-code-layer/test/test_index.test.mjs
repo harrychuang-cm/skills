@@ -254,6 +254,7 @@ test("binding: a proof-phase configuration resolves as before; the v1 keys are o
           { tier: "sys", source: "/ws/tokens/tokens-sys.css", mirror: "/ws/sb/tokens/tokens-sys.css", writable: false },
           { tier: "comp", source: "/ws/tokens/tokens-comp.css", mirror: "/ws/sb/tokens/tokens-comp.css", writable: true },
         ],
+        layout: "tier-files",
         readonlySources: ["/ws/sb/src/styles/chrome.css"],
       },
       components: { roots: ["/ws/sb/src/components"], classPrefixes: ["t-"] },

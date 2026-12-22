@@ -496,3 +496,73 @@ test("a token project with 3D objects: tokens and scene in the binding, scene.wr
   const config = resolveConfig({ ...result.binding, scene: { ...result.binding.scene, write, swap } }, { projectRoot: project });
   assert.ok(config.tokens && config.scene.write && config.scene.swap);
 });
+
+/** The v1 fixture's Storybook with its three tiers in one :root rule of one file, imported by a page, not the preview. */
+function singleFileProject() {
+  const ws = tempDir("code-layer-derive-single-");
+  const project = path.join(ws, "sb");
+  fs.cpSync(path.join(FIXTURE_V1_ROOT, "workspace", "sb"), project, { recursive: true });
+  const body = (name) => {
+    const text = fs.readFileSync(path.join(FIXTURE_V1_ROOT, "workspace/tokens", name), "utf8");
+    return text.slice(text.indexOf("{") + 1, text.lastIndexOf("}"));
+  };
+  fs.mkdirSync(path.join(project, "src/tokens"), { recursive: true });
+  fs.writeFileSync(path.join(project, "src/tokens/all.css"), `/* all tiers */\n:root {${body("tokens-ref.css")}${body("tokens-sys.css")}${body("tokens-comp.css")}}\n`);
+  fs.mkdirSync(path.join(project, "src/pages"), { recursive: true });
+  fs.writeFileSync(path.join(project, "src/pages/Landing.tsx"), 'import "../tokens/all.css";\nimport { Seal } from "../components/seal/Seal";\n\nexport function Landing() {\n  return <Seal />;\n}\n');
+  fs.writeFileSync(path.join(project, ".storybook/preview.ts"), 'import "../src/styles/chrome.css";\n\nexport default { parameters: { layout: "centered" } };\n');
+  return { ws, project };
+}
+
+test("one token file for all tiers (1.12.0): imported by a page, it is proposed as the entry with tiers without source", async () => {
+  const { ws, project } = singleFileProject();
+  const before = treeHash(ws);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, result.issues.filter((i) => i.severity === "error")], [true, "proposed", []]);
+  assert.equal(treeHash(ws), before, "derivation reads only");
+  assert.deepEqual(result.binding.tokens, {
+    prefix: "fx",
+    entry: { source: "src/tokens/all.css" },
+    tiers: [
+      { tier: "ref", writable: false },
+      { tier: "sys", writable: false },
+      { tier: "comp", writable: true },
+    ],
+    readonlySources: ["src/styles/chrome.css"],
+  });
+  assert.deepEqual([result.binding.workspaceRoot, result.binding.stateDir], [".", "../.code-layer/fixture-v1-storybook"]);
+  const evidenceOf = (key) => byKey(result.evidence, key)[0].evidence;
+  assert.match(evidenceOf("tokens.entry"), /holds the ref, sys and comp tiers in one :root rule/);
+  assert.match(evidenceOf("tokens.entry"), /imported by src\/pages\/Landing\.tsx/);
+  assert.match(evidenceOf("tokens.entry"), /not by the preview/);
+  assert.match(evidenceOf("tokens.tiers.sys"), /\d+ declarations named --fx-sys-\* in src\/tokens\/all\.css/);
+  assert.match(evidenceOf("tokens.prefix"), /in src\/tokens\/all\.css;/);
+  assert.equal(byKey(result.needsConfirmation, "tokens.sourceOfTruth").length, 0, "one file has no mirror to ask about");
+  assert.equal(byKey(result.needsConfirmation, "tokens.entry").length, 0, "the only candidate");
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig(result.binding, { projectRoot: project });
+  assert.equal(config.tokens.layout, "single-file");
+  assert.deepEqual(config.tokens.tiers.map((t) => [t.tier, path.relative(project, t.source), t.writable]), [["ref", "src/tokens/all.css", false], ["sys", "src/tokens/all.css", false], ["comp", "src/tokens/all.css", true]]);
+});
+
+test("one token file for all tiers (1.12.0): a multi-file entry comes first, the single file is a listed candidate", async () => {
+  const { project } = singleFileProject();
+  fs.cpSync(path.join(FIXTURE_V1_ROOT, "workspace", "tokens"), path.join(project, "tokens"), { recursive: true });
+  fs.writeFileSync(path.join(project, ".storybook/preview.ts"), 'import "../tokens/tokens.css";\nimport "../src/styles/chrome.css";\n\nexport default {};\n');
+  const result = await derive({ projectRoot: project });
+  assert.equal(result.ok, true);
+  assert.equal(result.binding.tokens.entry.source, "tokens/tokens.css");
+  assert.deepEqual(byKey(result.needsConfirmation, "tokens.entry")[0].options, ["tokens/tokens.css", "src/tokens/all.css"]);
+  assert.equal(result.binding.tokens.readonlySources.includes("src/tokens/all.css"), false, "a candidate entry is not a read-only source");
+});
+
+test("a stylesheet with one tier, or with an @import, is not a single token file", async () => {
+  const { project } = singleFileProject();
+  const all = path.join(project, "src/tokens/all.css");
+  const text = fs.readFileSync(all, "utf8");
+  fs.writeFileSync(all, `@import "./extra.css";\n${text}`);
+  fs.writeFileSync(path.join(project, "src/tokens/extra.css"), ":root { --fx-sys-color-extra: red; }\n");
+  fs.writeFileSync(path.join(project, "src/tokens/ref-only.css"), ":root { --fx-ref-color-a: #000; --fx-ref-color-b: #fff; }\n");
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, codes(result)], [false, ["token-entry-not-found"]]);
+});

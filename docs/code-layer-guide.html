@@ -763,6 +763,10 @@
         <div class="a"><p>可以（1.11.0 起）。專案有 token 系統，綁定也加了 <code>scene.write</code>（請 AI 改 3D 物件的顏色）或 <code>scene.swap</code>（換物件、調大小）時，同一則 story 裡選一般元素就是改 token 的檢視器，選 3D 物件就是物件的面板，有「大小」和「換成…」。Storybook 啟動時的訊息會寫成 <code>writes enabled; 3D: AI requests, object swaps</code>，只列出有開的。</p><p>請 AI 修改時看你選的是什麼：選元素，AI 只能改 token 檔、元件資料夾和規格檔；選 3D 物件，AI 只能改色盤和物件的原始檔、模型與預覽圖。一次只能有一筆 AI 請求在進行，兩種都要改就分兩次送。</p><p>所有修改排在同一個還原堆疊：例如先換了一個 token、再調了物件大小，就先還原大小、再還原 token，每一筆都逐位元組放回去。電腦上找不到 Blender 時，改 token、換物件和調大小照常可用，只有請 AI 改物件顏色會被拒絕並說明原因。</p></div>
       </details>
       <details>
+        <summary>token 全寫在同一個檔，也可以用嗎？</summary>
+        <div class="a"><p>可以（1.12.0 起）。ref、sys、comp 三層寫在同一個檔唯一的 <code>:root</code> 規則裡時，工具靠名稱的前綴分層：<code>--lw-ref-*</code> 是 ref、<code>--lw-sys-*</code> 是 sys、<code>--lw-comp-*</code> 是 comp。綁定的入口指向這個檔，三層都不寫 <code>source</code>，例如 <code>"tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }]</code>。安裝時的推導會自己找到這種檔，並列出是哪些模組匯入它。</p><p>可以改的層和以前一樣：comp 可寫、sys 要綁定打開才可寫，ref 永遠不可寫。換 token 只改檔裡那一行，還原逐位元組放回去；請 AI 修改時，結果只要改到不可寫那一層，整筆都不採用。</p><p>這個檔可以由 Storybook 的 preview 載入，也可以由某個頁面或元件匯入；後者只有畫出那個頁面或元件的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。目前檔裡只能有這一條 <code>:root</code>：用 class 當範圍（例如 <code>.sv-theme</code>）或另外寫深色主題區塊的檔，工具會列出問題、不寫入任何檔。</p></div>
+      </details>
+      <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
         <div class="a"><p>還沒有。挑了 token 之後只是暫存，畫面是預覽。檢視器底部會一直顯示「預覽中 · n 項變更尚未寫入檔案」，直到你按「套用到檔案」或「捨棄」。</p></div>
       </details>
@@ -859,6 +863,15 @@
       <p>工具有新功能時，這份文件會一起更新。</p>
     </div>
     <div class="log">
+      <article>
+        <div class="v">1.12.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 可以三層寫在同一個檔：ref、sys、comp 都在一條 <code>:root</code> 規則裡時，工具靠名稱的前綴分層，綁定的三層不寫 <code>source</code>。ref 仍然不可寫，sys 仍要綁定打開才可寫。</li>
+          <li>這個檔可以由頁面或元件匯入，不一定要 preview 載入；只有載入它的 story 能改 token，其他 story 會說樣式表尚未載入。</li>
+          <li>安裝時的推導會找出這種檔，證據列出匯入它的模組；請 AI 修改的結果改到不可寫那一層時整筆不採用。</li>
+          <li>升級只要更新並重新啟動；每層一個檔的專案看不到任何改變。</li>
+        </ul>
+      </article>
       <article>
         <div class="v">1.11.0<small>2026-12-21</small></div>
         <ul>
@@ -997,8 +1010,8 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.11.0";
-  const GUIDE_UPDATED = "2026-12-21";
+  const GUIDE_VERSION = "1.12.0";
+  const GUIDE_UPDATED = "2026-12-22";
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

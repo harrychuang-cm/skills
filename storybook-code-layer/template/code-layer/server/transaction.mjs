@@ -51,7 +51,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   // writable tier files, every mirror, component stylesheets, and the
   // component specifications that document re-bound tokens.
   const writableTiers = config.tokens.tiers.filter((t) => t.writable);
-  const mirrors = [config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean);
+  // One file for all tiers (1.12.0) lists the same source and mirror for every tier: each path counts once.
+  const mirrors = [...new Set([config.tokens.entry, ...config.tokens.tiers].map((t) => t.mirror).filter(Boolean))];
   const specFiles = listSpecFiles(config.governance.componentSpecsDir);
   const targets = [
     ...new Set(
@@ -175,7 +176,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
   function buildCandidateTree(plans) {
     const dir = path.join(stageRoot, newApplyId("stage"));
     const planned = new Map(plans.filter((p) => p.role === "token-source").map((p) => [p.abs, p.newBytes]));
-    for (const source of [config.tokens.entry.source, ...config.tokens.tiers.map((t) => t.source)]) {
+    for (const source of new Set([config.tokens.entry.source, ...config.tokens.tiers.map((t) => t.source)])) {
       const relative = path.relative(config.workspaceRoot, source);
       if (relative.startsWith("..")) throw new ApiError("checks-unavailable", `${source} is outside the workspace root`);
       const target = path.join(dir, relative);
@@ -644,7 +645,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
     return serialize(async () => {
       requireWritable();
       if (!dryRun) requireNoAgentRun();
-      const pairs = [config.tokens.entry, ...config.tokens.tiers].filter((t) => t.mirror);
+      const pairs = [config.tokens.entry, ...config.tokens.tiers].filter((t, i, all) => t.mirror && all.findIndex((o) => o.source === t.source) === i);
       const plans = [];
       for (const pair of pairs) {
         const truth = fs.readFileSync(pair.source);

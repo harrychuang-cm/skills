@@ -635,6 +635,7 @@ export const zhHant = {
   "agent.reason.outside-allowed-set": "AI 改了允許範圍以外的檔案 {path}。",
   "agent.reason.css-parse-error": "{path} 改完之後不是有效的 CSS。",
   "agent.reason.token-set-changed": "AI 在 {path} 新增或刪除了 token；只允許改既有 token 的值。",
+  "agent.reason.tier-not-writable": "AI 改了 {path} 裡不可寫那一層的 token（例如 ref 的值）；這個專案只允許改可寫的層。",
   "agent.reason.stale-base": "AI 工作期間，{path} 在專案裡被改過。",
   "agent.reason.mirror-drift": "真相檔與鏡像不一致，沒有匯入。",
   "agent.reason.check-failed": "token 檢查沒有通過。",

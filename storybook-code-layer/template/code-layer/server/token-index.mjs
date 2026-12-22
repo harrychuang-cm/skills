@@ -47,38 +47,60 @@ export function buildTokenIndex({ config, postcss }) {
   const files = [];
   const { entry, tiers } = config.tokens;
 
-  // Entry: @import order decides which :root block of the served sheet is which tier.
+  // One file for all tiers (since 1.12.0): the entry file holds the tokens and
+  // a token's tier is read from its name prefix. Otherwise the entry imports one
+  // file per tier, and @import order decides which :root block of the served
+  // sheet is which tier.
+  const singleFile = config.tokens.layout === "single-file";
   const blocks = [];
-  const entrySource = readCssSource(entry.source);
-  files.push({ id: "tokens:entry", role: "entry", source: relW(entry.source), mirror: entry.mirror ? relW(entry.mirror) : null, diskHash: entrySource.diskHash });
-  if (!entrySource.ok) {
-    problems.push(`${relW(entry.source)}: ${entrySource.reason}`);
+  const writableTier = (tier) => tiers.some((t) => t.tier === tier && t.writable);
+  let tokenFiles;
+  if (singleFile) {
+    for (const tier of tiers) blocks.push({ tier: tier.tier, rootRuleIndex: 0 });
+    tokenFiles = [
+      {
+        id: "tokens:file",
+        role: "tiers",
+        tiers: tiers.map((t) => t.tier),
+        source: entry.source,
+        mirror: entry.mirror,
+        writable: tiers.some((t) => t.writable),
+        tierOf: (name) => tierOfName(name, prefix),
+      },
+    ];
   } else {
-    const entryRoot = postcss.parse(entrySource.text);
-    const imports = importTargets(entryRoot, entry.source);
-    const extra = entryRoot.nodes.filter((n) => n.type !== "comment" && !(n.type === "atrule" && n.name === "import"));
-    if (extra.length > 0) problems.push(`${relW(entry.source)} contains rules besides @import`);
-    imports.forEach((target, index) => {
-      const tier = tiers.find((t) => t.source === target);
-      if (!tier) problems.push(`${relW(entry.source)} imports an unconfigured file ${relW(target)}`);
-      else blocks.push({ tier: tier.tier, rootRuleIndex: index });
-    });
-    for (const tier of tiers) {
-      if (!imports.includes(tier.source)) problems.push(`${relW(entry.source)} does not import ${relW(tier.source)}`);
+    const entrySource = readCssSource(entry.source);
+    files.push({ id: "tokens:entry", role: "entry", source: relW(entry.source), mirror: entry.mirror ? relW(entry.mirror) : null, diskHash: entrySource.diskHash });
+    if (!entrySource.ok) {
+      problems.push(`${relW(entry.source)}: ${entrySource.reason}`);
+    } else {
+      const entryRoot = postcss.parse(entrySource.text);
+      const imports = importTargets(entryRoot, entry.source);
+      const extra = entryRoot.nodes.filter((n) => n.type !== "comment" && !(n.type === "atrule" && n.name === "import"));
+      if (extra.length > 0) problems.push(`${relW(entry.source)} contains rules besides @import`);
+      imports.forEach((target, index) => {
+        const tier = tiers.find((t) => t.source === target);
+        if (!tier) problems.push(`${relW(entry.source)} imports an unconfigured file ${relW(target)}`);
+        else blocks.push({ tier: tier.tier, rootRuleIndex: index });
+      });
+      for (const tier of tiers) {
+        if (!imports.includes(tier.source)) problems.push(`${relW(entry.source)} does not import ${relW(tier.source)}`);
+      }
     }
+    tokenFiles = tiers.map((tier) => ({ id: `tokens:${tier.tier}`, role: "tier", tier: tier.tier, source: tier.source, mirror: tier.mirror, writable: tier.writable, tierOf: () => tier.tier }));
   }
 
-  // Tier files: exactly one top-level :root each; each token declared once.
-  for (const tier of tiers) {
-    const source = readCssSource(tier.source);
-    const fileId = `tokens:${tier.tier}`;
+  // Token files: exactly one top-level :root each; each token declared once.
+  for (const tokenFile of tokenFiles) {
+    const source = readCssSource(tokenFile.source);
+    const fileId = tokenFile.id;
     const info = {
       id: fileId,
-      role: "tier",
-      tier: tier.tier,
-      source: relW(tier.source),
-      mirror: tier.mirror ? relW(tier.mirror) : null,
-      writable: tier.writable,
+      role: tokenFile.role,
+      ...(singleFile ? { tiers: tokenFile.tiers } : { tier: tokenFile.tier }),
+      source: relW(tokenFile.source),
+      mirror: tokenFile.mirror ? relW(tokenFile.mirror) : null,
+      writable: tokenFile.writable,
       diskHash: source.diskHash,
       singleRoot: false,
       tokenCount: 0,
@@ -93,8 +115,16 @@ export function buildTokenIndex({ config, postcss }) {
     const topAtRules = root.nodes.filter((n) => n.type === "atrule");
     info.singleRoot = topRules.length === 1 && topRules[0].selector.trim() === ":root" && topAtRules.length === 0;
     if (!info.singleRoot) problems.push(`${info.source} must contain exactly one top-level :root rule`);
+    const untiered = new Set();
     root.walkDecls((decl) => {
       if (!decl.prop.startsWith("--")) return;
+      const tier = tokenFile.tierOf(decl.prop);
+      if (tier === null) {
+        // In one file for all tiers, a name without a tier prefix is not a design token.
+        if (!untiered.has(decl.prop)) diagnostics.push({ code: "token-without-tier", token: decl.prop, file: info.source, line: decl.source.start.line });
+        untiered.add(decl.prop);
+        return;
+      }
       const parent = decl.parent;
       const inRoot = parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === ":root";
       const rawValue = decl.raws.value?.raw ?? decl.value;
@@ -108,9 +138,9 @@ export function buildTokenIndex({ config, postcss }) {
       info.tokenCount += 1;
       tokens.set(decl.prop, {
         name: decl.prop,
-        tier: tier.tier,
+        tier,
         source: "tier",
-        writable: tier.writable,
+        writable: singleFile ? writableTier(tier) : tokenFile.writable,
         fileId,
         file: info.source,
         line: decl.source.start.line,
@@ -120,7 +150,7 @@ export function buildTokenIndex({ config, postcss }) {
         alias: shape.kind === "single-var" ? shape.name : null,
         important: decl.important === true,
         inRoot,
-        tierNameOk: tierOfName(decl.prop, prefix) === tier.tier,
+        tierNameOk: tierOfName(decl.prop, prefix) === tier,
         duplicate: false,
         shadowedBy: [],
         variants: [],
@@ -227,7 +257,10 @@ export function buildTokenIndex({ config, postcss }) {
 
   // Source of truth versus mirror, for every configured pair.
   const mirrors = [];
-  for (const pair of [{ id: "tokens:entry", ...entry }, ...tiers.map((t) => ({ id: `tokens:${t.tier}`, source: t.source, mirror: t.mirror }))]) {
+  const pairs = singleFile
+    ? [{ id: "tokens:file", source: entry.source, mirror: entry.mirror }]
+    : [{ id: "tokens:entry", ...entry }, ...tiers.map((t) => ({ id: `tokens:${t.tier}`, source: t.source, mirror: t.mirror }))];
+  for (const pair of pairs) {
     if (!pair.mirror) continue;
     const a = fs.readFileSync(pair.source);
     const b = fs.existsSync(pair.mirror) ? fs.readFileSync(pair.mirror) : null;

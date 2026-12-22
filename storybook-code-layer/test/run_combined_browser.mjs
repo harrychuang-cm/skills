@@ -19,6 +19,9 @@
 // CODE_LAYER_COMBINED_FROM_RGB (rgb(107, 95, 88)) and CODE_LAYER_COMBINED_TO_RGB
 // (rgb(61, 111, 180)); the object as in run_scene_resize_browser.mjs (star
 // beside boxer, ['star', 0.85] in src/site/Landing.tsx, resized to 1.2).
+// CODE_LAYER_COMBINED_OTHER_STORY (unset: B9 is skipped) names a story that does not
+// load the token file: a token draft made in the first story must say there that the
+// token stylesheet is not loaded (1.12.0, a token file a component module imports).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -41,6 +44,8 @@ const NEIGHBOR = env("NEIGHBOR", "boxer");
 const PLACE_FILE = env("PLACE_FILE", "src/site/Landing.tsx");
 const PLACE = env("PLACE", "['star', 0.85]");
 const SIZE = env("SIZE", "1.2");
+const OTHER_STORY = env("OTHER_STORY", null);
+const TEMPLATE_VERSION = JSON.parse(fs.readFileSync(new URL("../template/code-layer/package.json", import.meta.url), "utf8")).version;
 const args = process.argv.slice(2);
 const headed = args.includes("--headed");
 const shots = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
@@ -148,7 +153,13 @@ const report = () =>
 const swapReport = () =>
   inManager(`const r = document.querySelector("[data-code-layer-swap-report]"); if (!r) return null; return { state: r.getAttribute("data-code-layer-swap-report"), kind: r.getAttribute("data-kind"), text: r.textContent, actions: [...r.querySelectorAll("[data-code-layer-action]")].map((e) => e.getAttribute("data-code-layer-action")) };`);
 
-const drafts = () => inManager(`return [...document.querySelectorAll("[data-code-layer-draft]")].map((e) => ({ id: e.getAttribute("data-code-layer-draft"), status: e.getAttribute("data-status"), to: e.getAttribute("data-to") }));`);
+const drafts = () => inManager(`return [...document.querySelectorAll("[data-code-layer-draft]")].map((e) => ({ id: e.getAttribute("data-code-layer-draft"), status: e.getAttribute("data-status"), to: e.getAttribute("data-to"), title: e.querySelector("[title]")?.getAttribute("title") ?? "" }));`);
+
+/** Select a story the way a link in a story does; the manager keeps its drafts. */
+async function selectStory(storyId) {
+  await inPreview(page, `w.__STORYBOOK_ADDONS_CHANNEL__.emit("selectStory", { storyId: ${JSON.stringify(storyId)} }); return true;`);
+  await waitFor(() => inManager(`return new URLSearchParams(location.search).get("path") === ${JSON.stringify(`/story/${storyId}`)}`), { label: `story ${storyId} selected` });
+}
 
 /** Select the element through the runtime and return its trace once its rows are there. */
 async function selectElement() {
@@ -228,9 +239,9 @@ async function main() {
     await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await page.send("Page.navigate", { url: `${BASE}/?path=/story/${STORY}&globals=codeLayer:!true` });
 
-    await check("B1 the server: template 1.11.0, writes enabled, AI requests for both kinds", async () => {
+    await check(`B1 the server: template ${TEMPLATE_VERSION}, writes enabled, AI requests for both kinds`, async () => {
       const sessionInfo = await get("/session");
-      assert.deepEqual([sessionInfo.version, sessionInfo.capabilities.write], ["1.11.0", true]);
+      assert.deepEqual([sessionInfo.version, sessionInfo.capabilities.write], [TEMPLATE_VERSION, true]);
       const status = await waitSeen(() => get("/agent/status"), (s) => s.reasons.every((r) => r.code !== "checking"), "AI status settled", 30000);
       assert.deepEqual([status.scope, status.kinds, status.ready], ["both", { edit: true, swap: true }, true], JSON.stringify(status.reasons));
       assert.deepEqual(status.sceneReasons, []);
@@ -309,6 +320,40 @@ async function main() {
       await clickAction("swap-report-dismiss");
       return `stack back to ${(await get("/state")).undoStack.length} entr(ies)`;
     });
+
+    if (OTHER_STORY) {
+      await check("B9 a story that does not load the token file: the token draft says the token stylesheet is not loaded", async () => {
+        // A fresh preview document first: one that applied a draft of this token (B3) does not preview a new
+        // draft of the same token again, even after the undo (the runtime keeps its id as settled).
+        await inManager(`document.getElementById("storybook-preview-iframe").contentWindow.location.reload(); return true;`);
+        await delayMs(500);
+        // The panel restores the story's last selection once the runtime is active: select after that.
+        await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active")`), { timeout: 90000, label: `${STORY} active again` });
+        await delayMs(2500);
+        const trace = await selectElement();
+        const id = trace?.rows.find((row) => row.text)?.id ?? null;
+        assert.ok(id, `a row names ${COMP}`);
+        await pickToken(id, TO.replace(/^--[a-z]+-sys-color-/, ""), TO);
+        await waitSeen(drafts, (list) => list.length === 1 && list[0].status === "previewing", "one previewing draft");
+        // Another story in a fresh preview document: nothing it renders imports the token file.
+        await selectStory(OTHER_STORY);
+        await inManager(`document.getElementById("storybook-preview-iframe").contentWindow.location.reload(); return true;`);
+        await delayMs(500);
+        await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active")`), { timeout: 90000, label: `${OTHER_STORY} active` });
+        const sheet = await inPreview(page, `return [...d.querySelectorAll("style[data-vite-dev-id]")].some((s) => s.getAttribute("data-vite-dev-id").endsWith(${JSON.stringify(`/${TOKEN_FILE}`)}))`);
+        assert.equal(sheet, false, `${TOKEN_FILE} is not loaded in ${OTHER_STORY}`);
+        const waiting = await waitSeen(drafts, (list) => list.length === 1 && list[0].status === "pending-load", "the draft waits for its stylesheet", 30000);
+        assert.match(waiting[0].title, /The token stylesheet is not loaded yet|token 樣式表尚未載入/);
+        await shot("other-story");
+        // Back in the story that imports it, the draft previews again; then it is removed and nothing was written.
+        await selectStory(STORY);
+        await waitSeen(drafts, (list) => list.length === 1 && list[0].status === "previewing", "the draft previews again", 30000);
+        await clickAction("remove-draft");
+        await waitSeen(drafts, (list) => list.length === 0, "no draft left");
+        assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
+        return `${OTHER_STORY}: ${waiting[0].status}, "${/The token stylesheet is not loaded yet|token 樣式表尚未載入/.exec(waiting[0].title)[0]}"`;
+      });
+    }
 
     await check("B8 no page errors", async () => {
       await delayMs(500);

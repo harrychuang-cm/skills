@@ -79,15 +79,26 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     requireType(tokens.entry, "object", "config.tokens.entry");
   }
   const entry = tokens ? tokens.entry : null;
-  const tiers = (tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : []).map((tier, index) => {
+  const rawTiers = tokens ? requireType(tokens.tiers, "array", "config.tokens.tiers") : [];
+  // Since 1.12.0 the three tiers may live in the entry file itself: then no tier
+  // names a source, and each token's tier is read from its name prefix.
+  const withSource = rawTiers.filter((tier) => tier !== null && typeof tier === "object" && tier.source !== undefined).length;
+  if (withSource > 0 && withSource < rawTiers.length) {
+    throw new ConfigError("config.tokens.tiers: every tier names its own source file, or none does");
+  }
+  const singleFile = rawTiers.length > 0 && withSource === 0;
+  const entrySource = entry && singleFile ? abs(entry.source, "config.tokens.entry.source") : null;
+  const entryMirror = entry && singleFile && entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null;
+  const tiers = rawTiers.map((tier, index) => {
     const where = `config.tokens.tiers[${index}]`;
     requireType(tier, "object", where);
     onlyKeys(tier, ["tier", "source", "mirror", "writable"], where);
     if (!["ref", "sys", "comp"].includes(tier.tier)) throw new ConfigError(`${where}.tier must be ref, sys or comp`);
+    if (singleFile && tier.mirror !== undefined) throw new ConfigError(`${where}: a tier without source is mirrored by tokens.entry.mirror`);
     return {
       tier: tier.tier,
-      source: abs(tier.source, `${where}.source`),
-      mirror: tier.mirror ? abs(tier.mirror, `${where}.mirror`) : null,
+      source: singleFile ? entrySource : abs(tier.source, `${where}.source`),
+      mirror: singleFile ? entryMirror : tier.mirror ? abs(tier.mirror, `${where}.mirror`) : null,
       writable: tier.writable === true,
     };
   });
@@ -211,6 +222,7 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
             mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,
           },
           tiers,
+          layout: singleFile ? "single-file" : "tier-files",
           readonlySources: requireType(tokens.readonlySources ?? [], "array", "config.tokens.readonlySources").map((p, i) =>
             abs(p, `config.tokens.readonlySources[${i}]`),
           ),

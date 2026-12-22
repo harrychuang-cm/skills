@@ -637,6 +637,7 @@ export const en: Record<keyof typeof zhHant, string> = {
   "agent.reason.outside-allowed-set": "The AI changed {path}, which is outside the allowed set.",
   "agent.reason.css-parse-error": "{path} is no longer valid CSS.",
   "agent.reason.token-set-changed": "The AI added or removed tokens in {path}; only values of existing tokens may change.",
+  "agent.reason.tier-not-writable": "The AI changed tokens of a tier that is not writable in {path} (such as a ref value); this project allows changes to the writable tiers only.",
   "agent.reason.stale-base": "{path} changed in the project while the AI was working.",
   "agent.reason.mirror-drift": "The source of truth and its mirror differ; nothing was imported.",
   "agent.reason.check-failed": "The token checks failed.",

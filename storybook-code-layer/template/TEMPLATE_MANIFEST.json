@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -155,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "sha256:dde9e2b9b2f6ef8d40c9db099fafe3dfd72dd137dc288dcc0277c716f73571a7",
+      "sha256": "sha256:06b1d354176979410076bf1e09ab3dcb900724ad69179018720547ac6f518df1",
       "bytes": 65
     },
     {
@@ -330,8 +330,8 @@
     },
     {
       "path": "server/agent/scope-gate.mjs",
-      "sha256": "sha256:f1399fd964b6b88568b5dee158c8bc0e6a487bb5b1d5e525f7633d2139b4e1e0",
-      "bytes": 5279
+      "sha256": "sha256:852ef362caf81b086d68b56ab382531230df90d706a74cd1ad214076a99ec200",
+      "bytes": 6433
     },
     {
       "path": "server/agent/workcopy.mjs",
@@ -365,8 +365,8 @@
     },
     {
       "path": "server/config.mjs",
-      "sha256": "sha256:414f500112ac0f22aaf036d23d7d8f3734baeb506e2c6615a52e1c1bba1c7fda",
-      "bytes": 25926
+      "sha256": "sha256:2051b6c87f4ac807ee91baece61d930c0aa16f7d7b255efd6aba468eca7816ed",
+      "bytes": 26932
     },
     {
       "path": "server/css-index.mjs",
@@ -480,13 +480,13 @@
     },
     {
       "path": "server/token-index.mjs",
-      "sha256": "sha256:7b5199c58080a8d3ffdb2552e4c0f905e650ec6bdef1a73d0935c26fcb992f02",
-      "bytes": 10411
+      "sha256": "sha256:601f70832c0017f816500859358cc3360a46ebe6cf6d6d1240153936bbdb2b7e",
+      "bytes": 12031
     },
     {
       "path": "server/transaction.mjs",
-      "sha256": "sha256:c1b24ee0419a221f8582e3d176ccfdef9458e6e40be99e88ff36c61cef1399b3",
-      "bytes": 41723
+      "sha256": "sha256:c7d478e91a363695dfb6643bc2c94247e55b49490aa6ef9db565e859d8613653",
+      "bytes": 41916
     },
     {
       "path": "server/type-infer.mjs",
@@ -585,13 +585,13 @@
     },
     {
       "path": "shared/messages.en.ts",
-      "sha256": "sha256:09ac7833325f84012d0367f44073c551ab828636ba75109aa48c5fab7268d193",
-      "bytes": 47044
+      "sha256": "sha256:20205a1bacdd15d44dcc60843133c7b33dcf42501f8ead98db828ad4480660f6",
+      "bytes": 47225
     },
     {
       "path": "shared/messages.zh-Hant.ts",
-      "sha256": "sha256:c751788e1c7a3d7c232c728975c263767ad3a1fc8a11387019461ec2726ab7d8",
-      "bytes": 45184
+      "sha256": "sha256:f4090de5f6cd696a284f4a51b05730d55532c7afca7a7cd8584a30781ffa57c1",
+      "bytes": 45336
     },
     {
       "path": "shared/pairing.d.mts",

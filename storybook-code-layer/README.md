@@ -20,7 +20,7 @@
 ## 需求
 
 - Storybook 10，Vite 版的 framework（`@storybook/*-vite`），不使用 CSF factories（`defineMain`／`definePreview`）。Storybook 11 會顯示 `storybook-version-partly-verified`：選取與檢視（含 3D）已在 11.0 驗證，寫入 token 只在 10 驗證過。
-- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`，每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。
+- 要**修改**：設計 token 是 CSS 自訂屬性，分三層 `--<前綴>-ref-*`、`--<前綴>-sys-*`、`--<前綴>-comp-*`。兩種寫法擇一：每層一個檔，由一個入口樣式表依序 `@import`，而且 Storybook 的 preview 有載入它；或（1.12.0 起）三層都寫在同一個檔唯一的頂層 `:root` 規則裡、靠前綴分層，由 preview 或某個元件模組匯入都可以。元件樣式表以 `var(--…)` 引用 token；元件的根元素有 `data-component`。兩種寫法的 ref 層都不可寫。
 - 要**檢視 3D 物件**：專案的相依套件裡有 `three`。沒有 token 系統的 3D 專案會得到「只有場景」的綁定：整個工具唯讀，伺服器也沒有寫入的路徑。
 - 要**請 AI 修改 3D 物件**（1.7.0 起）：綁定有 `scene`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、這台電腦裝了 Blender、每個物件有一個 `.blend` 原始檔，以及一支用 Blender 背景執行的匯出腳本（`-P <腳本> -- <物件名稱>`），它會從原始檔重新產生每個物件的 `.glb`。材質名稱要是「前綴 + token 名稱 + 後綴」的形式（例如 `clay-pink`），工具才能找到某個 token 的材質。匯出讀寫的檔都要在工作區裡。
 - 要**換物件**或**調整物件大小**（1.8.0、1.10.0 起）：綁定有 `scene.components`（「只有場景」，或 1.11.0 起和 `tokens` 一起）、專案自己裝了 `typescript`（工具用它解析程式碼，本身不帶解析器），而且 story 以物件清單裡的名稱字串放物件（`['sheep', 0.95]`、`{ name: 'bed', scale: 1.5 }`、`<Model name="sheep" scale={0.9} />`）。
@@ -70,6 +70,19 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --check
 
 推導只會提出屬於這個 Storybook 的 token 檔（在它裡面、由它的 preview 載入，或它提供的那份的同名副本）；同一個上層資料夾裡其他專案的 token 檔不會被提出。
 
+1.12.0 起，Storybook 裡一個沒有 `@import`、在頂層 `:root` 規則裡宣告了同一前綴至少兩層 token 的樣式表，會被提出為「三層同檔」的 token 檔（排在每層一個檔的入口之後；候選不只一個時會問你）。綁定寫法是入口指向那個檔，tiers 不寫 `source`：
+
+```json
+"tokens": {
+  "prefix": "lw",
+  "entry": { "source": "src/tokens/lw-tokens.css" },
+  "tiers": [{ "tier": "ref" }, { "tier": "sys" }, { "tier": "comp", "writable": true }],
+  "readonlySources": []
+}
+```
+
+沒寫 `source` 的層用入口的檔（有 `entry.mirror` 時也用它的鏡像）；有的層寫 `source`、有的不寫，綁定會被拒絕。證據會列出匯入這個檔的模組，以及 preview 有沒有載入它：只有頁面或元件匯入時，只有畫出它們的 story 能改 token，在別的 story 換 token 會顯示「token 樣式表尚未載入」。
+
 綁定檔 `code-layer.config.json` 歸專案所有：安裝器、更新、移除都不會改它。常用的選用鍵：
 
 - `scene.units`：3D 尺寸後面顯示的單位，例如 `"m"`。
@@ -93,6 +106,7 @@ node scripts/install_code_layer.mjs --project-root <storybook 根目錄> --unins
 - 更新以 receipt 做三方比對：你沒動過的檔才會被更新；你改過的檔是衝突，整個更新不寫任何檔（`--force-managed` 會丟棄你對那些檔的修改，請先看清楚清單）。
 - 移除只拿走安裝器放進去的東西：preset 元素、它加的 import 與 tsconfig 排除項、沒被改過的模板檔。綁定檔與紀錄、備份都保留。
 - 更新或移除成功後要重新啟動 Storybook。
+- 從 1.11.0 升級到 1.12.0：沒有新增的檔，綁定不用改；每層一個檔的專案行為不變。想改成三層同檔時，把三層的 `:root` 內容合進一個檔的同一個 `:root`，入口改成那個檔，tiers 拿掉 `source` 與 `mirror`。
 - 重新啟動後，檢視器最下面一行會顯示新的版本（1.9.0 起），例如「Code Layer 1.9.0」。Storybook 重新啟動時頁面通常會自己重新整理；如果頁面沒有重新整理，這一行會保留原本的版本，檢視器上方會提示重新整理。
 
 ### 從 0.1.0（驗證版）升級
@@ -274,6 +288,7 @@ Claude Code 或 Codex 自動更新版本之後，對話框會顯示「版本變�
 ## 已知限制
 
 - 只處理 CSS 自訂屬性形式的 token。Sass 變數、CSS-in-JS、Tailwind 類別不在範圍內。
+- 三層同檔（1.12.0 起）的檔裡只能有一條頂層規則，而且是 `:root`：用 class 當範圍（例如 `.sv-theme`）或另寫主題區塊（深色）的 token 檔目前不能編輯，會列出問題、不寫入任何檔。前綴不屬於任何一層的宣告不列入 token 表（`token-without-tier`）。AI 的結果改到不可寫那一層的宣告時，整筆結果被拒絕（`tier-not-writable`）。
 - 支援的書寫模式：`horizontal-tb`、`vertical-rl`、`vertical-lr`（`sideways-*` 的元素整個只供檢視）。
 - 追蹤看得到的樣式表是 `document.styleSheets` 裡、而且內容與原始檔一致的那些。以 `adoptedStyleSheets` 掛上的樣式、含 `@import` 或 `url()` 的元件樣式表不納入；被這類規則蓋過的列會被判為無法確認。
 - 偽元素（`::before`、`::after`）與互動狀態（`:hover`、`:focus`）的樣式不能選取或編輯。
