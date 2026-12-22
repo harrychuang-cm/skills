@@ -11,11 +11,12 @@ import { toHex } from "./color";
 import { resolve } from "./descriptor";
 import { withFreeze } from "./freeze";
 import { styleByDevId, styleTextHash } from "./sheets";
-import { scopeElementOf } from "./tokens";
+import { blockSelector, scopeElementOf } from "./tokens";
 
 export type Expect = {
   css: Array<{ file: string; devId: string; servedTextHashAfter: string | null }>;
-  tokens: Array<{ token: string; value: string }>;
+  /** `theme` names the theme block of a re-bind there (since 1.14.0). */
+  tokens: Array<{ token: string; value: string; theme?: string }>;
 };
 
 export type Witness = { draftId: string; storyId: string | null; descriptor: Descriptor; property: string; A: string; B: string };
@@ -77,12 +78,13 @@ export function loadArmed(armId: string): Armed | null {
 function level1(draft: Draft, request: VerifyRequest, index: IndexJson | null): Promise<"ok" | "pending" | "not-loaded"> {
   const op = draft.op;
   if (op.type === "rebind-token") {
-    const expect = request.expect.tokens.find((t) => t.token === op.token);
+    const expect = request.expect.tokens.find((t) => t.token === op.token && (t.theme ?? null) === (op.theme ?? null));
     const devId = index?.tokens.entry.devId;
     const style = devId ? styleByDevId(devId) : null;
     if (!expect) return Promise.resolve("ok");
     if (!style) return Promise.resolve("not-loaded");
-    const decl = findRootDeclaration(style.textContent ?? "", op.token, index?.tokens.scope ?? ":root");
+    const selector = index ? blockSelector(index, op.theme) : ":root";
+    const decl = selector ? findRootDeclaration(style.textContent ?? "", op.token, selector) : null;
     const ok = !!decl && decl !== "ambiguous" && normalizeValue(decl.value) === normalizeValue(expect.value);
     return Promise.resolve(ok ? "ok" : "pending");
   }

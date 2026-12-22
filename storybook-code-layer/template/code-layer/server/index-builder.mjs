@@ -131,6 +131,7 @@ export function serializeIndex(index, config) {
     tokens: {
       prefix: config.tokens?.prefix ?? "",
       scope: config.tokens?.scope ?? ":root",
+      themes: config.tokens?.themes ?? [],
       entry: tokenIndex.entry ?? { source: "", mirror: null, devId: null, blocks: [] },
       files: tokenIndex.files,
       mirrors: tokenIndex.mirrors,
@@ -157,6 +158,8 @@ export function serializeIndex(index, config) {
         variants: t.variants,
         usedBy: t.usedBy,
         aliasedBy: t.aliasedBy,
+        themes: (t.themes ?? []).map((d) => ({ theme: d.theme, line: d.line, declaredValue: d.declaredValue, shape: d.shape, alias: d.alias, duplicate: d.duplicate })),
+        themeOnly: Boolean(t.themeOnly),
       })),
     },
     css: {

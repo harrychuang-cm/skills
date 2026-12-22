@@ -26,7 +26,7 @@ export function draftOfRow(row: RowTrace, drafts: Draft[]): Draft | null {
 /** `to` and `from` are token names, or keywords for a layout target. */
 function opFor(scope: RowScope, to: string, from: string): DraftOp {
   const target = scope.target;
-  if (target.type === "rebind-token") return { type: "rebind-token", token: target.token, tier: target.tier, fromToken: from, toToken: to, file: target.file, line: target.line };
+  if (target.type === "rebind-token") return { type: "rebind-token", token: target.token, tier: target.tier, fromToken: from, toToken: to, file: target.file, line: target.line, ...(target.theme ? { theme: target.theme } : {}) };
   if (target.type === "set-keyword") return { type: "set-keyword", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, component: target.component, fromKeyword: from, toKeyword: to, line: target.line };
   if (target.type === "add-declaration") return { type: "add-declaration", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, toKeyword: to, line: target.line };
   if (target.type === "tokenize-literal") return { type: "tokenize-literal", file: target.file, ordinal: target.ordinal, selector: target.selector, property: target.property, component: target.component, literal: target.literal, toToken: to, line: target.line };

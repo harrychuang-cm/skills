@@ -139,23 +139,73 @@ const TIER_ORDER = ["ref", "sys", "comp"];
 // The scopes a binding accepts (template server/config.mjs SCOPE_PATTERN, since 1.13.0).
 const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
 
-/** The selector the token files share as their one top-level rule, when it is a scope other than :root. */
-function sharedScope(files) {
-  const selectors = new Set();
-  for (const file of files) {
-    const rules = topLevelRules(read(file));
-    if (rules.length !== 1) return null;
-    selectors.add(rules[0].selector);
+// Theme names a binding accepts (template server/config.mjs THEME_NAME_PATTERN, since 1.14.0).
+const THEME_LIMIT = 8;
+const ADDED_SIMPLE = /^(?:[.#][A-Za-z_-][\w-]*)+$/;
+
+/**
+ * How the token files lay out their top-level rules (since 1.14.0). `base` is the first rule's
+ * selector when every file starts with the same one and it is :root or a valid scope; `themes` are
+ * the later rules that are the base selector plus classes or ids, in file order, each at most once
+ * per file; `stray` are the later rules that are not (another selector, a descendant selector, an
+ * at-rule, a second base rule, a repeated theme).
+ */
+function tokenRuleShape(files) {
+  const firsts = new Set();
+  const byFile = files.map((file) => ({ file, rules: topLevelRules(read(file)) }));
+  for (const { rules } of byFile) firsts.add(rules[0]?.selector ?? null);
+  const [first] = firsts;
+  const base = firsts.size === 1 && first && SCOPE_PATTERN.test(first) ? first : null;
+  if (!base) return { base: null, themes: [], stray: [] };
+  const themes = [];
+  const stray = [];
+  for (const { file, rules } of byFile) {
+    const seen = new Set();
+    for (const rule of rules.slice(1)) {
+      const added = rule.selector.startsWith(base) ? rule.selector.slice(base.length) : "";
+      if (!added || !ADDED_SIMPLE.test(added) || seen.has(rule.selector)) {
+        stray.push({ file, selector: rule.selector });
+        continue;
+      }
+      seen.add(rule.selector);
+      const known = themes.find((t) => t.selector === rule.selector);
+      if (known) known.files.push(file);
+      else themes.push({ selector: rule.selector, added, files: [file] });
+    }
   }
-  const [selector] = selectors;
-  return selectors.size === 1 && selector !== ":root" && SCOPE_PATTERN.test(selector) ? selector : null;
+  return { base, themes, stray };
+}
+
+/** The selector the token files share as their first top-level rule, when it is a scope other than :root. */
+function sharedScope(files) {
+  const { base } = tokenRuleShape(files);
+  return base && base !== ":root" ? base : null;
+}
+
+/**
+ * A theme's name from its selector: the last class (else id) the theme adds to the scope, without
+ * the scope's own class and `--` in front, lowercased, other characters made hyphens, unique.
+ */
+function themeName(base, added, taken) {
+  const parts = [...added.matchAll(/([.#])([A-Za-z_-][\w-]*)/g)];
+  const classes = parts.filter((m) => m[1] === ".");
+  let raw = (classes.at(-1) ?? parts.at(-1))[2];
+  const scopeClass = [...base.matchAll(/\.([A-Za-z_-][\w-]*)/g)].at(-1)?.[1];
+  if (scopeClass && raw.startsWith(`${scopeClass}--`) && raw.length > scopeClass.length + 2) raw = raw.slice(scopeClass.length + 2);
+  let name = raw.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 32).replace(/-+$/, "");
+  if (!name) name = "theme";
+  let unique = name;
+  for (let n = 2; taken.has(unique); n += 1) unique = `${name.slice(0, 32 - String(n).length - 1).replace(/-+$/, "")}-${n}`;
+  taken.add(unique);
+  return unique;
 }
 
 /**
  * Since 1.12.0: stylesheets inside the project that import nothing and hold at least two tiers of
  * one prefix in a top-level `:root` rule, each a single token file whose tiers are told apart by
  * the prefix. Since 1.13.0 the rule may be on another scope selector when it is the file's only
- * top-level rule. Tier files of a multi-file entry are not candidates.
+ * top-level rule; since 1.14.0 when it is the first, later (theme) rules not counted. Tier files of
+ * a multi-file entry are not candidates.
  */
 function findSingleFiles(cssFiles, exclude) {
   const singles = [];
@@ -164,8 +214,9 @@ function findSingleFiles(cssFiles, exclude) {
     const text = read(file);
     if (/@import\b/.test(text)) continue;
     const rules = topLevelRules(text);
-    const scoped = rules.length === 1 && rules[0].selector !== ":root" && SCOPE_PATTERN.test(rules[0].selector);
-    const body = (scoped ? rules : rules.filter((rule) => rule.selector === ":root")).map((rule) => rule.body).join("\n");
+    // Since 1.14.0 the scope rule is the first one, and later (theme) rules do not count.
+    const scoped = !rules.some((rule) => rule.selector === ":root") && rules.length > 0 && SCOPE_PATTERN.test(rules[0].selector);
+    const body = (scoped ? rules.slice(0, 1) : rules.filter((rule) => rule.selector === ":root")).map((rule) => rule.body).join("\n");
     if (!body) continue;
     const byTier = Object.fromEntries(TIER_ORDER.map((tier) => [tier, new Map()]));
     for (const match of body.matchAll(/(?:^|[\s;{])--([a-z][a-z0-9]*)-(ref|sys|comp)-[a-z0-9-]+\s*:/g)) {
@@ -463,14 +514,28 @@ export async function derive({ projectRoot }) {
   if (configFacts?.tokenPrefix && configFacts.tokenPrefix !== prefix) {
     needsConfirmation.push({ key: "tokens.prefix", question: `The token files use the prefix "${prefix}" but ${configFacts.file} says "${configFacts.tokenPrefix}". Which is right?`, proposed: prefix, options: [prefix, configFacts.tokenPrefix] });
   }
-  // Since 1.13.0: the selector the tokens are declared on, when every token file's one rule shares one other than :root.
+  // Since 1.13.0: the selector the tokens are declared on, when every token file's first rule shares one other than :root.
+  // Since 1.14.0: later rules that are that selector plus classes or ids are theme blocks.
   const tokenFiles = [...new Set(sourceEntry.tiers.map((t) => t.file))];
+  const shape = tokenRuleShape(tokenFiles);
   const scope = sharedScope(tokenFiles);
+  const fileList = tokenFiles.map(rel).join(", ");
   if (scope) {
-    evidence.push({ key: "tokens.scope", value: scope, evidence: `the one top-level rule of ${tokenFiles.map(rel).join(", ")} is ${scope}: tokens are read and written there, and an element outside every ${scope} element sees them undefined` });
-  } else {
+    evidence.push({ key: "tokens.scope", value: scope, evidence: `the ${shape.themes.length + shape.stray.length > 0 ? "first" : "one"} top-level rule of ${fileList} is ${scope}: tokens are read and written there, and an element outside every ${scope} element sees them undefined` });
+  } else if (!shape.base) {
     const other = tokenFiles.filter((file) => topLevelRules(read(file)).some((rule) => rule.selector !== ":root"));
     if (other.length > 0) notes.push(`${other.map(rel).join(", ")} ${other.length === 1 ? "has" : "have"} top-level rules other than one :root (or one shared scope selector): token editing stays off until each token file has exactly one top-level rule on the scope`);
+  }
+  let themes = null;
+  if (shape.base && shape.stray.length > 0) {
+    const listed = shape.stray.map((r) => `${r.selector} (${rel(r.file)})`).join(", ");
+    notes.push(`after the ${shape.base} rule, ${listed} ${shape.stray.length === 1 ? "is not a theme block" : "are not theme blocks"} of ${shape.base} (a theme is ${shape.base} plus classes or ids, once per file): tokens.themes is left out, and token editing stays off until ${shape.stray.length === 1 ? "it is" : "they are"} removed or made theme blocks`);
+  } else if (shape.themes.length > THEME_LIMIT) {
+    notes.push(`${fileList} ${tokenFiles.length === 1 ? "has" : "have"} ${shape.themes.length} theme blocks after the ${shape.base} rule; a binding lists at most ${THEME_LIMIT}: tokens.themes is left out, and token editing stays off until there are ${THEME_LIMIT} or fewer`);
+  } else if (shape.themes.length > 0) {
+    const taken = new Set();
+    themes = shape.themes.map((t) => ({ name: themeName(shape.base, t.added, taken), selector: t.selector }));
+    evidence.push({ key: "tokens.themes", value: themes, evidence: `after the ${shape.base} rule, ${fileList} ${tokenFiles.length === 1 ? "has" : "have"} ${themes.length === 1 ? "one rule" : `${themes.length} rules`} that add${themes.length === 1 ? "s" : ""} classes or ids to it: ${shape.themes.map((t, i) => `${t.selector} → "${themes[i].name}"`).join(", ")}. Each is a theme: while the ${shape.base} element also matches it, its declarations win and a change to a token it sets is written there; rename a theme if its name does not say what it is` });
   }
   if (sourceEntry.single) {
     const names = sourceEntry.tiers.map((t) => t.tier);
@@ -657,6 +722,7 @@ export async function derive({ projectRoot }) {
     tokens: {
       prefix,
       ...(scope ? { scope } : {}),
+      ...(themes ? { themes } : {}),
       entry: { source: rel(sourceEntry.file), ...(mirrorEntry ? { mirror: rel(mirrorEntry.file) } : {}) },
       tiers: sourceEntry.tiers.map(tierEntry),
       readonlySources: readonlySources.map(rel),

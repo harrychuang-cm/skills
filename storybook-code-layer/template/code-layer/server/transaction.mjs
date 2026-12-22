@@ -252,7 +252,7 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         const decoded = decodeCss(p.newBytes);
         return { file: relativePosix(config.projectRoot, p.abs), devId: p.abs, servedTextHashAfter: decoded.ok ? servedTextHashSync(decoded.text) : null };
       });
-    const tokens = operationSummaries.filter((o) => o.type === "rebind-token").map((o) => ({ token: o.token, value: o.value }));
+    const tokens = operationSummaries.filter((o) => o.type === "rebind-token").map((o) => ({ token: o.token, value: o.value, ...(o.theme ? { theme: o.theme } : {}) }));
     return { css, tokens };
   }
 
@@ -301,7 +301,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       ? planSpecEdits({
           prefix: config.tokens.prefix,
           specFiles,
-          changes: results.filter((r) => r.type === "rebind-token" && r.tier === "comp").map((r) => ({ opId: r.id, token: r.token, fromToken: r.fromToken, toToken: r.toToken })),
+          // A theme block's value is not what the specification's table documents.
+          changes: results.filter((r) => r.type === "rebind-token" && r.tier === "comp" && !r.theme).map((r) => ({ opId: r.id, token: r.token, fromToken: r.fromToken, toToken: r.toToken })),
         })
       : { files: new Map(), documents: [], skipped: [] };
     for (const [abs, entry] of specPlan.files) {
@@ -324,6 +325,8 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
       type: r.type,
       token: r.token ?? null,
       tier: r.tier ?? null,
+      // The theme block of a token re-bind (since 1.14.0).
+      ...(r.theme ? { theme: r.theme } : {}),
       file: r.cssFile ?? relW(r.file),
       line: r.line,
       before: r.before,
@@ -502,10 +505,12 @@ export function createEngine({ config, postcss, log = { info() {}, warn() {}, er
         const id = `rev-${i + 1}`;
         if (o.type === "rebind-token") {
           const token = index.tokenIndex.tokens.get(o.token);
-          if (!token || token.alias !== o.toToken) {
-            throw new ApiError("stale-before", `${o.token} no longer holds what this apply wrote; it cannot be reversed`, { token: o.token, expected: `var(${o.toToken})`, actual: token?.declaredValue ?? null });
+          // A theme re-bind is inverted in the same theme block.
+          const declared = o.theme ? token?.themes?.find((d) => d.theme === o.theme) : token;
+          if (!token || !declared || declared.alias !== o.toToken) {
+            throw new ApiError("stale-before", `${o.token} no longer holds what this apply wrote; it cannot be reversed`, { token: o.token, expected: `var(${o.toToken})`, actual: declared?.declaredValue ?? null });
           }
-          return { id, type: o.type, token: o.token, fromToken: o.toToken, toToken: o.fromToken, before: { value: token.declaredValue }, after: { value: replaceVarName(token.declaredValue, 0, o.toToken, o.fromToken) } };
+          return { id, type: o.type, token: o.token, fromToken: o.toToken, toToken: o.fromToken, before: { value: declared.declaredValue }, after: { value: replaceVarName(declared.declaredValue, 0, o.toToken, o.fromToken) }, ...(o.theme ? { theme: o.theme } : {}) };
         }
         const file = index.cssIndex.files.find((f) => f.file === o.file);
         const rule = file?.rules[o.rule.ordinal];

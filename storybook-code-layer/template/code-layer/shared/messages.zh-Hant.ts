@@ -77,6 +77,10 @@ export const zhHant = {
   "reach.component-token": "這個元件",
   "reach.system-token": "整個系統",
   "reach.impact": "影響 {components} 個元件",
+  "reach.block.theme": "寫進 {theme} 主題的區塊：只有 {theme} 主題會變",
+  "reach.block.baseActive": "{theme} 主題沒有覆寫這個 token：改動寫回基本區塊，{themes} 都會變",
+  "reach.block.base": "寫進基本區塊；沒有覆寫這個 token 的主題也會一起變：{themes}",
+  "reach.block.baseOnly": "寫進基本區塊：每個主題都覆寫了這個 token，只有基本的樣子會變",
   "pop.close": "關閉",
   "pop.stepDown": "小一級",
   "pop.stepUp": "大一級",
@@ -92,6 +96,8 @@ export const zhHant = {
   "header.copied": "已複製",
   "header.copyTitle": "複製物件參照，貼給 AI 就知道你指的是哪個元件",
   "header.noComponent": "（非元件）",
+  "header.theme": "主題：{theme}",
+  "header.themeBase": "基本",
   "header.breadcrumb": "所在層級",
   "header.children": "子元素",
   "header.componentBoundary": "元件的根",
@@ -173,6 +179,7 @@ export const zhHant = {
   "chain.overridden": "（被 {file} 覆寫）",
   "chain.undefined": "（未定義）",
   "chain.notAToken": "（不在 token 索引中）",
+  "chain.theme": "在 {theme} 區塊",
   "source.style-attribute": "style 屬性",
 
   // Read-only reasons

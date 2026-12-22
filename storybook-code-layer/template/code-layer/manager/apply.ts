@@ -94,9 +94,11 @@ export function buildApplyBatch(drafts: Draft[], index: IndexJson) {
     };
     if (draft.op.type === "rebind-token") {
       const op = draft.op;
-      const declared = index.tokens.items.find((t) => t.name === op.token)?.declaredValue;
+      // The declaration of the draft's block: a theme's (since 1.14.0) or the scope rule's.
+      const item = index.tokens.items.find((t) => t.name === op.token);
+      const declared = op.theme ? item?.themes?.find((d) => d.theme === op.theme)?.declaredValue : item?.declaredValue;
       const values = currentValues(declared ? normalizeValue(declared) : null, 0, draft);
-      return { id, type: op.type, token: op.token, fromToken: op.fromToken, toToken: op.toToken, before: { value: values.before }, after: { value: values.after }, reason };
+      return { id, type: op.type, token: op.token, fromToken: op.fromToken, toToken: op.toToken, before: { value: values.before }, after: { value: values.after }, reason, ...(op.theme ? { theme: op.theme } : {}) };
     }
     const op = draft.op;
     const rule = index.css.files.find((f) => f.file === op.file)?.rules[op.ordinal];

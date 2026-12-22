@@ -63,11 +63,17 @@ export function allowedSet(config, specFiles = []) {
   };
 }
 
-/** Every custom property of a stylesheet with its declared value (the last one wins). */
+/** The key of a declaration: its rule's selector and its name, so a theme block (1.14.0) never hides the scope rule. */
+const KEY_SEPARATOR = "\u0000";
+const nameOfKey = (key) => key.slice(key.indexOf(KEY_SEPARATOR) + 1);
+
+/** Every custom property of a stylesheet, per rule, with its declared value (the last one in a rule wins). */
 function customProperties(postcss, text) {
   const values = new Map();
   postcss.parse(text).walkDecls((decl) => {
-    if (decl.prop.startsWith("--")) values.set(decl.prop, decl.value);
+    if (!decl.prop.startsWith("--")) return;
+    const selector = decl.parent?.type === "rule" ? decl.parent.selector.trim() : "";
+    values.set(`${selector}${KEY_SEPARATOR}${decl.prop}`, decl.value);
   });
   return values;
 }
@@ -81,7 +87,8 @@ function closedTierChanges(config, before, after) {
   const prefix = config.tokens.prefix;
   const writable = new Set(config.tokens.tiers.filter((t) => t.writable).map((t) => t.tier));
   const tierOf = (name) => new RegExp(`^--${prefix}-(ref|sys|comp)-`).exec(name)?.[1] ?? null;
-  return [...before].filter(([name, value]) => after.get(name) !== value && !writable.has(tierOf(name))).map(([name]) => name);
+  const closed = [...before].filter(([key, value]) => after.get(key) !== value && !writable.has(tierOf(nameOfKey(key)))).map(([key]) => nameOfKey(key));
+  return [...new Set(closed)];
 }
 
 /**

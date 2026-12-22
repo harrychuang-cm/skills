@@ -128,7 +128,13 @@ export type TokenItem = {
   variants: Array<{ file: string; line: number; selector: string | null; declaredValue: string }>;
   usedBy: Array<{ file: string; ordinal: number; selector: string; property: string; line: number }>;
   aliasedBy: string[];
+  /** Its declarations in the theme blocks of tokens.themes (since 1.14.0), in file order. */
+  themes: ThemeDeclaration[];
+  /** Declared only in theme blocks: no value outside those themes (since 1.14.0). */
+  themeOnly: boolean;
 };
+
+export type ThemeDeclaration = { theme: string; line: number; declaredValue: string; shape: string; alias: string | null; duplicate: boolean };
 
 export type CssComponent = {
   text: string;
@@ -195,6 +201,8 @@ export type IndexJson = {
     prefix: string;
     /** The selector the tokens are declared on (since 1.13.0; ":root" by default). */
     scope: string;
+    /** Theme blocks on the scope element (since 1.14.0; empty without tokens.themes). */
+    themes: Array<{ name: string; selector: string }>;
     entry: { source: string; mirror: string | null; devId: string | null; blocks: Array<{ tier: string; rootRuleIndex: number }> };
     files: Array<{ id: string; role: string; tier?: string; source: string; mirror: string | null; writable?: boolean }>;
     mirrors: MirrorInfo[];
@@ -240,6 +248,8 @@ export type ChainLink = {
   value: string | null;
   status: "ok" | "overridden" | "undefined" | "not-a-token";
   overriddenBy: { file: string; line: number | null; selector: string | null } | null;
+  /** The theme block whose declaration is in effect (since 1.14.0); null or absent for the scope rule. */
+  theme?: string | null;
 };
 
 /** Where a change can be made: the declaration, the component token it references, the system token on its chain. */
@@ -247,7 +257,7 @@ export type ScopeId = "declaration" | "component-token" | "system-token";
 
 export type ScopeTarget =
   | { type: "rebind-declaration"; file: string; workspacePath: string; ordinal: number; selector: string; property: string; refIndex: number; line: number }
-  | { type: "rebind-token"; token: string; tier: "comp" | "sys"; file: string; line: number }
+  | { type: "rebind-token"; token: string; tier: "comp" | "sys"; file: string; line: number; theme?: string | null }
   /** A layout keyword: the component of a declaration that holds it now. */
   | { type: "set-keyword"; file: string; workspacePath: string; ordinal: number; selector: string; property: string; component: number; line: number }
   /** A layout property nothing declares yet: a declaration appended to the rule that declares the element's display. */
@@ -273,6 +283,12 @@ export type RowScope = {
   targetTier: "sys" | "ref";
   writes: { files: string[]; line: number };
   impact: { declarations: number; components: number; excludesInlineStyles: boolean };
+  /**
+   * A token scope with tokens.themes (since 1.14.0): the block it writes (null for
+   * the scope rule), the themes active on the scope element, and, for the scope
+   * rule, the themes that do not override the token and so change with it.
+   */
+  block?: { theme: string | null; active: string[]; alsoChanges: string[] };
 };
 
 export type InheritedFrom = {
@@ -355,6 +371,8 @@ export type ElementTrace = {
   /** How long the trace took, for the README's measurements. */
   durationMs: number;
   rows: RowTrace[];
+  /** With tokens.themes (since 1.14.0): the themes active on the element's scope element; null without themes or outside the scope. */
+  theme?: { active: string[] } | null;
   /** Set when the selection is a node of a three.js scene; `rows` is then empty and nothing can be edited. */
   scene?: SceneTrace | null;
 };
@@ -420,7 +438,7 @@ export type NavigatePayload = { action: "parent" | "first-child" | "next" | "pre
 // ---- drafts and live preview ---------------------------------------------------
 
 export type DraftOp =
-  | { type: "rebind-token"; token: string; tier: "comp" | "sys"; fromToken: string; toToken: string; file: string; line: number }
+  | { type: "rebind-token"; token: string; tier: "comp" | "sys"; fromToken: string; toToken: string; file: string; line: number; theme?: string | null }
   | {
       type: "rebind-declaration";
       file: string;
@@ -510,14 +528,15 @@ export type PreviewStatePayload = {
 };
 
 type Addressed =
-  | { type: "rebind-token"; token: string }
+  | { type: "rebind-token"; token: string; theme?: string | null }
   | { type: "rebind-declaration"; file: string; ordinal: number; property: string; refIndex: number }
   | { type: "set-keyword"; file: string; ordinal: number; property: string; component: number }
   | { type: "add-declaration"; file: string; ordinal: number; property: string }
   | { type: "tokenize-literal"; file: string; ordinal: number; property: string; component: number };
 
 function addressId(target: Addressed): string {
-  if (target.type === "rebind-token") return `token:${target.token}`;
+  // A theme block's declaration is a target of its own (since 1.14.0); the scope rule keeps the 1.13.0 id.
+  if (target.type === "rebind-token") return `token:${target.token}${target.theme ? `@${target.theme}` : ""}`;
   if (target.type === "tokenize-literal") return `literal:${target.file}#${target.ordinal}#${target.property}#${target.component}`;
   if (target.type === "set-keyword") return `keyword:${target.file}#${target.ordinal}#${target.property}#${target.component}`;
   if (target.type === "add-declaration") return `add:${target.file}#${target.ordinal}#${target.property}`;

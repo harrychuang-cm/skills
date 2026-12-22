@@ -32,7 +32,7 @@ import { describe, pathText } from "./descriptor";
 import { isAnimating, withFreeze } from "./freeze";
 import { findInheritedSource, inheritsSlot } from "./inherit";
 import { flattenStyleRules, ruleAt, styleByDevId, verifySheet, type SheetIdentity } from "./sheets";
-import { STYLE_ATTRIBUTE, TokenResolver } from "./tokens";
+import { STYLE_ATTRIBUTE, TokenResolver, blockSelector, declarationIn, type BlockDeclaration } from "./tokens";
 
 export type TraceContext = {
   index: IndexJson;
@@ -227,8 +227,11 @@ export function buildScopes(args: {
   refName: string;
   chain: ChainLink[];
   ctx: TraceContext;
+  /** The themes active on the element's scope element (since 1.14.0). */
+  active?: string[];
 }): { scopes: RowScope[]; defaultScope: ScopeId | null } {
   const { file, ordinal, selector, decl, refIndex, refName, chain, ctx } = args;
+  const active = args.active ?? [];
   const index = ctx.index;
   const token = ctx.tokens.get(refName) ?? null;
   const scopes: RowScope[] = [];
@@ -251,31 +254,41 @@ export function buildScopes(args: {
     impact: { declarations: 1, components: 1, excludesInlineStyles: false },
   });
 
-  const tokenProblem = (t: TokenItem, targetTier: "sys" | "ref"): { reason: string; detail: string | null } | null => {
+  // Since 1.14.0 a token is written in the block whose declaration is in effect on the scope element: a theme's or the scope rule's.
+  const themes = index.tokens.themes ?? [];
+  const blockOf = (t: TokenItem) => linkOf(t.name)?.theme ?? null;
+  const tokenProblem = (t: TokenItem, targetTier: "sys" | "ref", declared: BlockDeclaration | null): { reason: string; detail: string | null } | null => {
     if (!editing.ok) return { reason: "token-editing-disabled", detail: editing.problems.join("; ") };
     if (!t.writable) return { reason: "tier-not-writable", detail: t.tier };
-    if (t.duplicate) return { reason: "duplicate-token", detail: t.name };
-    if (t.shape !== "single-var" || !t.alias) return { reason: "not-single-alias", detail: t.declaredValue };
-    if (ctx.tokens.get(t.alias)?.tier !== targetTier) return { reason: "not-single-alias", detail: t.declaredValue };
+    if (!declared) return { reason: "not-single-alias", detail: null };
+    if (declared.duplicate || (declared.theme === null && t.duplicate)) return { reason: "duplicate-token", detail: t.name };
+    if (declared.shape !== "single-var" || !declared.alias) return { reason: "not-single-alias", detail: declared.declaredValue };
+    if (ctx.tokens.get(declared.alias)?.tier !== targetTier) return { reason: "not-single-alias", detail: declared.declaredValue };
     const link = linkOf(t.name);
     if (link?.status === "overridden") return { reason: "token-shadowed", detail: link.overriddenBy?.file ?? null };
     if (unwritable(t.file)) return { reason: "file-not-writable", detail: t.file };
     return null;
   };
   const tokenScope = (id: ScopeId, t: TokenItem, targetTier: "sys" | "ref", usages: Array<{ file: string }>): RowScope => {
-    const problem = tokenProblem(t, targetTier);
+    const theme = blockOf(t);
+    const declared = declarationIn(t, theme);
+    const problem = tokenProblem(t, targetTier, declared);
     const mirror = mirrorOf(index, t.file);
+    const line = declared?.line ?? t.line;
     return {
       id,
       available: problem === null,
       reason: problem?.reason ?? null,
       detail: problem?.detail ?? null,
-      target: { type: "rebind-token", token: t.name, tier: t.tier as "comp" | "sys", file: t.file, line: t.line },
-      fromToken: t.alias ?? "",
-      before: t.declaredValue ?? "",
+      target: { type: "rebind-token", token: t.name, tier: t.tier as "comp" | "sys", file: t.file, line, ...(theme ? { theme } : {}) },
+      fromToken: declared?.alias ?? "",
+      before: declared?.declaredValue ?? "",
       targetTier,
-      writes: { files: mirror ? [t.file, mirror] : [t.file], line: t.line },
+      writes: { files: mirror ? [t.file, mirror] : [t.file], line },
       impact: { declarations: usages.length, components: componentsUsing(index, usages), excludesInlineStyles: id === "system-token" },
+      ...(themes.length > 0
+        ? { block: { theme, active, alsoChanges: theme ? [] : themes.filter((th) => !(t.themes ?? []).some((d) => d.theme === th.name)).map((th) => th.name) } }
+        : {}),
     };
   };
 
@@ -284,8 +297,9 @@ export function buildScopes(args: {
     componentScope = tokenScope("component-token", token, "sys", token.usedBy);
     scopes.push(componentScope);
   }
-  // The system token on the chain: the referenced one, or the one the component token aliases.
-  const systemToken = token?.tier === "sys" ? token : token?.tier === "comp" && token.alias ? ctx.tokens.get(token.alias) ?? null : null;
+  // The system token on the chain: the referenced one, or the one the component token aliases in the block in effect.
+  const componentAlias = token?.tier === "comp" ? declarationIn(token, blockOf(token))?.alias ?? null : null;
+  const systemToken = token?.tier === "sys" ? token : componentAlias ? ctx.tokens.get(componentAlias) ?? null : null;
   if (systemToken && systemToken.source === "tier" && systemToken.tier === "sys" && systemToken.writable) {
     const usages = [...systemToken.usedBy];
     for (const name of systemToken.aliasedBy) usages.push(...(ctx.tokens.get(name)?.usedBy ?? []));
@@ -477,7 +491,7 @@ function buildRow(element: Element, group: GroupDef, slots: string[], traced: Tr
   else if (token.source === "readonly") warnings.push("not-a-design-token");
   if (token?.tier === "ref") warnings.push("references-ref");
   if (chain.some((link) => link.status === "overridden")) warnings.push("overridden-in-theme");
-  const { scopes, defaultScope } = buildScopes({ file: identity.file, ordinal, selector, decl, refIndex: ref.refIndex, refName: ref.name, chain, ctx });
+  const { scopes, defaultScope } = buildScopes({ file: identity.file, ordinal, selector, decl, refIndex: ref.refIndex, refName: ref.name, chain, ctx, active: ctx.resolver.activeThemes(traced.element) });
   return { ...row, scopes, defaultScope, warnings };
 }
 
@@ -556,6 +570,8 @@ export function traceElement(element: Element, ctx: TraceContext, meta: TraceMet
     ownRule,
     durationMs: Math.round((performance.now() - started) * 10) / 10,
     rows,
+    // With tokens.themes: which themes are active where the element reads its tokens (since 1.14.0).
+    theme: ctx.resolver.hasThemes && ctx.resolver.scopeElementOf(element) ? { active: ctx.resolver.activeThemes(element) } : null,
   };
 }
 
@@ -569,8 +585,10 @@ export function editTarget(target: ScopeTarget, ctx: { index: IndexJson }): Edit
     const devId = ctx.index.tokens.entry.devId;
     const style = devId ? styleByDevId(devId) : null;
     if (!style?.sheet) return null;
-    const scope = ctx.index.tokens.scope ?? ":root";
-    const matches = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === scope && flat.rule.style.getPropertyValue(target.token) !== "");
+    // The block of the target: a theme rule (since 1.14.0) or the scope rule.
+    const selector = blockSelector(ctx.index, target.theme);
+    if (!selector) return null;
+    const matches = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === selector && flat.rule.style.getPropertyValue(target.token) !== "");
     return matches.length === 1 ? { rule: matches[0].rule, property: target.token, style, refIndex: null } : null;
   }
   const file = ctx.index.css.files.find((f) => f.file === target.file);

@@ -768,7 +768,11 @@
       </details>
       <details>
         <summary>token 寫在 <code>.sv-theme</code> 這種範圍裡，不是 <code>:root</code>，可以改嗎？</summary>
-        <div class="a"><p>可以（1.13.0 起）。token 檔唯一的頂層規則是 <code>.sv-theme { … }</code> 這種選擇器時，在綁定的 <code>tokens</code> 加上 <code>"scope": ".sv-theme"</code>，重新啟動 Storybook 就能編輯。安裝時的推導看到所有 token 檔都用同一個選擇器，會自己提出這個值，並列出是哪幾個檔。</p><p>範圍裡的元素（祖先有 <code>.sv-theme</code>）會顯示 token 的值、可以換 token，換了就寫回那條規則；在所有 <code>.sv-theme</code> 外面的元素，token 是未定義。沒寫 <code>scope</code> 就是 <code>:root</code>，和以前一樣。</p><p>範圍要是一個複合選擇器：元素名稱、class、id 組成，例如 <code>.sv-theme</code>、<code>main.app-theme</code>；<code>.a .b</code>、<code>:is(…)</code> 或用逗號列出多個都不行。檔裡另外寫深色等主題區塊（例如 <code>.sv-theme.sv-theme--dark</code>）時，目前仍會列出問題、不寫入，下一版會支援。</p></div>
+        <div class="a"><p>可以（1.13.0 起）。token 檔唯一的頂層規則是 <code>.sv-theme { … }</code> 這種選擇器時，在綁定的 <code>tokens</code> 加上 <code>"scope": ".sv-theme"</code>，重新啟動 Storybook 就能編輯。安裝時的推導看到所有 token 檔都用同一個選擇器，會自己提出這個值，並列出是哪幾個檔。</p><p>範圍裡的元素（祖先有 <code>.sv-theme</code>）會顯示 token 的值、可以換 token，換了就寫回那條規則；在所有 <code>.sv-theme</code> 外面的元素，token 是未定義。沒寫 <code>scope</code> 就是 <code>:root</code>，和以前一樣。</p><p>範圍要是一個複合選擇器：元素名稱、class、id 組成，例如 <code>.sv-theme</code>、<code>main.app-theme</code>；<code>.a .b</code>、<code>:is(…)</code> 或用逗號列出多個都不行。檔裡另外寫深色等主題區塊（例如 <code>.sv-theme.sv-theme--dark</code>）時，見下一題（1.14.0 起）。</p></div>
+      </details>
+      <details>
+        <summary>token 檔裡有深色主題區塊，換 token 會寫到哪裡？</summary>
+        <div class="a"><p>1.14.0 起可以編輯。範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則是主題區塊，列在綁定的 <code>tokens.themes</code>（例如 <code>{ "name": "dark", "selector": ".sv-theme.sv-theme--dark" }</code>）。安裝時的推導會照檔裡的順序提出，名稱取多加的那個 class（<code>sv-theme--dark</code> → <code>dark</code>），不清楚可以自己改。</p><p>範圍元素同時有 <code>sv-theme--dark</code> 時，深色就是作用中：元素資訊列會顯示「主題：dark」，token 鏈照實際生效的區塊走。換 token 時，深色區塊有宣告這個 token，就寫進深色區塊、只有深色會變；深色區塊沒有宣告，就寫回基本區塊，範圍選單下方會先提醒「基本、dark 都會變」。Code Layer 不會在主題區塊裡新增宣告，預覽、驗證、還原都用同一個區塊。</p><p>主題區塊要寫在範圍規則後面；範圍規則後面還有別的規則（例如 <code>@media</code>、後代選擇器）時，token 編輯會停用並列出問題。值帶預設值的 <code>var(--x, #fff)</code> 目前只供檢視，下一版會支援。</p></div>
       </details>
       <details>
         <summary>我在檢視器上改了，檔案就改了嗎？</summary>
@@ -868,12 +872,21 @@
     </div>
     <div class="log">
       <article>
+        <div class="v">1.14.0<small>2026-12-22</small></div>
+        <ul>
+          <li>token 檔可以有主題區塊：範圍規則後面的 <code>.sv-theme.sv-theme--dark</code> 這種規則列在綁定的 <code>tokens.themes</code>，就能編輯。</li>
+          <li>元素資訊列顯示作用中的主題；換 token 寫進宣告它的主題區塊，沒有宣告就寫回基本區塊，並先說哪些主題會一起變。</li>
+          <li>預覽、驗證、還原與 AI 結果的檢查都看同一個區塊；安裝時的推導會提出 <code>tokens.themes</code>。</li>
+          <li>升級只要更新並重新啟動；沒寫 <code>tokens.themes</code> 的專案看不到任何改變。</li>
+        </ul>
+      </article>
+      <article>
         <div class="v">1.13.0<small>2026-12-22</small></div>
         <ul>
           <li>token 可以寫在範圍選擇器裡：綁定加上 <code>tokens.scope</code>（例如 <code>.sv-theme</code>），token 檔的那一條頂層規則就不必是 <code>:root</code>。</li>
           <li>檢視器在選取元素最近的範圍元素讀 token 的值，換 token 寫回範圍那條規則；範圍外的元素看到 token 未定義。</li>
           <li>安裝時的推導看到所有 token 檔都用同一個選擇器，會提出 <code>tokens.scope</code> 並附上證據。</li>
-          <li>升級只要更新並重新啟動；沒寫 <code>tokens.scope</code> 的專案看不到任何改變。主題區塊（深色）下一版支援。</li>
+          <li>升級只要更新並重新啟動；沒寫 <code>tokens.scope</code> 的專案看不到任何改變。主題區塊（深色）1.14.0 起支援。</li>
         </ul>
       </article>
       <article>
@@ -1023,7 +1036,7 @@
 <script>
 (() => {
   "use strict";
-  const GUIDE_VERSION = "1.13.0";
+  const GUIDE_VERSION = "1.14.0";
   const GUIDE_UPDATED = "2026-12-22";
 
   const $ = (sel, root = document) => root.querySelector(sel);

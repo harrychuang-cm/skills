@@ -8,6 +8,7 @@ import type { Draft, DraftStatus, IndexJson, PreviewStatePayload, SyncPayload } 
 import { resolve } from "./descriptor";
 import { withFreeze } from "./freeze";
 import { flattenStyleRules, resetStyle, ruleAt, styleByDevId, styleTextHash } from "./sheets";
+import { blockSelector } from "./tokens";
 
 type Params = Record<string, string>;
 /** `message` is a catalog key; the manager translates it. */
@@ -113,7 +114,9 @@ export class LivePreview {
     if (draft.op.type === "rebind-token") {
       const style = index.tokens.entry.devId ? styleByDevId(index.tokens.entry.devId) : null;
       if (!style) return { style: null, state: "missing", message: "draft.message.tokenSheetMissing" };
-      const decl = findRootDeclaration(style.textContent ?? "", draft.op.token, index.tokens.scope ?? ":root");
+      // The block of the draft: a theme rule (since 1.14.0) or the scope rule.
+      const selector = blockSelector(index, draft.op.theme);
+      const decl = selector ? findRootDeclaration(style.textContent ?? "", draft.op.token, selector) : null;
       if (!decl || decl === "ambiguous") return { style, state: "other", message: "draft.message.tokenNotUnique" };
       const value = normalizeValue(decl.value);
       if (value === before) return { style, state: "before", message: null };
@@ -168,8 +171,9 @@ export class LivePreview {
       const { draft } = entry;
       if (draft.op.type === "rebind-token") {
         const token = draft.op.token;
-        const scope = this.getIndex()?.tokens.scope ?? ":root";
-        const rules = flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === scope && flat.rule.style.getPropertyValue(token) !== "");
+        const index = this.getIndex();
+        const selector = index ? blockSelector(index, draft.op.theme) : null;
+        const rules = selector ? flattenStyleRules(style.sheet.cssRules).filter((flat) => flat.rule.selectorText === selector && flat.rule.style.getPropertyValue(token) !== "") : [];
         if (rules.length !== 1) failed.add(draft.id);
         else rules[0].rule.style.setProperty(token, draft.after);
         continue;

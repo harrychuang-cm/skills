@@ -150,7 +150,7 @@ export function validateBatch(body, limits, { internal = false } = {}) {
       return;
     }
     const common = ["id", "type", "fromToken", "toToken", "before", "after"];
-    if (op.type === "rebind-token") exactKeys(op, [...common, "token"], ["reason"], where);
+    if (op.type === "rebind-token") exactKeys(op, [...common, "token"], ["reason", "theme"], where);
     else exactKeys(op, [...common, "file", "rule", "declaration", "replacements"], ["reason"], where);
     string(op.id, `${where}.id`, limits, ID_PATTERN);
     if (ids.has(op.id)) fail("schema-invalid", `${where}.id is duplicated`);
@@ -167,6 +167,8 @@ export function validateBatch(body, limits, { internal = false } = {}) {
     }
     if (op.type === "rebind-token") {
       string(op.token, `${where}.token`, limits, TOKEN_NAME_PATTERN);
+      // Since 1.14.0: the theme block the declaration is in; absent for the scope rule.
+      if (op.theme !== undefined) string(op.theme, `${where}.theme`, limits, /^[a-z][a-z0-9-]{0,31}$/);
     } else {
       string(op.file, `${where}.file`, limits, /^[A-Za-z0-9_][A-Za-z0-9_./-]*\.css$/);
       if (op.file.split("/").some((part) => part === ".." || part === ".")) fail("schema-invalid", `${where}.file is malformed`);
@@ -208,7 +210,7 @@ function designToken(index, name, where) {
   return token;
 }
 
-/** The token's declarations in a top-level rule on the scope (:root unless the binding sets tokens.scope). */
+/** The token's declarations in a top-level rule on `scope`: the scope rule (:root unless the binding sets tokens.scope) or a theme rule. */
 function findTokenDecl(root, name, scope = ":root") {
   const matches = [];
   root.walkDecls(name, (decl) => {
@@ -477,18 +479,30 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
       // comp aliases sys; sys aliases ref when the binding opens the system tier. ref holds raw values.
       const targetTier = TARGET_TIER[token.tier];
       if (!targetTier || !token.writable) fail("tier-not-writable", `${where}: the ${token.tier} tier is not writable in this project`, { tier: token.tier });
-      if (token.duplicate) fail("duplicate-token-declaration", `${where}: ${op.token} is declared more than once`);
-      if (token.shape !== "single-var" || !token.alias || !token.inRoot) fail("unsupported-value-shape", `${where}: ${op.token} is not a single var() alias`);
-      if (to.tier !== targetTier) fail("tier-rule", `${where}: a ${token.tier} token must point to a ${targetTier} token`, { tier: token.tier, targetTier });
-      if (token.alias !== op.fromToken || token.declaredValue !== before) {
-        fail("stale-before", `${where}: ${op.token} is now ${token.declaredValue}`, { actual: token.declaredValue });
+      // Since 1.14.0 a theme names the block whose declaration is checked and rewritten; without one, the scope rule.
+      let declared = token;
+      let selector = config.tokens.scope;
+      if (op.theme !== undefined) {
+        const theme = (config.tokens.themes ?? []).find((t) => t.name === op.theme);
+        if (!theme) fail("locator-mismatch", `${where}: ${op.theme} is not a theme of tokens.themes`);
+        declared = token.themes.find((d) => d.theme === op.theme);
+        if (!declared) fail("locator-mismatch", `${where}: the ${op.theme} theme does not declare ${op.token}`);
+        selector = theme.selector;
+      } else if (token.themeOnly) {
+        fail("locator-mismatch", `${where}: ${op.token} is declared only in theme blocks`);
       }
-      const key = `token:${op.token}`;
+      if (declared.duplicate) fail("duplicate-token-declaration", `${where}: ${op.token} is declared more than once`);
+      if (declared.shape !== "single-var" || !declared.alias || (op.theme === undefined && !token.inRoot)) fail("unsupported-value-shape", `${where}: ${op.token} is not a single var() alias`);
+      if (to.tier !== targetTier) fail("tier-rule", `${where}: a ${token.tier} token must point to a ${targetTier} token`, { tier: token.tier, targetTier });
+      if (declared.alias !== op.fromToken || declared.declaredValue !== before) {
+        fail("stale-before", `${where}: ${op.token} is now ${declared.declaredValue}`, { actual: declared.declaredValue });
+      }
+      const key = `token:${op.token}${op.theme ? `@${op.theme}` : ""}`;
       if (targets.has(key)) fail("duplicate-target", `${where}: ${op.token} is targeted twice`);
       targets.add(key);
       const tier = config.tokens.tiers.find((t) => t.tier === token.tier);
       const entry = sourceFor(tier.source, "token-source");
-      const decls = findTokenDecl(entry.root, op.token, config.tokens.scope);
+      const decls = findTokenDecl(entry.root, op.token, selector);
       if (decls.length !== 1) fail("locator-mismatch", `${where}: ${op.token} is not declared exactly once in the source file`);
       entry.edits.push({ decl: decls[0], refIndex: 0, fromName: op.fromToken, toName: to.name, opId: op.id });
       results.push({
@@ -503,6 +517,7 @@ export function resolveOperations(batch, { config, postcss, index, internal = fa
         tier: token.tier,
         fromToken: op.fromToken,
         toToken: to.name,
+        ...(op.theme ? { theme: op.theme } : {}),
       });
       continue;
     }

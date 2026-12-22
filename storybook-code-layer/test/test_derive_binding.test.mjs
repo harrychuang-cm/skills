@@ -590,6 +590,53 @@ test("a scoped single token file (1.13.0): the draft names tokens.scope from its
   assert.equal("scope" in plain.binding.tokens, false);
 });
 
+test("a file with dark and day blocks (1.14.0): the draft lists tokens.themes in file order and resolves", async () => {
+  const { project } = singleFileProject();
+  const all = path.join(project, "src/tokens/all.css");
+  const base = fs.readFileSync(all, "utf8").replace(":root {", ".app-theme {");
+  fs.writeFileSync(all, `${base}.app-theme.app-theme--dark {\n  --fx-sys-color-primary: #101010;\n  color-scheme: dark;\n}\n.app-theme.app-theme--Day {\n  --fx-sys-color-primary: #fafafa;\n}\n`);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, result.issues.filter((i) => i.severity === "error")], [true, "proposed", []]);
+  assert.equal(result.binding.tokens.scope, ".app-theme");
+  assert.deepEqual(result.binding.tokens.themes, [
+    { name: "dark", selector: ".app-theme.app-theme--dark" },
+    { name: "day", selector: ".app-theme.app-theme--Day" },
+  ]);
+  const themeEvidence = byKey(result.evidence, "tokens.themes")[0].evidence;
+  assert.match(themeEvidence, /src\/tokens\/all\.css/);
+  assert.match(themeEvidence, /\.app-theme\.app-theme--dark/);
+  assert.match(themeEvidence, /\.app-theme\.app-theme--Day/);
+  // The tier counts read the base rule only.
+  assert.match(byKey(result.evidence, "tokens.entry")[0].evidence, /in one \.app-theme rule/);
+  const { resolveConfig } = await addon("server/config.mjs");
+  const config = resolveConfig(result.binding, { projectRoot: project });
+  assert.deepEqual(config.tokens.themes, result.binding.tokens.themes);
+  const { buildIndex } = await addon("server/index-builder.mjs");
+  const { loadPostcss } = await import("./helpers.mjs");
+  const index = buildIndex({ config, postcss: await loadPostcss() });
+  assert.deepEqual(index.tokenIndex.tokenEditing, { ok: true, problems: [] });
+  // Two classes that name the same theme get a suffix; a name that is not a valid theme name is cleaned.
+  fs.writeFileSync(all, `${base}.app-theme.dark {\n  --fx-sys-color-primary: #101010;\n}\n.app-theme.app-theme--dark {\n  --fx-sys-color-primary: #202020;\n}\n.app-theme.app-theme--High_Contrast {\n  --fx-sys-color-primary: #000;\n}\n`);
+  const named = await derive({ projectRoot: project });
+  assert.deepEqual(named.binding.tokens.themes.map((t) => t.name), ["dark", "dark-2", "high-contrast"]);
+  assert.doesNotThrow(() => resolveConfig(named.binding, { projectRoot: project }));
+});
+
+test("a later rule that is not a theme of the scope (1.14.0): the scope stays, tokens.themes is left out with a note", async () => {
+  const { project } = singleFileProject();
+  const all = path.join(project, "src/tokens/all.css");
+  const base = fs.readFileSync(all, "utf8").replace(":root {", ".app-theme {");
+  for (const extra of [".other-theme {\n  --fx-sys-color-primary: #101010;\n}\n", ".app-theme .card {\n  --fx-sys-color-primary: #101010;\n}\n", "@media (prefers-color-scheme: dark) {\n  .app-theme {\n    --fx-sys-color-primary: #101010;\n  }\n}\n"]) {
+    fs.writeFileSync(all, `${base}${extra}`);
+    const result = await derive({ projectRoot: project });
+    assert.equal(result.ok, true, JSON.stringify(result.issues));
+    assert.equal("themes" in result.binding.tokens, false, extra);
+    assert.equal(result.binding.tokens.scope, ".app-theme", "the first rule is still the scope");
+    const note = result.notes.find((n) => /src\/tokens\/all\.css/.test(n) && /not a theme block/.test(n));
+    assert.ok(note, `${extra}: ${JSON.stringify(result.notes)}`);
+  }
+});
+
 test("tier files on one class selector (1.13.0): the draft names it as tokens.scope", async () => {
   const { project } = fixtureProject();
   for (const name of ["tokens-ref.css", "tokens-sys.css", "tokens-comp.css"]) {

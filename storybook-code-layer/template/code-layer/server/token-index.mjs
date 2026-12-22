@@ -42,6 +42,10 @@ export function buildTokenIndex({ config, postcss }) {
   const prefix = config.tokens.prefix;
   // The selector the tokens are declared on (since 1.13.0; :root by default).
   const scope = config.tokens.scope ?? ":root";
+  // Theme blocks (since 1.14.0): top-level rules after the scope rule, one per configured theme.
+  const themes = config.tokens.themes ?? [];
+  const themeOfSelector = new Map(themes.map((t) => [t.selector, t.name]));
+  const themeDecls = [];
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
   const problems = [];
   const diagnostics = [];
@@ -92,7 +96,8 @@ export function buildTokenIndex({ config, postcss }) {
     tokenFiles = tiers.map((tier) => ({ id: `tokens:${tier.tier}`, role: "tier", tier: tier.tier, source: tier.source, mirror: tier.mirror, writable: tier.writable, tierOf: () => tier.tier }));
   }
 
-  // Token files: exactly one top-level rule each, on the scope; each token declared once.
+  // Token files: exactly one top-level rule each, on the scope, then at most one
+  // rule per configured theme; each token declared once in the scope rule.
   for (const tokenFile of tokenFiles) {
     const source = readCssSource(tokenFile.source);
     const fileId = tokenFile.id;
@@ -113,10 +118,26 @@ export function buildTokenIndex({ config, postcss }) {
       continue;
     }
     const root = postcss.parse(source.text);
-    const topRules = root.nodes.filter((n) => n.type === "rule");
+    const selectors = root.nodes.filter((n) => n.type === "rule").map((rule) => rule.selector.trim());
     const topAtRules = root.nodes.filter((n) => n.type === "atrule");
-    info.singleRoot = topRules.length === 1 && topRules[0].selector.trim() === scope && topAtRules.length === 0;
-    if (!info.singleRoot) problems.push(`${info.source} must contain exactly one top-level ${scope} rule`);
+    const baseAt = selectors.indexOf(scope);
+    const seenThemes = new Set();
+    let shapeOk = selectors.filter((selector) => selector === scope).length === 1 && topAtRules.length === 0;
+    selectors.forEach((selector, i) => {
+      if (selector === scope) return;
+      const theme = themeOfSelector.get(selector);
+      // A theme rule overrides the scope rule only after it, whatever its specificity: the order is required.
+      if (!theme || seenThemes.has(theme) || i < baseAt) shapeOk = false;
+      if (theme) seenThemes.add(theme);
+    });
+    info.singleRoot = shapeOk;
+    if (!info.singleRoot) {
+      problems.push(
+        themes.length > 0
+          ? `${info.source} must contain exactly one top-level ${scope} rule and, after it, at most one rule per theme of tokens.themes`
+          : `${info.source} must contain exactly one top-level ${scope} rule`,
+      );
+    }
     const untiered = new Set();
     root.walkDecls((decl) => {
       if (!decl.prop.startsWith("--")) return;
@@ -128,7 +149,14 @@ export function buildTokenIndex({ config, postcss }) {
         return;
       }
       const parent = decl.parent;
-      const inRoot = parent.type === "rule" && parent.parent?.type === "root" && parent.selector.trim() === scope;
+      const topLevel = parent.type === "rule" && parent.parent?.type === "root";
+      const theme = topLevel ? themeOfSelector.get(parent.selector.trim()) ?? null : null;
+      if (theme) {
+        // Recorded on the token once every scope rule is read.
+        themeDecls.push({ decl, tier, theme, fileId, info });
+        return;
+      }
+      const inRoot = topLevel && parent.selector.trim() === scope;
       const rawValue = decl.raws.value?.raw ?? decl.value;
       const existing = tokens.get(decl.prop);
       if (existing) {
@@ -158,7 +186,59 @@ export function buildTokenIndex({ config, postcss }) {
         variants: [],
         usedBy: [],
         aliasedBy: [],
+        themes: [],
+        themeOnly: false,
       });
+    });
+  }
+
+  // Theme declarations: a theme's value of a token of the scope rule, or a token only themes declare.
+  for (const { decl, tier, theme, fileId, info } of themeDecls) {
+    const rawValue = decl.raws.value?.raw ?? decl.value;
+    const line = decl.source.start.line;
+    let token = tokens.get(decl.prop);
+    if (!token) {
+      info.tokenCount += 1;
+      token = {
+        name: decl.prop,
+        tier,
+        source: "tier",
+        writable: singleFile ? writableTier(tier) : tiers.find((t) => t.tier === tier)?.writable === true,
+        fileId,
+        file: info.source,
+        line,
+        rawValue: null,
+        declaredValue: null,
+        shape: "raw",
+        alias: null,
+        important: false,
+        inRoot: false,
+        tierNameOk: tierOfName(decl.prop, prefix) === tier,
+        duplicate: false,
+        shadowedBy: [],
+        variants: [],
+        usedBy: [],
+        aliasedBy: [],
+        themes: [],
+        themeOnly: true,
+      };
+      tokens.set(decl.prop, token);
+    }
+    const existing = token.themes.find((d) => d.theme === theme);
+    if (existing) {
+      existing.duplicate = true;
+      diagnostics.push({ code: "duplicate-token-declaration", token: decl.prop, file: info.source, line, theme });
+      continue;
+    }
+    const shape = classifyValue(rawValue);
+    token.themes.push({
+      theme,
+      line,
+      rawValue,
+      declaredValue: normalizeValue(rawValue),
+      shape: shape.kind,
+      alias: shape.kind === "single-var" ? shape.name : null,
+      duplicate: false,
     });
   }
 
@@ -235,7 +315,7 @@ export function buildTokenIndex({ config, postcss }) {
       }
       seen.add(current.alias);
       const next = tokens.get(current.alias);
-      if (!next || next.rootless) {
+      if (!next || next.rootless || next.themeOnly) {
         resolution = "undefined";
         current = null;
         break;
@@ -243,6 +323,8 @@ export function buildTokenIndex({ config, postcss }) {
       current = next;
     }
     token.chain = chain;
+    // A token only themes declare has no value outside them.
+    if (token.themeOnly) resolution = "undefined";
     token.resolution = resolution;
     token.resolvedValue = resolution === "ok" && current ? current.declaredValue : null;
     token.kind = inferKind(token.resolvedValue);

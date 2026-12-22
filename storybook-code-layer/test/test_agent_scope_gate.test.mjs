@@ -129,3 +129,45 @@ test("one token file for all tiers (1.12.0): a change to a closed tier refuses t
     }
   }
 });
+
+test("theme blocks (1.14.0): token declarations are compared per block, so a change a theme block hides is still seen", async () => {
+  const body = (name) => {
+    const text = fs.readFileSync(path.join(FIXTURE_V1_ROOT, "workspace/tokens", name), "utf8");
+    return text.slice(text.indexOf("{") + 1, text.lastIndexOf("}"));
+  };
+  // The dark block declares a ref token again (written without the space, so each line is unique) and a comp token.
+  const dark = ".fx-theme.fx-theme--dark {\n  --fx-ref-color-red-60:#FE0B05;\n  --fx-comp-seal-shape: var(--fx-sys-shape-corner-md);\n}\n";
+  const all = `.fx-theme {${body("tokens-ref.css")}${body("tokens-sys.css")}${body("tokens-comp.css")}}\n${dark}`;
+  const ALL = "tokens/all.css";
+  const w = await agentWorkspace({
+    files: { [ALL]: all, "sb/tokens/all.css": all },
+    config: {
+      tokens: {
+        prefix: "fx",
+        scope: ".fx-theme",
+        themes: [{ name: "dark", selector: ".fx-theme.fx-theme--dark" }],
+        entry: { source: "../tokens/all.css", mirror: "tokens/all.css" },
+        tiers: [{ tier: "ref" }, { tier: "sys" }, { tier: "comp", writable: true }],
+        readonlySources: ["src/styles/chrome.css"],
+      },
+    },
+  });
+  const cases = [
+    { name: "the base ref value the dark block shadows", lines: [`@edit ${ALL} "  --fx-ref-color-red-60: #FE0B05;" "  --fx-ref-color-red-60: #00FF00;"`], expect: { state: "rejected", reasons: [["tier-not-writable", ALL]] } },
+    { name: "the dark block's ref value", lines: [`@edit ${ALL} "  --fx-ref-color-red-60:#FE0B05;" "  --fx-ref-color-red-60:#00FF00;"`], expect: { state: "rejected", reasons: [["tier-not-writable", ALL]] } },
+    { name: "a comp declaration moved from the dark block to the base", lines: [`@edit ${ALL} "  --fx-comp-seal-shape: var(--fx-sys-shape-corner-md);\\n}" "}"`], expect: { state: "rejected", reasons: [["token-set-changed", ALL]] } },
+    { name: "the dark block's comp alias re-pointed", lines: [`@edit ${ALL} "  --fx-comp-seal-shape: var(--fx-sys-shape-corner-md);" "  --fx-comp-seal-shape: var(--fx-sys-shape-corner-lg);"`], expect: { state: "imported" } },
+  ];
+  for (const c of cases) {
+    const { view, before, after } = await run(w, c.lines);
+    assert.equal(view.state, c.expect.state, `${c.name}: ${JSON.stringify(view.reasons)}`);
+    if (c.expect.reasons) {
+      assert.deepEqual(view.reasons.map((r) => [r.code, r.path]), c.expect.reasons, c.name);
+      assert.deepEqual(after, before, `${c.name}: a rejected run writes nothing`);
+    } else {
+      assert.notDeepEqual(after, before, c.name);
+      await w.engine.undo({ applyId: view.applyId });
+      assert.deepEqual(treeHashes(w.ws), before, `${c.name}: undone exactly`);
+    }
+  }
+});

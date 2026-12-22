@@ -1,8 +1,9 @@
 // Token chains as the page actually resolves them: for each link, which rule
 // wins on the scope element (:root unless the binding sets tokens.scope),
-// compared with where the index says the token lives. A theme rule that wins
-// marks the link "overridden".
-import type { ChainLink, IndexJson, TokenItem } from "../shared/protocol";
+// compared with where the index says the token lives. A configured theme block
+// that wins (since 1.14.0) is the link's block and its alias continues the
+// chain; any other rule that wins marks the link "overridden".
+import type { ChainLink, IndexJson, ThemeDeclaration, TokenItem } from "../shared/protocol";
 import { normalizeValue } from "../shared/value-refs.mjs";
 import { candidatesFor, type SheetEntry } from "./cascade";
 
@@ -20,11 +21,30 @@ export function scopeElementOf(element: Element, scope: string): Element | null 
   return scope === ":root" ? document.documentElement : element.closest(scope);
 }
 
+/** A token's declaration in a block: a theme's, or the scope rule's (null when only themes declare it). */
+export type BlockDeclaration = { theme: string | null; line: number; declaredValue: string | null; shape: string; alias: string | null; duplicate: boolean };
+
+export function declarationIn(token: TokenItem, theme: string | null): BlockDeclaration | null {
+  if (theme) {
+    const found: ThemeDeclaration | undefined = (token.themes ?? []).find((d) => d.theme === theme);
+    return found ? { theme, line: found.line, declaredValue: found.declaredValue, shape: found.shape, alias: found.alias, duplicate: found.duplicate } : null;
+  }
+  if (token.themeOnly) return null;
+  return { theme: null, line: token.line, declaredValue: token.declaredValue, shape: token.shape, alias: token.alias, duplicate: token.duplicate };
+}
+
+/** The selector of a block: a theme's, or the scope (null for a theme the index does not list). */
+export function blockSelector(index: IndexJson, theme: string | null | undefined): string | null {
+  if (!theme) return index.tokens.scope ?? ":root";
+  return (index.tokens.themes ?? []).find((t) => t.name === theme)?.selector ?? null;
+}
+
 export class TokenResolver {
   // Per trace (see beginTrace): the page may change classes between selections.
   private candidates = new WeakMap<Element, ReturnType<typeof candidatesFor>>();
   private found = new WeakMap<Element, Map<string, { decl: EffectiveDecl; node: Element } | null>>();
   private readonly scope: string;
+  private readonly themes: Array<{ name: string; selector: string }>;
 
   constructor(
     private readonly index: IndexJson,
@@ -32,6 +52,19 @@ export class TokenResolver {
     private readonly entries: SheetEntry[],
   ) {
     this.scope = index.tokens.scope ?? ":root";
+    this.themes = index.tokens.themes ?? [];
+  }
+
+  /** Whether the binding lists theme blocks. */
+  get hasThemes(): boolean {
+    return this.themes.length > 0;
+  }
+
+  /** The configured themes active on `element`'s scope element, in binding order. */
+  activeThemes(element: Element): string[] {
+    const at = this.scopeElementOf(element);
+    if (!at) return [];
+    return this.themes.filter((theme) => at.matches(theme.selector)).map((theme) => theme.name);
   }
 
   /** Forget what the page looked like at the previous selection. */
@@ -87,18 +120,18 @@ export class TokenResolver {
     return null;
   }
 
-  /** The chain of `name` as the page resolves it for `element`: read on its scope element. */
+  /** The chain of `name` as the page resolves it for `element`: read on its scope element, block by block. */
   chain(name: string, element: Element): ChainLink[] {
     const links: ChainLink[] = [];
-    const first = this.tokens.get(name);
-    const names = [name, ...(first?.chain ?? [])];
     const scopeElement = this.scopeElementOf(element);
     const at = scopeElement ?? document.documentElement;
     const live = getComputedStyle(at);
-    for (const linkName of names) {
+    const seen = new Set<string>();
+    let linkName: string | null = name;
+    while (linkName !== null) {
       const token = this.tokens.get(linkName);
       if (!token) {
-        links.push({ name: linkName, tier: null, file: null, line: null, value: null, status: "not-a-token", overriddenBy: null });
+        links.push({ name: linkName, tier: null, file: null, line: null, value: null, status: "not-a-token", overriddenBy: null, theme: null });
         break;
       }
       // A design token is declared on the scope element itself; a read-only source may declare on :root or the scope.
@@ -106,16 +139,20 @@ export class TokenResolver {
       const effective = hit?.decl ?? null;
       let status: ChainLink["status"] = "ok";
       let overriddenBy: ChainLink["overriddenBy"] = null;
+      let theme: string | null = null;
       if (token.rootless || !effective) {
         status = "undefined";
       } else {
         const devId = effective.entry?.devId ?? "";
         const selector = normalizeValue(effective.selector);
+        const block = selector === this.scope ? null : this.themes.find((t) => t.selector === selector)?.name;
         const expected =
           token.source === "tier"
-            ? devId === this.index.tokens.entry.devId && selector === this.scope && hit!.node === scopeElement
+            ? devId === this.index.tokens.entry.devId && hit!.node === scopeElement && block !== undefined && declarationIn(token, block) !== null
             : devId.endsWith(`/${token.file}`) && (selector === ":root" || selector === this.scope);
-        if (!expected) {
+        if (expected) {
+          theme = token.source === "tier" ? block ?? null : null;
+        } else {
           status = "overridden";
           const known = token.shadowedBy.find((s) => s.selector === selector);
           overriddenBy = known
@@ -123,16 +160,22 @@ export class TokenResolver {
             : { file: effective.entry?.label ?? STYLE_ATTRIBUTE, line: null, selector: effective.selector };
         }
       }
+      // The block in effect names the line and the next link; an overridden link follows the scope rule as before.
+      const declared = token.source === "tier" ? declarationIn(token, theme) : null;
       links.push({
         name: linkName,
         tier: token.tier,
         file: token.file,
-        line: token.line,
+        line: declared?.line ?? token.line,
         value: live.getPropertyValue(linkName).trim() || null,
         status,
         overriddenBy,
+        theme,
       });
       if (status === "undefined") break;
+      seen.add(linkName);
+      const next: string | null = (declared ?? token).alias ?? null;
+      linkName = next && !seen.has(next) ? next : null;
     }
     return links;
   }

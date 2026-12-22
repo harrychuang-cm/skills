@@ -79,6 +79,10 @@ export const en: Record<keyof typeof zhHant, string> = {
   "reach.component-token": "This component",
   "reach.system-token": "Whole system",
   "reach.impact": "Affects {components} component(s)",
+  "reach.block.theme": "Writes the {theme} theme block: only the {theme} theme changes",
+  "reach.block.baseActive": "The {theme} theme does not override this token: the change goes to the base block, so {themes} change",
+  "reach.block.base": "Writes the base block; the themes that do not override this token change too: {themes}",
+  "reach.block.baseOnly": "Writes the base block: every theme overrides this token, so only the base look changes",
   "pop.close": "Close",
   "pop.stepDown": "One step down",
   "pop.stepUp": "One step up",
@@ -94,6 +98,8 @@ export const en: Record<keyof typeof zhHant, string> = {
   "header.copied": "Copied",
   "header.copyTitle": "Copy an object reference; paste it to an AI assistant so it knows which element you mean",
   "header.noComponent": "(not a component)",
+  "header.theme": "Theme: {theme}",
+  "header.themeBase": "base",
   "header.breadcrumb": "Location",
   "header.children": "Children",
   "header.componentBoundary": "Component root",
@@ -175,6 +181,7 @@ export const en: Record<keyof typeof zhHant, string> = {
   "chain.overridden": "(overridden by {file})",
   "chain.undefined": "(undefined)",
   "chain.notAToken": "(not in the token index)",
+  "chain.theme": "in the {theme} block",
   "source.style-attribute": "style attribute",
 
   // Read-only reasons

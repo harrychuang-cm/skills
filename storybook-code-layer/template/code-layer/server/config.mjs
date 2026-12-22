@@ -33,6 +33,9 @@ const SCENE_SWAP_DEFAULTS = { maxLines: 30 };
 export const LOCALES = ["zh-Hant", "en"];
 /** A token scope (since 1.13.0): `:root`, or an optional element name followed by classes and ids. */
 export const SCOPE_PATTERN = /^(?::root|[a-zA-Z][a-zA-Z0-9-]*(?:[.#][A-Za-z_-][\w-]*)*|(?:[.#][A-Za-z_-][\w-]*)+)$/;
+// A theme block (since 1.14.0): a compound selector on the scope element itself, with at least one class or id.
+export const THEME_SELECTOR_PATTERN = /^(?:[a-zA-Z][a-zA-Z0-9-]*|:root)?(?:[.#][A-Za-z_-][\w-]*)+$/;
+export const THEME_NAME_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
 export const DEFAULT_PAIRING = { containerSuffix: "-container-color", contentSuffix: "-text-color" };
 
 function requireType(value, type, where) {
@@ -76,7 +79,7 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   // Since 1.11.0 tokens and 3D writes (scene.write, scene.swap) may share one
   // binding: an AI request follows what is selected, an element or a 3D object.
   if (tokens) {
-    onlyKeys(tokens, ["prefix", "scope", "entry", "tiers", "readonlySources"], "config.tokens");
+    onlyKeys(tokens, ["prefix", "scope", "themes", "entry", "tiers", "readonlySources"], "config.tokens");
     requireType(tokens.prefix, "string", "config.tokens.prefix");
     requireType(tokens.entry, "object", "config.tokens.entry");
     // Since 1.13.0 the tokens may be declared on a selector other than :root. Only
@@ -85,6 +88,27 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
     // compare it as a string.
     if (tokens.scope !== undefined && (typeof tokens.scope !== "string" || !SCOPE_PATTERN.test(tokens.scope))) {
       throw new ConfigError("config.tokens.scope must be :root or one compound selector of an element name, classes and ids");
+    }
+    // Since 1.14.0 theme blocks of the token files: each a compound selector that
+    // the scope element itself matches when the theme is active.
+    if (tokens.themes !== undefined) {
+      if (!Array.isArray(tokens.themes) || tokens.themes.length < 1 || tokens.themes.length > 8) {
+        throw new ConfigError("config.tokens.themes must list 1 to 8 themes");
+      }
+      const names = new Set();
+      const selectors = new Set([tokens.scope ?? ":root"]);
+      tokens.themes.forEach((theme, i) => {
+        const where = `config.tokens.themes[${i}]`;
+        requireType(theme, "object", where);
+        onlyKeys(theme, ["name", "selector"], where);
+        if (typeof theme.name !== "string" || !THEME_NAME_PATTERN.test(theme.name)) throw new ConfigError(`${where}.name must be lowercase letters, digits and hyphens, starting with a letter`);
+        if (typeof theme.selector !== "string" || !THEME_SELECTOR_PATTERN.test(theme.selector)) throw new ConfigError(`${where}.selector must be one compound selector of classes and ids (optionally after an element name or :root)`);
+        if (theme.selector === (tokens.scope ?? ":root")) throw new ConfigError(`${where}.selector is the scope`);
+        if (names.has(theme.name)) throw new ConfigError(`${where}.name is used twice`);
+        if (selectors.has(theme.selector)) throw new ConfigError(`${where}.selector is used twice`);
+        names.add(theme.name);
+        selectors.add(theme.selector);
+      });
     }
   }
   const entry = tokens ? tokens.entry : null;
@@ -227,6 +251,7 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
       ? {
           prefix: tokens.prefix,
           scope: tokens.scope ?? ":root",
+          themes: (tokens.themes ?? []).map((theme) => ({ name: theme.name, selector: theme.selector })),
           entry: {
             source: abs(entry.source, "config.tokens.entry.source"),
             mirror: entry.mirror ? abs(entry.mirror, "config.tokens.entry.mirror") : null,

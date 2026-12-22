@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Browser checks for a binding with tokens and 3D writes (template 1.11.0): in
+// Browser checks for a binding with tokens and 3D writes (template 1.11.0; theme blocks 1.14.0): in
 // one story, an element's token row is changed, applied and undone through the
 // panel, and a placed 3D object is resized and undone; both selections offer
 // the AI control; the two kinds of entry share one undo stack. Trusted input
@@ -26,6 +26,16 @@
 // the index; CODE_LAYER_COMBINED_OUTSIDE (unset: B10 is skipped) selects an element of the
 // first story that uses the component token outside every scope element: its chain must
 // say the token is undefined there (1.13.0).
+// CODE_LAYER_COMBINED_THEME_CLASS (unset: B11–B13 are skipped) is the class that, added to the
+// scope element of the first story's element, makes the theme CODE_LAYER_COMBINED_THEME (dark)
+// active (1.14.0): its tokens.themes selector is the scope plus this class. The theme block
+// overrides CODE_LAYER_COMBINED_THEME_TOKEN (--lw-sys-color-on-surface-variant: the system token
+// the component token is bound to) with CODE_LAYER_COMBINED_THEME_FROM (--lw-ref-palette-neutral90),
+// drawn CODE_LAYER_COMBINED_THEME_RGB (rgb(233, 225, 220)); B12 re-binds it there to
+// CODE_LAYER_COMBINED_THEME_TO (--lw-ref-palette-primary40, CODE_LAYER_COMBINED_THEME_TO_RGB
+// rgb(61, 111, 180)), and B13, without the theme, re-binds its base declaration to
+// CODE_LAYER_COMBINED_BASE_TO (--lw-ref-palette-neutral10, CODE_LAYER_COMBINED_BASE_TO_RGB
+// rgb(42, 36, 32)). The binding's sys tier must be writable.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -51,6 +61,15 @@ const SIZE = env("SIZE", "1.2");
 const OTHER_STORY = env("OTHER_STORY", null);
 const SCOPE = env("SCOPE", ":root");
 const OUTSIDE = env("OUTSIDE", null);
+const THEME_CLASS = env("THEME_CLASS", null);
+const THEME = env("THEME", "dark");
+const THEME_TOKEN = env("THEME_TOKEN", "--lw-sys-color-on-surface-variant");
+const THEME_FROM = env("THEME_FROM", "--lw-ref-palette-neutral90");
+const THEME_RGB = env("THEME_RGB", "rgb(233, 225, 220)");
+const THEME_TO = env("THEME_TO", "--lw-ref-palette-primary40");
+const THEME_TO_RGB = env("THEME_TO_RGB", "rgb(61, 111, 180)");
+const BASE_TO = env("BASE_TO", "--lw-ref-palette-neutral10");
+const BASE_TO_RGB = env("BASE_TO_RGB", "rgb(42, 36, 32)");
 const TEMPLATE_VERSION = JSON.parse(fs.readFileSync(new URL("../template/code-layer/package.json", import.meta.url), "utf8")).version;
 const args = process.argv.slice(2);
 const headed = args.includes("--headed");
@@ -213,6 +232,8 @@ async function pickToken(rowId, search, token) {
   if (!(await inManager(`return !!document.querySelector('[data-code-layer-picker="${rowId}"]')`))) await click(page, row.x, row.y);
   await waitFor(() => managerRect(`[data-code-layer-picker="${rowId}"]`), { label: `picker ${rowId}` });
   await waitFor(() => inManager(`return document.querySelector('[data-code-layer-picker="${rowId}"]')?.getAttribute("data-probe") === "confirmed"`), { label: "probe confirmed", timeout: 20000 });
+  // A click on a scope moves the focus off the search field.
+  await inManager(`document.querySelector('[data-code-layer-picker="${rowId}"] input').focus(); return true;`);
   await page.send("Input.insertText", { text: search });
   let last = -1;
   await waitFor(async () => {
@@ -225,6 +246,69 @@ async function pickToken(rowId, search, token) {
   await mouse(page, "mouseMoved", option.x, option.y);
   await click(page, option.x, option.y);
 }
+
+/** The search text that finds a token in the picker: its name without the prefix, tier and group. */
+const searchFor = (token) => token.replace(/^--[a-z]+-(?:ref|sys|comp)-(?:color-|palette-)?/, "");
+
+/** Open the row's popover (its token list is there once the scope is known). */
+async function openRow(rowId) {
+  const row = await waitFor(() => managerRect(`[data-code-layer-row="${rowId}"]`), { label: `row ${rowId}` });
+  if (!(await inManager(`return !!document.querySelector('[data-code-layer-picker="${rowId}"]')`))) await click(page, row.x, row.y);
+  await waitFor(() => managerRect(`[data-code-layer-picker="${rowId}"]`), { label: `picker ${rowId}` });
+}
+
+/** Choose where the row's change is written; a system token asks to confirm first. */
+async function chooseScope(scopeId) {
+  const selector = `[data-code-layer-scope="${scopeId}"]`;
+  const chosen = () => inManager(`return document.querySelector('${selector}')?.getAttribute("aria-checked") === "true"`);
+  if (await chosen()) return;
+  await clickSelector(selector, `scope ${scopeId}`);
+  if (scopeId === "system-token") await clickAction("scope-confirm");
+  await waitFor(chosen, { label: `scope ${scopeId} chosen` });
+}
+
+/** The note under the scopes that says which block the change is written in (1.14.0). */
+const blockNote = () => inManager(`const n = document.querySelector("[data-code-layer-block]"); return n ? { block: n.getAttribute("data-code-layer-block"), text: n.textContent } : null;`);
+
+/** The theme the element header names (1.14.0), and the trace's own reading. */
+const headerTheme = async () => ({
+  header: await inManager(`const e = document.querySelector("[data-code-layer-theme]"); return e ? { value: e.getAttribute("data-code-layer-theme"), text: e.textContent } : null;`),
+  trace: await inPreview(page, `return w.__CODE_LAYER__.lastTrace?.theme ?? null;`),
+});
+
+/** Add or remove the theme class on the scope element of the first story's element. */
+const setTheme = (on) =>
+  inPreview(page, `const el = d.querySelector(${JSON.stringify(ELEMENT)})?.closest(${JSON.stringify(SCOPE)}); if (!el) return null; el.classList.toggle(${JSON.stringify(THEME_CLASS)}, ${on ? "true" : "false"}); return el.className;`);
+
+/**
+ * Load a story's own preview URL in a fresh preview document: one that applied a draft of a token
+ * does not preview a new draft of the same token again, even after the undo.
+ */
+async function freshStory(storyId) {
+  await inManager(`const w = document.getElementById("storybook-preview-iframe").contentWindow; const u = new URL(w.location.href); u.searchParams.set("id", ${JSON.stringify(storyId)}); w.location.replace(u.href); return true;`);
+  await delayMs(500);
+  await waitFor(() => inPreview(page, `const r = w.__CODE_LAYER__; return !!(r && r.index && r.effective.state === "active")`), { timeout: 90000, label: `${storyId} active again` });
+  // The panel restores the story's last selection once the runtime is active: select after that.
+  await delayMs(2500);
+}
+
+/** Apply the one draft, check the file, undo, check every byte is back; returns the two report states. */
+async function applyAndUndo(tokensBefore, expected, appliedRgb, backRgb) {
+  await clickAction("apply");
+  const applied = await waitSeen(report, (r) => r.mode === "apply" && ["verified", "written-not-observable"].includes(r.status), "apply report", 30000);
+  assert.equal(fs.readFileSync(TOKENS, "utf8"), expected);
+  await waitSeen(color, (c) => c === appliedRgb, `the element drawn in ${appliedRgb}`);
+  await clickAction("undo");
+  const undone = await waitSeen(report, (r) => r.mode === "undo" && ["verified", "written-not-observable"].includes(r.status), "undo report", 30000);
+  await waitFor(() => fs.readFileSync(TOKENS).equals(tokensBefore), { label: `${TOKEN_FILE} restored` });
+  await waitSeen(color, (c) => c === backRgb, `the element drawn in ${backRgb} again`);
+  return `${applied.status}, undo ${undone.status}`;
+}
+
+const lineOf = (text, needle) => {
+  assert.equal(text.split(needle).length - 1, 1, `${needle} occurs once in ${TOKEN_FILE}`);
+  return text.slice(0, text.indexOf(needle)).split("\n").length;
+};
 
 // ---- the stage ----------------------------------------------------------------------
 
@@ -381,6 +465,75 @@ async function main() {
         assert.ok(seen.chain, `a row of ${OUTSIDE} shows the chain of ${COMP}`);
         assert.deepEqual(seen.chain[0], [COMP, "undefined"], JSON.stringify(seen.chain));
         return `${OUTSIDE}: ${COMP} ${seen.chain[0][1]}`;
+      });
+    }
+
+    if (THEME_CLASS) {
+      const text = tokensBefore.toString("utf8");
+      await check(`B11 the ${THEME} theme on the scope element: the header names it; the component token is written in the base block, which ${THEME} inherits`, async () => {
+        await freshStory(STORY);
+        assert.ok(await setTheme(true), `${ELEMENT} has a ${SCOPE} element`);
+        const trace = await selectElement();
+        const id = trace?.rows.find((row) => row.text)?.id ?? null;
+        assert.ok(id, `a row names ${COMP}`);
+        const seen = await waitSeen(headerTheme, (h) => h.header?.value === THEME, `the header names ${THEME}`);
+        assert.deepEqual(seen.trace, { active: [THEME] });
+        assert.match(seen.header.text, new RegExp(`(?:Theme: |主題：)${THEME}`));
+        assert.equal(await color(), THEME_RGB, `${THEME_TOKEN} is drawn from the ${THEME} block`);
+        await openRow(id);
+        await chooseScope("component-token");
+        const note = await waitSeen(blockNote, (n) => n.block === "base", "the base block note");
+        assert.ok(note.text.includes(THEME), note.text);
+        await pickToken(id, searchFor(TO), TO);
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].id, `token:${COMP}`);
+        const line = lineOf(text, `${COMP}: var(${FROM})`);
+        const result = await applyAndUndo(tokensBefore, text.replace(`${COMP}: var(${FROM})`, `${COMP}: var(${TO})`), TO_RGB, THEME_RGB);
+        await shot("theme-base");
+        return `header "${seen.header.text.trim()}"; note "${note.text}"; line ${line}; ${result}`;
+      });
+
+      await check(`B12 the ${THEME} theme: a system token its block overrides is written in that block only`, async () => {
+        const trace = await selectElement();
+        const id = trace?.rows.find((row) => row.text)?.id ?? null;
+        await openRow(id);
+        await chooseScope("system-token");
+        const note = await waitSeen(blockNote, (n) => n.block === THEME, `the ${THEME} block note`);
+        await pickToken(id, searchFor(THEME_TO), THEME_TO);
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].id, `token:${THEME_TOKEN}@${THEME}`);
+        const needle = `${THEME_TOKEN}: var(${THEME_FROM})`;
+        const line = lineOf(text, needle);
+        await shot("theme-block");
+        const result = await applyAndUndo(tokensBefore, text.replace(needle, `${THEME_TOKEN}: var(${THEME_TO})`), THEME_TO_RGB, THEME_RGB);
+        return `note "${note.text}"; draft ${list[0].id}; line ${line}; ${result}`;
+      });
+
+      await check(`B13 without the theme: the system token is written in the base block, which every theme overrides; the component token's note names ${THEME}`, async () => {
+        await setTheme(false);
+        const trace = await selectElement();
+        const id = trace?.rows.find((row) => row.text)?.id ?? null;
+        const seen = await waitSeen(headerTheme, (h) => h.header?.value === "base", "the header names the base");
+        assert.deepEqual(seen.trace, { active: [] });
+        assert.equal(await color(), FROM_RGB);
+        await openRow(id);
+        await chooseScope("system-token");
+        const note = await waitSeen(blockNote, (n) => n.block === "base", "the base block note");
+        assert.equal(note.text.includes(THEME), false, `${THEME} overrides the token: ${note.text}`);
+        await pickToken(id, searchFor(BASE_TO), BASE_TO);
+        const list = await waitSeen(drafts, (l) => l.length === 1 && l[0].status === "previewing", "one previewing draft");
+        assert.equal(list[0].id, `token:${THEME_TOKEN}`);
+        const base = new RegExp(`${THEME_TOKEN}: var\\((--[\\w-]+)\\)`).exec(text);
+        assert.ok(base && base[1] !== THEME_FROM, `the base block declares ${THEME_TOKEN} first`);
+        const result = await applyAndUndo(tokensBefore, text.replace(base[0], `${THEME_TOKEN}: var(${BASE_TO})`), BASE_TO_RGB, FROM_RGB);
+        // The component token, which no theme overrides: its note names the themes that change with the base block.
+        const again = await selectElement();
+        const compRow = again?.rows.find((row) => row.text)?.id ?? null;
+        await openRow(compRow);
+        await chooseScope("component-token");
+        const compNote = await waitSeen(blockNote, (n) => n.block === "base" && n.text.includes(THEME), `the base block note names ${THEME}`);
+        assert.ok(fs.readFileSync(TOKENS).equals(tokensBefore), `${TOKEN_FILE} untouched`);
+        return `header "${seen.header.text.trim()}"; note "${note.text}"; line ${lineOf(text, base[0])}; ${result}; component token: "${compNote.text}"`;
       });
     }
 
