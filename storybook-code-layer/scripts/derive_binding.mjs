@@ -525,6 +525,12 @@ export async function derive({ projectRoot }) {
 
   // ---- scene (a project that also renders three.js) ---------------------------------------
   const scene = await deriveScene({ project, packageJson, rel, evidence, needsConfirmation, notes });
+  if (scene) {
+    // Since 1.11.0 a binding with tokens may also write 3D objects: proposed from the same evidence as for a
+    // scene-only project, and left out of the binding like there.
+    await deriveSceneWrite({ project, packageJson, scene, rel, evidence, needsConfirmation, notes });
+    deriveSceneSwap({ project, scene, rel, evidence, needsConfirmation, notes });
+  }
 
   // ---- the draft -----------------------------------------------------------------------
   evidence.push({ key: "projectId", value: projectId, evidence: packageJson.name ? `from the package name "${packageJson.name}"` : "from the folder name" });
@@ -626,7 +632,7 @@ function perObjectFolder(files, objects, extensions) {
 }
 
 /**
- * `scene.write` for a scene-only proposal: AI edits of 3D objects. Proposed only from evidence
+ * `scene.write` for a proposal with a scene (scene-only, or with tokens since 1.11.0): AI edits of 3D objects. Proposed only from evidence
  * (a .blend source per object, a package.json script that runs Blender with an export script,
  * a Blender executable on this machine) and never put into the binding: it is added, with the
  * agent key, only when the person asks for AI edits of 3D objects and agrees to what they cost.
@@ -718,7 +724,7 @@ async function deriveSceneWrite({ project, packageJson, scene, rel, evidence, ne
 const CODE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mts", ".mjs"];
 
 /**
- * `scene.swap` for a scene-only proposal: swapping a placed object for another listed one. Proposed when the
+ * `scene.swap` for a proposal with a scene (scene-only, or with tokens since 1.11.0): swapping a placed object for another listed one. Proposed when the
  * project has an object list, its own typescript package (the code is parsed with it) and a source folder;
  * with a picture per object and a three-number size per entry, the preview and size settings come along.
  */

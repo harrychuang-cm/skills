@@ -81,8 +81,8 @@ function MaterialRows({ material, index, dev }: { material: SceneMaterialInfo; i
 }
 
 export function SceneSections({ scene, dev }: { scene: SceneTrace; dev: boolean }) {
-  // AI runs that change 3D objects are set up and ready: the note says how colors change instead of "read-only".
-  const sceneAgent = useStore((st) => st.agent.status?.scope === "scene" && st.agent.status.ready);
+  // AI color edits of 3D objects are set up and ready: the note says how colors change instead of "read-only".
+  const sceneAgent = useStore((st) => Boolean(st.agent.status?.ready && st.agent.status.kinds?.edit));
   // Only swaps (scene.swap without scene.write): colors stay read-only, objects can be swapped below.
   const swapOnly = useStore((st) => Boolean(st.agent.status?.kinds && !st.agent.status.kinds.edit && st.agent.status.kinds.swap));
   return (

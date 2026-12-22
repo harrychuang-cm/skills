@@ -52,7 +52,10 @@ test("the binding: scene.swap with files, preview and size; refusals", () => {
   refuse({ ...scene, swap: { ...SWAP, size: { width: 0, height: 2 } } }, /size\.key must be a property name/);
   refuse({ ...scene, swap: { ...SWAP, size: { key: "size", width: 16, height: 2 } } }, /index from 0 to 15/);
   refuse({ ...scene, swap: { ...SWAP, extra: true } }, /extra/);
-  assert.throws(() => resolveConfig({ ...binding, tokens: {} }, { projectRoot: project, configFile }), /scene\.swap is for a binding without tokens/);
+  // Since 1.11.0 a binding with tokens may also have scene.swap (test_combined_binding covers the rest).
+  const tokens = { prefix: "md", entry: { source: "tokens/index.css" }, tiers: [{ tier: "ref", source: "tokens/ref.css", writable: false }] };
+  const combined = resolveConfig({ ...binding, tokens, components: { roots: ["src"], classPrefixes: ["md-"] } }, { projectRoot: project, configFile });
+  assert.ok(combined.tokens && combined.scene.swap, "tokens and scene.swap together");
 });
 
 test("which files: brace globs, the files they match now, never node_modules or the state directory", () => {

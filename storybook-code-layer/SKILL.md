@@ -50,8 +50,8 @@ person asks what they are installing:
   existing files in an allowed set are imported, as one apply that undo puts
   back byte for byte.
 - 3D objects through AI requests (since 1.7.0, off until enabled, see
-  section 6): in a project without a token system whose objects are built
-  from Blender sources, a request may change only the color of existing
+  section 6): in a project whose objects are built from Blender sources, a
+  request may change only the color of existing
   palette entries and which token's material a part uses. Blender applies it
   to the affected objects' `.blend` files in the copy, the project's export
   runs there, and the sources, models and pictures come back as one apply.
@@ -66,6 +66,12 @@ person asks what they are installing:
   "Size" finds the same places and, where the code writes the size as one
   number, rewrites only that number at once; the canvas keeps the object
   selected, and undo puts every byte back.
+- Tokens and 3D objects in one binding (since 1.11.0): a binding with
+  `tokens` may also have `scene.write` and `scene.swap`. An AI request
+  follows what is selected: a request about an element is checked by the
+  token rules, a request about a 3D object by the 3D rules. Token applies,
+  swaps, resizes and AI results share one undo history (newest first,
+  whatever their kind), one write lock and one AI request at a time.
 
 Anything else (adding a token, creating files, restructuring markup) is for a
 person or an AI assistant to do in the source; the inspector's "copy object
@@ -122,8 +128,8 @@ output contains nothing of it.
 - Storybook 10 with a Vite-based framework (`@storybook/*-vite`), not using CSF factories (`defineMain` / `definePreview`). Storybook 11 is reported as `storybook-version-partly-verified`: selection and inspection, 3D included, are verified with 11.0; token writes only with 10.
 - For editing: design tokens as CSS custom properties in three tiers, `--<prefix>-ref-*`, `--<prefix>-sys-*`, `--<prefix>-comp-*`, one file per tier, imported in that order by one entry stylesheet that the Storybook preview loads; component stylesheets that reference them with `var(--…)`; component markup that marks its root with `data-component`.
 - For 3D inspection (since 1.6.0): `three` among the project's dependencies. Nothing in the project changes: Code Layer finds the scenes through three's own developer-tools hook. A project with three and no token system gets a scene-only binding: everything is read-only, and the server has no write route.
-- For 3D edits through AI requests (since 1.7.0): a scene-only binding (no `tokens`), a Blender executable on the machine, one `.blend` source per listed object, and an export script that Blender runs in the background (`-P <script> -- <object names>`) and that regenerates each object's `.glb` from its source. Material names must follow `^prefix(.+)suffix$` so a token's material can be named. Everything the export reads or writes must be inside the workspace root.
-- For swapping 3D objects (since 1.8.0): a scene-only binding with `scene.components`, the project's own `typescript` package (Code Layer parses the story's modules with it; it bundles no parser), and stories that place objects by their listed names as string literals (`['sheep', 0.95]`, `{ name: 'bed', scale: 1.5 }`, `<Model name="sheep" scale={0.9} />`).
+- For 3D edits through AI requests (since 1.7.0): a binding with `scene` (scene-only, or since 1.11.0 beside `tokens`), a Blender executable on the machine, one `.blend` source per listed object, and an export script that Blender runs in the background (`-P <script> -- <object names>`) and that regenerates each object's `.glb` from its source. Material names must follow `^prefix(.+)suffix$` so a token's material can be named. Everything the export reads or writes must be inside the workspace root.
+- For swapping and resizing 3D objects (since 1.8.0 and 1.10.0): a binding with `scene.components` (scene-only, or since 1.11.0 beside `tokens`), the project's own `typescript` package (Code Layer parses the story's modules with it; it bundles no parser), and stories that place objects by their listed names as string literals (`['sheep', 0.95]`, `{ name: 'bed', scale: 1.5 }`, `<Model name="sheep" scale={0.9} />`).
 - A Chromium-based browser for the people who use the inspector. Other browsers are decided by a capability check at run time: when a required platform feature is missing the tool stays suspended and says which one.
 - Node.js 20.19 or newer for the scripts (verified with 24).
 
@@ -147,9 +153,9 @@ Go through **every** item of `needsConfirmation` with the person, in plain langu
 - `postApply` — commands that regenerate derived documents after each apply. Each needs an `id`, `writes` (paths outside the Storybook root) and a `cwd`. They run after the write; a failure does not undo it.
 - `components.roots`, `components.classPrefixes`, `tokens.prefix` — when listed.
 - `scene.materialToken`, `scene.palette`, `scene.components` — in a project that depends on three. `materialToken` is a regular expression whose first group is the token name read from a material name (`^clay-(.+)$`); `palette` is the file (and, for a file with several, the named block: a Python dict, a JS object or a CSS rule) holding the named colors; `components` is the list naming the objects (a JSON file whose keys are object names, or `names` inline). The facts list the alternatives the derivation found; a wrong palette shows wrong tokens, never writes.
-- `scene.write` — in a scene-only proposal, when a folder holds a `.blend` for most listed objects and a `package.json` script runs Blender with a Python script. It is **never in the drafted binding**: it belongs only beside the `agent` key, after the person agreed to section 6. The proposal adds `-b --factory-startup --disable-autoexec` to the script's arguments and ends them with `-- {objects}`; the facts say which were added and why. Ask whether the export regenerates exactly the listed outputs (the per-object `.glb`, pictures, and the object list it rewrites) and whether it needs a user add-on (then `--factory-startup` must go).
+- `scene.write` — in a proposal with a scene (scene-only, or since 1.11.0 beside tokens), when a folder holds a `.blend` for most listed objects and a `package.json` script runs Blender with a Python script. It is **never in the drafted binding**: it belongs only beside the `agent` key, after the person agreed to section 6. The proposal adds `-b --factory-startup --disable-autoexec` to the script's arguments and ends them with `-- {objects}`; the facts say which were added and why. Ask whether the export regenerates exactly the listed outputs (the per-object `.glb`, pictures, and the object list it rewrites) and whether it needs a user add-on (then `--factory-startup` must go).
 
-- `scene.swap` — in a scene-only proposal with `scene.components`, when `typescript` resolves from the project and a `src`, `app` or `stories` folder holds code. Like `scene.write` it is **never in the drafted binding**: add it only after the person agreed to section 7. `files` covers the code extensions found there; `preview` is a per-object picture folder when one exists; `size` (`key`, `width`, `height`: which numbers of each object's size are its front width and height) is proposed when most object entries have a size of three numbers. Ask whether the axes are right: they only shape the size suggestion. When it is not proposed, a note says why.
+- `scene.swap` — in a proposal with `scene.components` (scene-only, or since 1.11.0 beside tokens), when `typescript` resolves from the project and a `src`, `app` or `stories` folder holds code. Like `scene.write` it is **never in the drafted binding**: add it only after the person agreed to section 7. `files` covers the code extensions found there; `preview` is a per-object picture folder when one exists; `size` (`key`, `width`, `height`: which numbers of each object's size are its front width and height) is proposed when most object entries have a size of three numbers. Ask whether the axes are right: they only shape the size suggestion. When it is not proposed, a note says why.
 
 Only token files that belong to this Storybook are proposed: inside it, loaded by its preview, or the twin of one it serves. Token files of other projects in the same parent folder are never candidates. Without any, the proposal is scene-only (three present) or refused (`token-entry-not-found`).
 
@@ -230,11 +236,12 @@ Before enabling, tell the person in plain language and wait for their agreement.
 - An accepted result is one apply: the inspector lists each changed file with its line counts, and undo puts every byte back.
 - To stop: `enable_agent.mjs --disable`, or `"enabled": false` in the binding.
 
-For 3D objects (since 1.7.0, a scene-only binding with `scene.write`), also say:
+For 3D objects (since 1.7.0, a binding with `scene.write`; since 1.11.0 it may have `tokens` too), also say:
 
 - A request is about a selected object or part. The agent may change only the `#RRGGBB` value of existing entries inside the palette block, and may list parts that should use another existing token's material; any other edit, a new token, an unknown object or part, or more affected objects than `scene.write.maxObjects` (default 12) refuses the whole result before Blender starts.
 - Blender then runs on the copy, twice: once with Code Layer's own script to recolor the materials and reassign the parts in the affected objects' `.blend` files, once with the project's export for those objects. Both run in the background with `--factory-startup --disable-autoexec`, so scripts embedded in the `.blend` files do not run. The export renders pictures too: count about half a minute per object, on top of the agent's time. The run can be cancelled while Blender works.
 - Only the palette file and the affected objects' sources and outputs may come back; anything else, an object whose source changed but whose model did not, or a changed set of object names refuses the result. The accepted files (binary ones listed with their sizes) are one apply; the story reloads to show the new model, and undo puts every byte back and reloads it again.
+- With `tokens` in the same binding (since 1.11.0), the request follows the selection: a request about an element is checked against the token rules above (writable token sources, component roots, specifications), a request about a 3D object against these (the palette and the affected objects' sources and outputs). When Blender cannot be found, requests about elements and swap requests stay ready; a request to recolor an object is refused with that reason.
 
 Then run, showing the dry run first:
 
@@ -279,7 +286,7 @@ Then add the `scene.swap` that `derive_binding.mjs` proposed, as the person conf
 "scene": { …, "swap": { "files": ["src/**/*.{ts,tsx,mjs}"], "preview": "previews/{object}.png", "size": { "key": "size", "width": 0, "height": 2 } } }
 ```
 
-`preview` (png, jpg or webp, one `{object}`) and `size` are optional; `maxLines` (1–200) too. `files` lists 1 to 20 patterns inside the workspace root; only the story's own modules that match are searched or written. A binding with `tokens` cannot have `scene.swap`.
+`preview` (png, jpg or webp, one `{object}`) and `size` are optional; `maxLines` (1–200) too. `files` lists 1 to 20 patterns inside the workspace root; only the story's own modules that match are searched or written. Since 1.11.0 a binding with `tokens` may have `scene.swap` too: its swaps and resizes join the token applies in one undo history.
 
 ## Output and result codes
 
@@ -299,11 +306,11 @@ Frequent issue codes: `binding-missing`, `binding-invalid`, `binding-path-missin
 ## Verify after installing or updating
 
 1. `--check` reports `complete`.
-2. Start Storybook; its log shows `[code-layer] ready at /__code-layer`. A line saying writes are disabled names the reason (for example a check script that does not exist): fix the binding.
+2. Start Storybook; its log shows `[code-layer] ready at /__code-layer`. A line saying writes are disabled names the reason (for example a check script that does not exist): fix the binding. A binding with `tokens` and 3D writes (since 1.11.0) names them at the end, only those it has: `[code-layer] ready at /__code-layer (writes enabled; 3D: AI requests, object swaps)`; check a component (step 4) and a placed object (step 3) in the same Storybook.
 3. With a scene-only binding the line is `[code-layer] ready at /__code-layer (3D inspection; read-only: the binding has no token system)`. Open a story that renders a 3D scene, turn on "Code Layer", click an object: the outline fits it, its label gives the size, the inspector lists type, size, meshes, placement and each material with its palette token (a second "Shown" row when the story tints the color). A double-click goes into a part, Cmd/Ctrl-click selects the mesh itself, Shift+Enter climbs to the canvas element, Enter goes back in. With `scene.write` the line reads `(3D inspection; 3D edits through AI requests; no CSS writes: the binding has no token system)`, and once AI requests are ready the header's AI button is enabled for a selected object or part and disabled for other elements. With `scene.swap` it adds `object swaps`; select a placed object: its panel ends with "Size", which preselects the place in the story's code and prefills its size number, and "Swap for…", which lists the other objects with pictures and sizes and, after one is chosen, the places in the story's code. Do not press Resize or Swap as a test unless the person asks; if they do, undo it from the report.
 4. Open a component story, turn on "Code Layer" in the toolbar: the expanded inspector's last line reads `Code Layer <version>`, the `version` in `INSTALL_RECEIPT.json` (Storybook usually reloads the page after the restart; a page that was not reloaded keeps the version it loaded with and asks to reload). Click the component: the inspector over the canvas lists its properties, each as an icon, a value and a token; clicking a value opens the token picker beside it. On a flex container the Layout section also lists direction, alignment, distribution and wrapping; clicking one opens its options.
 5. Do not apply a change to the user's files as a test unless they ask; if they do, undo it from the report and confirm the files are back.
-6. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected. Do not send a request as a test: it costs the person money and needs them at the machine to approve it.
+6. With AI requests enabled: the log says `AI runs ready` and the inspector header's AI button is enabled once an element is selected, and, in a binding with `tokens` and `scene.write` or `scene.swap` (since 1.11.0), once a listed 3D object is selected too. Do not send a request as a test: it costs the person money and needs them at the machine to approve it.
 
 `README.md` (Traditional Chinese) explains the inspector for the people who use it. The interactive guide for users is `docs/code-layer-guide.html` at the root of the skills repository (a working simulator, user journeys, every control explained, FAQ, changelog); when a feature or an interface text of the tool changes, update that same file in the same change instead of writing a new document.
 

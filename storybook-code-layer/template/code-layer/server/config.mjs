@@ -71,13 +71,8 @@ export function resolveConfig(raw, { projectRoot, configFile = null }) {
   const scene = resolveScene(raw.scene, abs);
   const hasTokens = raw.tokens !== undefined;
   const tokens = hasTokens ? requireType(raw.tokens, "object", "config.tokens") : null;
-  if (tokens && scene?.write) {
-    // With tokens, AI runs change stylesheets; 3D edits are for a binding without them.
-    throw new ConfigError("config.scene.write is for a binding without tokens: with config.tokens, AI requests change stylesheets only");
-  }
-  if (tokens && scene?.swap) {
-    throw new ConfigError("config.scene.swap is for a binding without tokens: with config.tokens, AI requests change stylesheets only");
-  }
+  // Since 1.11.0 tokens and 3D writes (scene.write, scene.swap) may share one
+  // binding: an AI request follows what is selected, an element or a 3D object.
   if (tokens) {
     onlyKeys(tokens, ["prefix", "entry", "tiers", "readonlySources"], "config.tokens");
     requireType(tokens.prefix, "string", "config.tokens.prefix");

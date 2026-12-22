@@ -26,11 +26,16 @@ import { swapFiles } from "./scene-swap.mjs";
 // Files the dev server does not serve first, then the ones a story loads.
 const ROLE_ORDER = { palette: 0, "scene-source": 1, "scene-output": 2, "swap-source": 3 };
 
-export function createSceneEngine({ config, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null }) {
+/**
+ * shared (optional, combined-engine.mjs): the token engine's { serialize, agent: { runId }, readOnly }. With it this
+ * engine writes through the same queue and AI lock, and leaves the state directory checks, the lock and the
+ * recovery of an interrupted write to the token engine, which was created first and did them.
+ */
+export function createSceneEngine({ config, log = { info() {}, warn() {}, error() {} }, notifyChanged = () => {}, port = null, shared = null }) {
   const journal = new Journal(config.stateDir);
   const tmpDir = path.join(config.stateDir, "tmp");
   fs.mkdirSync(tmpDir, { recursive: true, mode: 0o700 });
-  const readOnly = [];
+  const readOnly = shared?.readOnly ?? [];
   const relW = (abs) => relativePosix(config.workspaceRoot, abs);
   const rel = sceneRel(config);
 
@@ -66,8 +71,8 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
     }
   }
 
-  let agentRunId = null;
-  for (const dir of [config.stateDir, tmpDir]) {
+  const agent = shared?.agent ?? { runId: null };
+  for (const dir of shared ? [] : [config.stateDir, tmpDir]) {
     if (fs.lstatSync(dir).isSymbolicLink()) readOnly.push({ code: "state-dir-symlink", message: `${dir} must not be a symlink` });
   }
 
@@ -98,10 +103,11 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
     setTimeout(() => notifyChanged(watched), 60).unref?.();
   }
 
-  const lock = acquireLock(config.stateDir, { port });
-  if (!lock.ok) {
+  // With `shared` the token engine already holds the lock and has recovered any interrupted write.
+  const lock = shared ? null : acquireLock(config.stateDir, { port });
+  if (lock && !lock.ok) {
     readOnly.push({ code: "locked", message: `another dev server (pid ${lock.owner.pid}) holds ${lock.file}; run only one Storybook, or delete this file once that process has stopped` });
-  } else {
+  } else if (lock) {
     const result = recoverUnfinished(journal, { writeFile: rawWrite, log: (m) => log.info(m) });
     if (result.restored.length) scheduleNotify(result.restored);
     if (result.conflicts.length) {
@@ -114,11 +120,13 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
   }
 
   let queue = Promise.resolve();
-  const serialize = (fn) => {
-    const run = queue.then(fn, fn);
-    queue = run.catch(() => undefined);
-    return run;
-  };
+  const serialize =
+    shared?.serialize ??
+    ((fn) => {
+      const run = queue.then(fn, fn);
+      queue = run.catch(() => undefined);
+      return run;
+    });
 
   function assertWritable(abs) {
     const chain = chains.get(abs);
@@ -132,7 +140,7 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
   }
 
   function requireNoAgentRun() {
-    if (agentRunId) throw new ApiError("agent-run-active", "an AI run is in progress; try again when it has finished", { runId: agentRunId });
+    if (agent.runId) throw new ApiError("agent-run-active", "an AI run is in progress; try again when it has finished", { runId: agent.runId });
   }
 
   function writePlans(transactionId, plans) {
@@ -169,12 +177,12 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
     return serialize(async () => {
       requireWritable();
       requireNoAgentRun();
-      agentRunId = runId;
+      agent.runId = runId;
     });
   }
 
   function unlockAgent(runId) {
-    if (agentRunId === runId) agentRunId = null;
+    if (agent.runId === runId) agent.runId = null;
   }
 
   /**
@@ -184,7 +192,7 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
   async function importAgentChanges({ runId, copyRoot, snapshot, changes }) {
     return serialize(async () => {
       requireWritable();
-      if (agentRunId !== runId) throw new ApiError("agent-run-active", "this AI run does not hold the write lock", { runId: agentRunId });
+      if (agent.runId !== runId) throw new ApiError("agent-run-active", "this AI run does not hold the write lock", { runId: agent.runId });
       const plain = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
       const plans = [];
       for (const change of changes) {
@@ -352,10 +360,10 @@ export function createSceneEngine({ config, log = { info() {}, warn() {}, error(
         const tx = transactions.get(id);
         return { applyId: id, kind: tx.pending.kind, source: tx.pending.source ?? null, swap: tx.pending.swap ?? null, resize: tx.pending.resize ?? null, committedAt: tx.committed?.at ?? null, operations: [], files: tx.pending.files.map((f) => f.rel), verification: tx.verification };
       }),
-      agentRunId,
+      agentRunId: agent.runId,
       baseline: null,
     };
   }
 
-  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, applySwap, applyResize, agentRunId: () => agentRunId };
+  return { mode: "scene", undo, skip, applyReport, state, journal, readOnly, lockForAgent, unlockAgent, importAgentChanges, applySwap, applyResize, agentRunId: () => agent.runId };
 }

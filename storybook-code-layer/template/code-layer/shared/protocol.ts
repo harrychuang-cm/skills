@@ -34,7 +34,8 @@ export const EVENTS = {
   layout: "code-layer/layout",
   /**
    * manager → preview: whether AI runs are ready, and for what (`scope`: "dom" for elements, "scene" for
-   * 3D objects); the selection label shows its AI button only for a selection of that kind.
+   * 3D objects, "both" for either with a binding that has tokens and 3D writes); the selection label shows
+   * its AI button only for a selection of a kind the scope has.
    */
   agent: "code-layer/agent",
   /** manager → preview: reload the preview, so models replaced by an AI import (or its undo) are loaded again. */

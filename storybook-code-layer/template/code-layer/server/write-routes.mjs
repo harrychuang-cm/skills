@@ -3,6 +3,7 @@
 // Sec-Fetch-Site, JSON content type, session header) before reaching here.
 import { ApiError, ID_PATTERN } from "../shared/api-contract.mjs";
 import { registerAgentRoutes, registerReadOnlyAgentRoutes } from "./agent/routes.mjs";
+import { createCombinedEngine } from "./combined-engine.mjs";
 import { createSceneEngine } from "./scene-engine.mjs";
 import { loadTypeScript, locate, planResize, planSwap, previewImage, swapObjects } from "./scene-swap.mjs";
 import { createEngine } from "./transaction.mjs";
@@ -27,7 +28,9 @@ export async function extendWithWrites(app, agentOptions = {}) {
     registerReadOnlyAgentRoutes(app);
     return;
   }
-  const engine = createEngine({ config: app.config, postcss: app.postcss, log: app.log, notifyChanged: app.notifyChanged });
+  // tokens with scene.write or scene.swap (since 1.11.0): both engines behind one queue, AI lock and read-only reasons.
+  const combined = Boolean(app.config.scene?.write || app.config.scene?.swap);
+  const engine = (combined ? createCombinedEngine : createEngine)({ config: app.config, postcss: app.postcss, log: app.log, notifyChanged: app.notifyChanged });
   app.engine = engine;
   app.capabilities.write = engine.readOnly.length === 0;
   app.stateExtras = (index) => engine.state(index);
@@ -89,6 +92,7 @@ export async function extendWithWrites(app, agentOptions = {}) {
       return engine.recordVerification(params.id, body);
     },
   });
+  if (combined && app.config.scene.swap) registerSwapRoutes(app, engine);
   // AI runs: answer "disabled" with the reason unless the binding and this machine both enable them.
   registerAgentRoutes(app, engine, agentOptions);
 }

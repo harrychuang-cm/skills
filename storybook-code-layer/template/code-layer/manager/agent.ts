@@ -69,8 +69,8 @@ export function announceAgentReadiness(): void {
   emitToPreview(EVENTS.agent, { ready: Boolean(status?.ready), scope: status?.scope ?? "dom" });
 }
 
-/** Whether AI runs change 3D objects in this project. */
-export function agentScope(): "dom" | "scene" {
+/** What AI runs change in this project: elements, 3D objects, or either one by the selection. */
+export function agentScope(): "dom" | "scene" | "both" {
   return store.get().agent.status?.scope ?? "dom";
 }
 

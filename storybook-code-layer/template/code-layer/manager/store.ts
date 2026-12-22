@@ -78,8 +78,8 @@ export const IDLE_APPLY: ApplyState = {
 /** GET /agent/status */
 export type AgentStatus = {
   enabled: boolean;
-  /** What AI runs change: elements ("dom") or 3D objects ("scene"). Absent from an older server: "dom". */
-  scope?: "dom" | "scene";
+  /** What AI runs change: elements ("dom"), 3D objects ("scene"), or either one, by the selection ("both", since 1.11.0). Absent from an older server: "dom". */
+  scope?: "dom" | "scene" | "both";
   ready: boolean;
   reasons: Array<{ code: string; detail?: string | null; runner?: string }>;
   runners: Array<{ id: string; label: string }>;
@@ -88,6 +88,8 @@ export type AgentStatus = {
   limits: { maxTextChars: number; maxReferenceBytes: number };
   /** For 3D: which requests the binding allows, color edits (scene.write) and swaps (scene.swap). Absent from an older server. */
   kinds?: { edit: boolean; swap: boolean };
+  /** Scope "both": why 3D color edits are unavailable (a missing Blender) while the other requests are ready. */
+  sceneReasons?: Array<{ code: string; detail?: string | null }>;
 };
 
 /** GET /agent/runs/:id — never carries the request text. */

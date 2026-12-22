@@ -145,9 +145,9 @@ export class Runtime {
       onManager<{ locale: string | null }>(c, EVENTS.locale, (p) => {
         if (setViewerLocale(p.locale ?? null)) this.overlay?.relabel();
       }),
-      onManager<{ ready: boolean; scope?: "dom" | "scene" }>(c, EVENTS.agent, (p) => {
+      onManager<{ ready: boolean; scope?: "dom" | "scene" | "both" }>(c, EVENTS.agent, (p) => {
         this.agentReady = Boolean(p.ready);
-        this.agentScope = p.scope === "scene" ? "scene" : "dom";
+        this.agentScope = p.scope === "scene" || p.scope === "both" ? p.scope : "dom";
         this.overlay?.setAgentReady(this.agentOffered());
       }),
       // An AI import replaced model files: the story's loaders cache them, so the page loads again; the selection is restored from its descriptor.
@@ -564,8 +564,9 @@ export class Runtime {
   /** The AI control is offered for the kind of selection AI runs change: elements, or 3D objects that belong to a listed object. */
   private agentOffered(): boolean {
     if (!this.agentReady) return false;
-    if (this.agentScope === "scene") return Boolean(this.selected3d && this.selectedDescriptor?.anchor.component);
-    return !this.selected3d;
+    // A 3D selection needs a listed object (a canvas without one is not offered); an element needs a scope with elements.
+    if (this.selected3d) return this.agentScope !== "dom" && Boolean(this.selectedDescriptor?.anchor.component);
+    return this.agentScope !== "scene";
   }
 
   clearSelection(reason: SelectionPayload["reason"]): void {
@@ -828,7 +829,7 @@ export class Runtime {
 
   /** Whether the manager said agent runs are ready (the label's AI control). */
   private agentReady = false;
-  private agentScope: "dom" | "scene" = "dom";
+  private agentScope: "dom" | "scene" | "both" = "dom";
 
   /** The last text handed to the clipboard (kept for scripted checks). */
   lastCopied: string | null = null;

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "storybook-code-layer",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "installDir": ".storybook/code-layer",
   "projectOwned": [
     "INSTALL_RECEIPT.json",
@@ -20,8 +20,8 @@
     },
     {
       "path": "manager/Inspector.tsx",
-      "sha256": "sha256:a67d11bd3901001c0efdd3c7e22a0e4275af4f64a413fa0dfb71949b068bfdac",
-      "bytes": 27012
+      "sha256": "sha256:015bbbee25a4ad0b0304f0786fe65752d6144407f69b3ddc3aa46e1091859c58",
+      "bytes": 27124
     },
     {
       "path": "manager/Tool.tsx",
@@ -35,8 +35,8 @@
     },
     {
       "path": "manager/agent.ts",
-      "sha256": "sha256:e5e1a49f36705d2aea994a2f499abefe4c658ab125b4e0fc45a45f2647ba907d",
-      "bytes": 13988
+      "sha256": "sha256:91da6685e3c2deb983e6a411588674650319b410ab2626b484ff10cd47d8038f",
+      "bytes": 14037
     },
     {
       "path": "manager/api.ts",
@@ -105,8 +105,8 @@
     },
     {
       "path": "manager/components/SceneSections.tsx",
-      "sha256": "sha256:d53d102c961b04b854e418a4bde0ab9229dc9798b73dd987754d83f0777c00e8",
-      "bytes": 6786
+      "sha256": "sha256:156c02c53b6e84c5d4547849fcbc1b2d09dc086c9f6bde57b2c238d3a29cd602",
+      "bytes": 6787
     },
     {
       "path": "manager/components/SwapSection.tsx",
@@ -135,8 +135,8 @@
     },
     {
       "path": "manager/store.ts",
-      "sha256": "sha256:16dcc68e1796537f5bd9e79f4b1d3bbe007b1ae92ad9a87713a1a41e8e2905c3",
-      "bytes": 9787
+      "sha256": "sha256:a58363a09a8c148361af468cf538aef6d2636b428075629a21f28731c9f005ea",
+      "bytes": 10030
     },
     {
       "path": "manager/storybook.ts",
@@ -155,7 +155,7 @@
     },
     {
       "path": "package.json",
-      "sha256": "sha256:fae73b9fbb590c8df28a43821d29b07932ed9bcf0f11c19cbbf6da0d0aedfea4",
+      "sha256": "sha256:dde9e2b9b2f6ef8d40c9db099fafe3dfd72dd137dc288dcc0277c716f73571a7",
       "bytes": 65
     },
     {
@@ -210,8 +210,8 @@
     },
     {
       "path": "runtime/index.ts",
-      "sha256": "sha256:f9683a37b853d055e0be911d926d4fa953359e4ffd135747df11d010e268182d",
-      "bytes": 41188
+      "sha256": "sha256:372fdf3eef3444d91dc91cc4f4c143f52984143898cfc220d2fe69a512df0b9d",
+      "bytes": 41360
     },
     {
       "path": "runtime/inherit.ts",
@@ -325,8 +325,8 @@
     },
     {
       "path": "server/agent/runs.mjs",
-      "sha256": "sha256:bcd7fb9b7b9a1372cc6fc3b486b28dc91daefe933b4af228a7c514d926849ea3",
-      "bytes": 37276
+      "sha256": "sha256:41e9e1051cd03877242ae63b7775ddf3d0fd2aefe43003d2b6e09d988b0ac0cb",
+      "bytes": 38731
     },
     {
       "path": "server/agent/scope-gate.mjs",
@@ -355,13 +355,18 @@
     },
     {
       "path": "server/cli.mjs",
-      "sha256": "sha256:654485a3592994645177e7e3c2701a19ece5cb5878a3ec965fa9c04f457a7963",
-      "bytes": 3687
+      "sha256": "sha256:dd364244c22e7c3dd8334e90f8c125bfd542963e56bbfbfb39b9a7b12a6e970e",
+      "bytes": 3993
+    },
+    {
+      "path": "server/combined-engine.mjs",
+      "sha256": "sha256:da9dd34742406535465288d85e25ddf2e4c2cb015a05a29b6780f6265c2bf5c6",
+      "bytes": 3237
     },
     {
       "path": "server/config.mjs",
-      "sha256": "sha256:a63ab6b98fb942d7b12ad68de3dee8e75e3e9289abc6aa6a6574c0e85c472a3a",
-      "bytes": 26201
+      "sha256": "sha256:414f500112ac0f22aaf036d23d7d8f3734baeb506e2c6615a52e1c1bba1c7fda",
+      "bytes": 25926
     },
     {
       "path": "server/css-index.mjs",
@@ -425,8 +430,8 @@
     },
     {
       "path": "server/plugin.mjs",
-      "sha256": "sha256:0cf8561e393f410367438280cf2501d8c16d942f0ce505037c612fed73a34d2e",
-      "bytes": 3035
+      "sha256": "sha256:92b930b40d9e1feef78d245753f05815647dcc0b45f7eb82310980cd0b61da6b",
+      "bytes": 3338
     },
     {
       "path": "server/post-apply.mjs",
@@ -450,8 +455,8 @@
     },
     {
       "path": "server/scene-engine.mjs",
-      "sha256": "sha256:1da4105ee69e61d16cc4c8c322ce377af57855696db4cb008e09cb004b79e415",
-      "bytes": 16876
+      "sha256": "sha256:68dc37752fb7cd11f7ab95efe62c500c55826107874922dc0aea1c6e2188c0ad",
+      "bytes": 17474
     },
     {
       "path": "server/scene-index.mjs",
@@ -480,8 +485,8 @@
     },
     {
       "path": "server/transaction.mjs",
-      "sha256": "sha256:082778dbb030adf23d7cc158e18923d5ba87be0790b78734fbc470a964634041",
-      "bytes": 41133
+      "sha256": "sha256:c1b24ee0419a221f8582e3d176ccfdef9458e6e40be99e88ff36c61cef1399b3",
+      "bytes": 41723
     },
     {
       "path": "server/type-infer.mjs",
@@ -490,8 +495,8 @@
     },
     {
       "path": "server/write-routes.mjs",
-      "sha256": "sha256:15ba124a839cb14fde94d1027cb206e5b470bea0e9bcde11d61a164138fbe7f0",
-      "bytes": 7602
+      "sha256": "sha256:dbc0687ede27b2d6050c51a0876b2d615dc048141935b5c6cbcb40cf84d156f3",
+      "bytes": 7974
     },
     {
       "path": "shared/api-contract.d.mts",
@@ -615,8 +620,8 @@
     },
     {
       "path": "shared/protocol.ts",
-      "sha256": "sha256:1d3ab860035b62b17f9ac68c252eb8d3ba3877f1cdceb4ad602b4c7d6a3d5b29",
-      "bytes": 20519
+      "sha256": "sha256:90ef96b0c979ce29f531675b94578c122dd447a0b2ab87a2ea62fb45306f031d",
+      "bytes": 20599
     },
     {
       "path": "shared/reference.ts",

@@ -12,6 +12,7 @@ import { test } from "node:test";
 
 import { ORCHESTRATOR, quiet, runnerFileFor, testConfirmer, waitFinal, waitState } from "./agent_helpers.mjs";
 import { SKILL_ROOT, addon, tempDir, writeFiles } from "./helpers.mjs";
+import { PALETTE_PY, binary, glb } from "./scene_fixture.mjs";
 
 const { resolveConfig, materialAffix } = await addon("server/config.mjs");
 const { paletteEdit, glbParts, sceneObjects, tokenUsage, judgeSceneEdits, judgeSceneOutputs } = await addon("server/scene-edits.mjs");
@@ -27,46 +28,6 @@ const { createApp } = await addon("server/app.mjs");
 const { extendWithWrites } = await addon("server/write-routes.mjs");
 
 const FAKE_BLENDER = path.join(SKILL_ROOT, "test", "fixtures", "fake-blender.mjs");
-
-const PALETTE_PY = `"""Shared colors."""
-import os
-
-PALETTE = {
-    # plants
-    "leaf": "#93CF6B",
-    "bark": "#A8754F",
-    # warm
-    "pink": "#F4A6B8",
-    "crystal": "#B7A3F2",
-    "cloud": "#F5F2EC",
-}
-
-
-def clay(color):
-    return PALETTE[color]
-`;
-
-/** A minimal GLB: one node per part, each with one mesh whose primitives use the named materials. */
-function glb(parts) {
-  const materials = [...new Set(parts.flatMap((p) => p.materials))];
-  const json = {
-    asset: { version: "2.0" },
-    materials: materials.map((name) => ({ name })),
-    meshes: parts.map((p) => ({ primitives: p.materials.map((m) => ({ attributes: {}, material: materials.indexOf(m) })) })),
-    nodes: [{ name: "root", children: parts.map((_, i) => i + 1) }, ...parts.map((p, i) => ({ name: p.name, mesh: i }))],
-  };
-  let text = Buffer.from(JSON.stringify(json));
-  if (text.length % 4) text = Buffer.concat([text, Buffer.alloc(4 - (text.length % 4), 0x20)]);
-  const header = Buffer.alloc(20);
-  header.writeUInt32LE(0x46546c67, 0);
-  header.writeUInt32LE(2, 4);
-  header.writeUInt32LE(20 + text.length, 8);
-  header.writeUInt32LE(text.length, 12);
-  header.writeUInt32LE(0x4e4f534a, 16);
-  return Buffer.concat([header, text]);
-}
-
-const binary = (text) => Buffer.concat([Buffer.from("BLENDER-v5\0"), Buffer.from(text)]);
 
 const SCENE_WRITE = {
   blender: process.execPath,
@@ -151,8 +112,10 @@ test("scene.write: a complete binding loads; unsafe or incomplete ones are refus
   refused({ materialToken: "clay-(\\w+)" }, /\^prefix\(\.\+\)suffix\$/);
   refused({ palette: undefined }, /scene\.palette/);
   assert.throws(() => resolveConfig({ ...binding, workspaceRoot: "src", scene: binding.scene }, { projectRoot: project }), /inside the workspace root/);
-  const tokens = { prefix: "md", entry: "tokens/index.css", tiers: [{ tier: "ref", source: "tokens/ref.css", writable: false }] };
-  assert.throws(() => resolveConfig({ ...binding, tokens }, { projectRoot: project }), /scene\.write is for a binding without tokens/);
+  // Since 1.11.0 a binding with tokens may also have scene.write (test_combined_binding covers the rest).
+  const tokens = { prefix: "md", entry: { source: "tokens/index.css" }, tiers: [{ tier: "ref", source: "tokens/ref.css", writable: false }] };
+  const combined = resolveConfig({ ...binding, tokens, components: { roots: ["src"], classPrefixes: ["md-"] } }, { projectRoot: project });
+  assert.ok(combined.tokens && combined.scene.write, "tokens and scene.write together");
   assert.deepEqual(materialAffix("^mat_(.+)_v1$"), { prefix: "mat_", suffix: "_v1" });
   assert.equal(materialAffix("^clay-(\\d+)$"), null);
 });

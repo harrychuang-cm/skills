@@ -103,10 +103,13 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
   const area = path.join(config.stateDir, "agent");
   fs.mkdirSync(area, { recursive: true, mode: 0o700 });
   const specFiles = listSpecFiles(config.governance.componentSpecsDir);
-  // A scene engine (scene-only binding with scene.write): requests are about 3D objects, edited through the palette and part assignments.
-  const sceneMode = engine.mode === "scene";
+  // What a request may be about: an element (stylesheets, the token engine), a 3D object (the palette and part
+  // assignments, or the story's files for a swap; the 3D engine), or either one with the combined engine (1.11.0),
+  // decided by each request's selection (run.scope).
+  const offers = { dom: engine.mode !== "scene", scene: engine.mode === "scene" || engine.mode === "combined" };
+  const both = offers.dom && offers.scene;
   // What a 3D request may be: a color edit (scene.write) and a swap of the placed object (scene.swap).
-  const sceneKinds = { edit: Boolean(sceneMode && config.scene?.write), swap: Boolean(sceneMode && config.scene?.swap) };
+  const sceneKinds = { edit: Boolean(offers.scene && config.scene?.write), swap: Boolean(offers.scene && config.scene?.swap) };
   const runs = new Map();
   let active = null;
   /** Readiness probes of the runner commands, by the runner file and the commands as installed (probeKey). */
@@ -140,19 +143,22 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     const read = readRunnerFile(config.stateDir);
     const problems = staticProblems(config, read);
     if (engine.readOnly.length > 0) problems.push({ code: "read-only", detail: engine.readOnly.map((r) => r.code).join(", ") });
+    // A missing Blender stops 3D color edits: every AI request when they are all this binding offers, else only those.
+    const sceneProblems = [];
     if (sceneKinds.edit && config.agent.enabled) {
       try {
         fs.accessSync(config.scene.write.blender, fs.constants.X_OK);
       } catch {
-        problems.push({ code: "scene-blender-missing", detail: config.scene.write.blender });
+        sceneProblems.push({ code: "scene-blender-missing", detail: config.scene.write.blender });
       }
     }
+    if (!both) problems.push(...sceneProblems);
     if (problems.length === 0 && read.state === "ok") {
       startProbe(read);
       if (!probed.done) problems.push({ code: "checking", detail: "checking the command line tools" });
       else problems.push(...probed.problems);
     }
-    return { read, problems };
+    return { read, problems, sceneProblems: both ? sceneProblems : [] };
   }
 
   /** Resolves once the runner probes have finished (tests and start-up). */
@@ -163,12 +169,14 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
   }
 
   function status() {
-    const { read, problems } = readiness();
+    const { read, problems, sceneProblems } = readiness();
     return {
       ok: true,
       enabled: config.agent.enabled,
-      scope: sceneMode ? "scene" : "dom",
-      kinds: sceneMode ? sceneKinds : null,
+      scope: both ? "both" : offers.scene ? "scene" : "dom",
+      kinds: offers.scene ? { edit: sceneKinds.edit && sceneProblems.length === 0, swap: sceneKinds.swap } : null,
+      // With both kinds: why 3D color edits are unavailable while element requests and swaps are ready.
+      ...(both ? { sceneReasons: sceneProblems } : {}),
       ready: problems.length === 0,
       reasons: problems,
       runners: read.state === "ok" ? read.data.runners.map((r) => ({ id: r.id, label: r.label })) : [],
@@ -396,10 +404,11 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     try {
       // 1. Approval outside the page.
       const swapping = run.kind === "swap";
-      const allowed = swapping ? { paths: run.swap.allowed, narrowedTo: null } : sceneMode ? { paths: [sceneRel(config).palette], narrowedTo: null } : allowedSet(config, specFiles).describe();
+      const sceneRun = run.scope === "scene";
+      const allowed = swapping ? { paths: run.swap.allowed, narrowedTo: null } : sceneRun ? { paths: [sceneRel(config).palette], narrowedTo: null } : allowedSet(config, specFiles).describe();
       // A follow-up shows the answer in full first: the earlier request and the question are only context.
       const followUp = run.followUp ? { original: run.followUp.originalText, question: run.followUp.question, answer: run.answerText } : null;
-      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp, scene: swapping ? { swap: true } : sceneMode ? { palette: sceneRel(config).palette } : null });
+      const summary = confirmationSummary({ locale, projectId: config.projectId, element: run.element.label, runner: run.runner, allowed: allowed.paths, text, followUp, scene: swapping ? { swap: true } : sceneRun ? { palette: sceneRel(config).palette } : null });
       const ticket = confirmer.request({
         runId: run.runId,
         runDir: runDir(run.runId),
@@ -439,10 +448,10 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
         throw error;
       }
       // A follow-up's request file shows the earlier request, the question and this answer in their own sections.
-      const scene = sceneMode && !swapping ? sceneInfo(copy.root, run.sceneObject) : null;
+      const scene = sceneRun && !swapping ? sceneInfo(copy.root, run.sceneObject) : null;
       const swap = swapping ? { ...run.swap, objects: swapObjects(config), maxLines: config.scene.swap.maxLines } : null;
       writeRequestFile(copy.root, requestMarkdown({ runId: run.runId, text: run.followUp ? run.answerText : run.composedText, reference, element: run.element, allowed, followUp: run.followUp, scene, swap }));
-      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs, scene: sceneMode && !swapping, swap: swapping }));
+      writeContract(copy.root, buildContract({ runnerFile: read.data, runId: run.runId, timeoutMs: config.agent.timeoutMs, scene: sceneRun && !swapping, swap: swapping }));
       if (run.cancelRequested) return setState(run, "cancelled");
 
       // 3. The agent, through the orchestrator.
@@ -480,7 +489,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       if (summaryFile.phase !== "completed" && summaryFile.phase !== "verification-failed") {
         return setState(run, "failed", { reasons: [{ code: "launcher-interrupted", detail: String(summaryFile.phase) }] });
       }
-      const result = readResult(copy.root, run.runId, { scene: sceneMode && !swapping, swap: swapping });
+      const result = readResult(copy.root, run.runId, { scene: sceneRun && !swapping, swap: swapping });
       if (!result.ok) return setState(run, "failed", { reasons: [{ code: "agent-result-invalid", detail: result.reason }] });
       if (summaryFile.phase !== "completed") return setState(run, "failed", { reasons: [{ code: "verification-failed" }] });
       run.result = result.result;
@@ -492,7 +501,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       if (swapping) {
         gateChanges = await reviewSwap(run, copy, result.result);
         if (!gateChanges) return run;
-      } else if (sceneMode) {
+      } else if (sceneRun) {
         gateChanges = await buildScene(run, copy, result.result);
         if (!gateChanges) return run;
       } else {
@@ -505,7 +514,8 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       const changes = gateChanges.map((change) => describeChange(copy.root, change));
       let imported;
       try {
-        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gateChanges });
+        // scope: the combined engine imports a 3D run through the 3D engine, an element's through the token engine.
+        imported = await engine.importAgentChanges({ runId: run.runId, copyRoot: copy.root, snapshot: copy.snapshot, changes: gateChanges, scope: run.scope });
       } catch (error) {
         if (error instanceof ApiError) {
           const details = error.details ?? {};
@@ -546,9 +556,14 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
     if (active) throw new ApiError("agent-run-active", "another AI run is in progress", { runId: active.runId });
     const selected = sceneObjectOf(request.element.descriptor);
     const kind = request.kind ?? "edit";
-    if (kind === "swap" && !sceneKinds.swap) throw new ApiError("scene-selection-invalid", "swapping objects needs a scene-only binding with scene.swap");
-    if (kind === "edit" && sceneMode && !sceneKinds.edit) throw new ApiError("scene-edit-unavailable", "the binding has no scene.write: 3D objects can be swapped here, not edited");
-    if (sceneMode) {
+    // The selection decides the request: a 3D object (or a part of one), or an element.
+    const scope = selected.scene ? "scene" : "dom";
+    if (scope === "scene" && !offers.scene) throw new ApiError("scene-selection-invalid", "AI requests for 3D objects need a binding with scene.write or scene.swap");
+    if (scope === "dom" && !offers.dom) throw new ApiError("scene-selection-invalid", "select a 3D object in a story (or one of its parts) to ask for a change");
+    if (kind === "swap" && (scope !== "scene" || !sceneKinds.swap)) throw new ApiError("scene-selection-invalid", "swapping objects needs a selected 3D object and a binding with scene.swap");
+    if (kind === "edit" && scope === "scene" && !sceneKinds.edit) throw new ApiError("scene-edit-unavailable", "the binding has no scene.write: 3D objects can be swapped here, not edited");
+    if (kind === "edit" && scope === "scene" && ready.sceneReasons?.length) throw new ApiError("agent-not-ready", "3D color edits are not ready", { reasons: ready.sceneReasons });
+    if (scope === "scene") {
       // AI requests here change 3D objects: the selection must be one of the binding's objects or a part of one.
       if (!selected.scene || !selected.object) throw new ApiError("scene-selection-invalid", "select a 3D object in a story (or one of its parts) to ask for a change");
       let listed = false;
@@ -558,12 +573,10 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
         listed = false;
       }
       if (!listed) throw new ApiError("scene-selection-invalid", `${selected.object} is not in the binding's object list`, { object: selected.object });
-    } else if (selected.scene) {
-      throw new ApiError("scene-selection-invalid", "AI requests for 3D objects need a scene-only binding with scene.write or scene.swap");
     }
     // The rule lines of a reference ("CSS: <file> · <selector> …") name the element's stylesheets: each must be indexed,
     // with or without a selector after the file name.
-    const known = sceneMode ? new Set() : knownStylesheets();
+    const known = scope === "scene" ? new Set() : knownStylesheets();
     const named = [...new Set(request.reference.split("\n").map((line) => /^CSS(?:\uFF1A|:)\s*(\S+\.css)(?:\s|$)/.exec(line.trim())?.[1]).filter(Boolean))];
     const unknown = named.filter((file) => !known.has(file));
     if (unknown.length) throw new ApiError("schema-invalid", "the reference names stylesheets that are not in the index", { stylesheets: unknown.slice(0, 5) });
@@ -623,7 +636,7 @@ export function createAgentRuns({ config, engine, postcss, log = { info() {}, wa
       reasons: null,
       applyId: null,
       followUpOf: request.followUp?.runId ?? null,
-      scope: sceneMode ? "scene" : "dom",
+      scope,
       kind,
       scene: null,
       swap,

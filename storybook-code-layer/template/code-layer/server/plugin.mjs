@@ -61,7 +61,10 @@ export function createCodeLayerPlugin({ configDir, extend = null }) {
         const writes = [scene?.write ? "3D edits through AI requests" : null, scene?.swap ? "object swaps" : null].filter(Boolean);
         log.info(`ready at ${API_BASE} (3D inspection; ${writes.length ? `${writes.join(", ")}; no CSS writes` : "read-only"}: the binding has no token system)`);
       } else {
-        log.info(`ready at ${API_BASE} (writes ${app.capabilities.write ? "enabled" : "disabled"})`);
+        // A binding with tokens and 3D writes (1.11.0) also names the 3D writes it has.
+        const scene = app.config?.scene;
+        const writes3d = [scene?.write ? "AI requests" : null, scene?.swap ? "object swaps" : null].filter(Boolean);
+        log.info(`ready at ${API_BASE} (writes ${app.capabilities.write ? "enabled" : "disabled"}${writes3d.length ? `; 3D: ${writes3d.join(", ")}` : ""})`);
       }
     },
   };

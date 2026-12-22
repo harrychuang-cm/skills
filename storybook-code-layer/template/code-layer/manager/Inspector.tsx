@@ -215,9 +215,19 @@ function Inspector() {
   const active = effective?.state === "active";
   const readOnly = Boolean(status?.serverReadOnly);
   const openRow = trace && openKey ? trace.rows.find((row) => rowKey(trace, row) === openKey) ?? null : null;
-  // AI runs change one kind of selection: elements, or (scope "scene") 3D objects of the binding's object list.
-  const sceneScope = agentStatus?.scope === "scene";
-  const kindMismatch = !trace ? null : sceneScope ? (!trace.scene ? "agent.sceneDomOnly" : !trace.scene.component ? "agent.sceneNoObject" : null) : trace.scene ? "agent.sceneReadOnly" : null;
+  // AI runs change elements (scope "dom"), 3D objects of the binding's object list ("scene"), or either ("both", tokens with 3D writes).
+  const agentScope = agentStatus?.scope ?? "dom";
+  const kindMismatch = !trace
+    ? null
+    : trace.scene
+      ? agentScope === "dom"
+        ? "agent.sceneReadOnly"
+        : !trace.scene.component
+          ? "agent.sceneNoObject"
+          : null
+      : agentScope === "scene"
+        ? "agent.sceneDomOnly"
+        : null;
   const showAgent = agentDialog && Boolean(trace) && !kindMismatch && Boolean(index) && active;
   const popKey = showAgent ? "agent" : openRow ? openKey : null;
   const position = canvas ? place(prefs.placed ? prefs : { ...prefs, right: clearSide(canvas, layout) }, canvas) : null;

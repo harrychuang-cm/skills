@@ -373,6 +373,12 @@ test("a three.js project without tokens gets a scene-only proposal from its mode
 /** The scene-only project of the test above, with a .blend source and a picture per object and a Blender on this machine. */
 function blenderProject({ script } = {}) {
   const { ws, project } = crowdedWorkspace();
+  const fakeBlender = addBlenderScene({ ws, project, name: "little-world", script });
+  return { ws, project, fakeBlender };
+}
+
+/** Models, pictures, .blend sources, a palette and export scripts, a package.json that runs Blender, and a Blender on this machine. */
+function addBlenderScene({ ws, project, name, script }) {
   const fakeBlender = path.join(ws, "Blender.app", "blender");
   fs.mkdirSync(path.dirname(fakeBlender), { recursive: true });
   fs.writeFileSync(fakeBlender, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
@@ -381,23 +387,23 @@ function blenderProject({ script } = {}) {
     models: script ?? `${fakeBlender} -b --python-exit-code 1 -P blender/export.py --`,
     build: `${fakeBlender} -b --python-exit-code 1 -P blender/build.py --`,
   };
-  fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name: "little-world", dependencies: { three: "^0.187.0" }, scripts }));
+  fs.writeFileSync(path.join(project, "package.json"), JSON.stringify({ name, dependencies: { three: "^0.187.0" }, scripts }));
   fs.mkdirSync(path.join(project, "models"), { recursive: true });
   fs.mkdirSync(path.join(project, "previews"), { recursive: true });
   fs.mkdirSync(path.join(project, "blender/source"), { recursive: true });
   const objects = { bunny: ["clay-pink", "clay-cloud", "clay-ink"], tree: ["clay-leaf", "clay-bark"], cat: ["clay-orange", "clay-ink"] };
-  for (const [name, materials] of Object.entries(objects)) {
-    fs.writeFileSync(path.join(project, `models/${name}.glb`), glb(materials));
-    fs.writeFileSync(path.join(project, `previews/${name}.png`), "png");
-    fs.writeFileSync(path.join(project, `blender/source/${name}.blend`), "BLENDER");
-    fs.writeFileSync(path.join(project, `blender/source/${name}.blend1`), "backup");
+  for (const [object, materials] of Object.entries(objects)) {
+    fs.writeFileSync(path.join(project, `models/${object}.glb`), glb(materials));
+    fs.writeFileSync(path.join(project, `previews/${object}.png`), "png");
+    fs.writeFileSync(path.join(project, `blender/source/${object}.blend`), "BLENDER");
+    fs.writeFileSync(path.join(project, `blender/source/${object}.blend1`), "backup");
   }
   fs.writeFileSync(path.join(project, "models/manifest.json"), JSON.stringify({ bunny: {}, tree: {}, cat: {} }));
   const names = ["pink", "cloud", "ink", "leaf", "bark", "orange", "sky", "stone", "gold"];
   fs.writeFileSync(path.join(project, "blender/clay.py"), `PALETTE = {\n${names.map((n, i) => `    "${n}": "#${String(i).repeat(6).slice(0, 6)}",`).join("\n")}\n}\n`);
   fs.writeFileSync(path.join(project, "blender/export.py"), "import bpy\n");
   fs.writeFileSync(path.join(project, "blender/build.py"), "import bpy\n");
-  return { ws, project, fakeBlender };
+  return fakeBlender;
 }
 
 test("a scene-only proposal offers scene.write from the .blend sources and the export script, outside the binding", async () => {
@@ -462,4 +468,31 @@ test("a scene-only proposal offers scene.swap when the project has typescript an
   const { resolveConfig } = await addon("server/config.mjs");
   const config = resolveConfig({ ...result.binding, scene: { ...result.binding.scene, swap } }, { projectRoot: project });
   assert.equal(config.scene.swap.maxLines, 30);
+});
+
+test("a token project with 3D objects: tokens and scene in the binding, scene.write and scene.swap only under needs confirmation", async () => {
+  // The v1 fixture's Storybook with its token files inside, loaded by its preview, and a 3D scene beside them.
+  const ws = tempDir("code-layer-derive-combined-");
+  const project = path.join(ws, "sb");
+  fs.cpSync(path.join(FIXTURE_V1_ROOT, "workspace", "sb"), project, { recursive: true });
+  fs.cpSync(path.join(FIXTURE_V1_ROOT, "workspace", "tokens"), path.join(project, "tokens"), { recursive: true });
+  const fakeBlender = addBlenderScene({ ws, project, name: "savings-world" });
+  fs.mkdirSync(path.join(project, "node_modules/typescript"), { recursive: true });
+  fs.writeFileSync(path.join(project, "node_modules/typescript/package.json"), JSON.stringify({ name: "typescript", main: "index.js" }));
+  fs.writeFileSync(path.join(project, "node_modules/typescript/index.js"), "module.exports = {};\n");
+  fs.writeFileSync(path.join(project, "src/places.ts"), "export const places = [['bunny', 1]];\n");
+  const before = treeHash(ws);
+  const result = await derive({ projectRoot: project });
+  assert.deepEqual([result.ok, result.result, result.issues.filter((i) => i.severity === "error")], [true, "proposed", []]);
+  assert.equal(treeHash(ws), before, "derivation reads only");
+  assert.equal(result.binding.tokens.prefix, "fx");
+  assert.deepEqual(result.binding.scene, { materialToken: "^clay-(.+)$", palette: { source: "blender/clay.py", block: "PALETTE" }, components: { source: "models/manifest.json" } });
+  assert.deepEqual(byKey(result.needsConfirmation, "scene.write")[0].proposed.blender, fakeBlender);
+  assert.deepEqual(byKey(result.needsConfirmation, "scene.swap")[0].proposed.files, ["src/**/*.{ts,tsx}"]);
+  // Once confirmed, both go into the same binding (1.11.0).
+  const { resolveConfig } = await addon("server/config.mjs");
+  const write = byKey(result.needsConfirmation, "scene.write")[0].proposed;
+  const swap = byKey(result.needsConfirmation, "scene.swap")[0].proposed;
+  const config = resolveConfig({ ...result.binding, scene: { ...result.binding.scene, write, swap } }, { projectRoot: project });
+  assert.ok(config.tokens && config.scene.write && config.scene.swap);
 });
