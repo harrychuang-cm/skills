@@ -1,7 +1,7 @@
 ## 1. 評估情境與基準
 
 - [x] 1.1 從 `main` 開分支 `feat/slim-uiux-director-reading-lists`，依設計決定「評估放在 repo 根目錄的 evals/uiux-director」建立評估，對應規格 Build evaluation scenarios：`evals/uiux-director/fixture/` 是不需安裝套件的靜態專案（首頁、持股列表、個股頁三個畫面，CSS token 檔，已確認方向的 `product-design/` 文件，沒有橘色 token），`scenarios/` 有 design「評估」表的 S1 到 S5，各寫請求原文、前置狀態、應該觀察到、不該觀察到、哪些只適用改後版本；`README.md` 寫執行與判定步驟。完成時：三個畫面用瀏覽器或 headless 截圖都能正常顯示；對範例專案跑 `project-memory.mjs status` 沒有錯誤，S5 的前置狀態會列出 `rotate` 與 `refresh-block`，S1 的不會；`node --test scripts/test_install_agent_skills.mjs` 通過，而且安裝到暫存資料夾後沒有任何 `evals/` 的檔案
-- [ ] 1.2 依設計決定「先跑基準再改規則」與「每個情境先跑一次，有差異才重跑」取得基準：用 `git worktree` 保留改動前的 skill，五個情境各交給一個沒有對話記憶的 agent 跑一次，只給請求原文與要遵守的 `SKILL.md` 路徑。完成時，`openspec/changes/slim-uiux-director-reading-lists/verification-notes.md` 有一張表，逐項寫出每個期望通過與否和證據（指令、檔案差異或回覆原文），以及每次執行印出的閱讀清單字元數 [after: 1.1]
+- [x] 1.2 依設計決定「先跑基準再改規則」與「每個情境先跑一次，有差異才重跑」取得基準：用 `git worktree` 保留改動前的 skill，五個情境各交給一個沒有對話記憶的 agent 跑一次，只給請求原文與要遵守的 `SKILL.md` 路徑。完成時，`openspec/changes/slim-uiux-director-reading-lists/verification-notes.md` 有一張表，逐項寫出每個期望通過與否和證據（指令、檔案差異或回覆原文），以及每次執行印出的閱讀清單字元數 [after: 1.1]
 
 ## 2. 減少每次讀的份量
 

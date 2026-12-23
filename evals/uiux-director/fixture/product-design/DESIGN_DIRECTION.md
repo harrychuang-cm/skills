@@ -113,6 +113,7 @@ How to choose when these documents give no answer. In priority order: when two d
 | on-surface-variant | `var(--md-ref-palette-neutral-40)` | — | 次要文字 | confirmed |
 | outline-variant | `var(--md-ref-palette-neutral-85)` | — | 清單分隔線 | confirmed |
 | error | `var(--md-ref-palette-error-40)` | — | 只用在錯誤與刪除 | confirmed |
+| scrim | `rgb(27 31 30 / 32%)` | — | 底部面板打開時，後面頁面變暗 | confirmed |
 
 ### Extension Roles（延伸角色）
 
@@ -156,7 +157,7 @@ How to choose when these documents give no answer. In priority order: when two d
 | Page regions | 間距 | surface | confirmed |
 | Sections | 24px 間距與標題 | surface | confirmed |
 | Items in a list | 1px 分隔線 | outline-variant | confirmed |
-| Layers above the page | 表面色加上變暗的背景 | surface-container | confirmed |
+| Layers above the page | 表面色加上變暗的背景 | surface-container、scrim | confirmed |
 
 ### State Layers（狀態層）
 

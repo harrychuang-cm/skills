@@ -22,6 +22,7 @@
   --md-sys-color-on-surface-variant: var(--md-ref-palette-neutral-40);
   --md-sys-color-outline-variant: var(--md-ref-palette-neutral-85);
   --md-sys-color-error: var(--md-ref-palette-error-40);
+  --md-sys-color-scrim: rgb(27 31 30 / 32%);
   --md-sys-color-price-rise: var(--md-ref-palette-rise-40);
   --md-sys-color-price-fall: var(--md-ref-palette-fall-40);
 
