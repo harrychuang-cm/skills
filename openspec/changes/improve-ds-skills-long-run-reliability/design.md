@@ -24,7 +24,7 @@
 **Non-Goals:**
 
 - 不改任何 gate 的要求內容，只改它們放在哪裡、怎麼檢查。移到 `references/` 的文字保留原意。
-- 不改 `trace_sources.mjs` 與 `plan_component_batches.mjs` 的解析、依賴推論或分批邏輯；批次編號仍會隨重新排序改變。
+- 不改 `trace_sources.mjs` 的解析，也不改 `plan_component_batches.mjs` 的依賴推論規則或分批邏輯；人工確認的依賴會取代推論結果。批次編號仍會隨重新排序改變。
 - 不改 extractor 三支 audit 腳本。
 - 不處理內附範本的內容，由 `neutralize-storybook-template` 負責。
 - 不自動重裝使用者機器上的 skill 副本。
@@ -61,6 +61,20 @@ SKILL.md 開頭寫明：對話被壓縮或續跑後、或看不到檔案最後�
 
 重寫 queue 時：Context 中人工填寫的值保留，只更新腳本自己擁有的三個路徑；State Coverage 與任何腳本不認得的段落，照原本的前後位置放回；不在計畫裡的元件列保留在表格最後。
 
+### 互相依賴的元件照 queue 順序做，不互相等待
+
+2026-12-23 review 發現：兩個元件互相依賴時，續跑腳本永遠選不到下一個。用真實專案的 queue 模擬從頭做到完，19 個專案中有 5 個會卡住（例如 cm-linepay 98 個元件只能做到 69 個）。改為：依賴的元件若也直接或間接依賴自己，且在 queue 中排在後面，就不等它。判斷只用 queue 內容，既有的 queue 不必重新產生。
+
+替代方案：由規劃腳本把被打破的依賴寫成新欄位。舊 queue 要先重跑規劃才有效，且人工加的列沒有這個欄位，因此不採用。
+
+### 人工更正的依賴另開一欄
+
+規劃腳本每次重寫 `Depends on`，直接改那一欄會被蓋掉。新增 `Depends on (confirmed)`：有值就取代推論，寫 `none` 代表確認沒有依賴。舊 queue 在 `Depends on` 寫 `none（原因）` 的，重寫時移到新欄位，因為腳本自己不會寫出 `none`。
+
+### 讀表格時不默默漏列
+
+表格中間有空行或說明文字時，後面欄位相同的列仍屬於同一張表；欄位不同的表格不猜，但會印出沒讀到的列數。
+
 ### 寫檔時標準輸出只印摘要
 
 `--write` 時印出檔案路徑、總數、待處理問題與下一步，`--full` 印全文。沒有 `--write` 時輸出就是唯一的結果，因此維持全文。
@@ -78,14 +92,16 @@ SKILL.md 開頭寫明：對話被壓縮或續跑後、或看不到檔案最後�
 
 - 預設檢查 queue 中狀態為 `done` 的列；`--component` 改為只檢查指定元件，不論狀態。
 - Issue 代碼：`state-coverage-missing`、`state-coverage-unconfirmed`、`parity-report-missing`、`parity-report-unreadable`、`parity-strict-open`、`dependency-unfinished`、`component-doc-missing`、`story-missing`、`autodocs-missing`、`map-entry-missing`。
-- Warning 代碼：`state-coverage-layout`（表格不是標準欄位）、`source-url-missing`（queue 有來源網址但 story 沒帶）。
+- Warning 代碼：`state-coverage-layout`（表格不是標準欄位）、`source-url-missing`（queue 有來源網址但 story 沒帶）、`docs-convention`（implementation map 以 `- Component docs convention:` 記錄了腳本無法檢查的文件頁做法）。
+- `autodocs-missing` 的例外：同資料夾有同名 `.mdx`，或有匯入該 story 的 `.mdx`。
+- 找不到 `Story target` 時，只接受資料夾名或檔名與元件（或其產品檔案）相同的 story。
 - 有 Figma 或圖片證據才要求比對報告：看 queue 的 `Design sources` 欄是否有 Figma 網址、`figma:`、圖片副檔名，或在 source trace 中類型為 figma／image 的來源編號（如 `S04`）；欄位為空或 `-` 時改看 source trace 登記給該元件的來源。
 - 比對報告位置：`<product root 或 package root>/reports/design-pixel-align/<component>/findings.json`，或 `Design Parity` 表 `Report` 欄指定的路徑。`parityClass` 為 `strict` 且 `status` 為 `open` 或缺少 `status` 的項目算未處理。
 - 結束碼：沒有 Issue 或非 strict 為 0；strict 有 Issue 為 1；找不到 queue 或指定的元件為 2，並說明原因。
 
 **`next_component.mjs <design-system-package-root> [--component <name>] [--json]`**
 
-- 選取順序：狀態為 `in-progress` 的列；否則表格中第一個 `queued` 且依賴皆為 `done`、`reused`，或 `blocked`、`deferred`、`out-of-scope` 且 `Decision` 有內容的列；完成檢查對依賴用同一個判斷。
+- 選取順序：狀態為 `in-progress` 的列；否則表格中第一個 `queued` 且依賴皆為 `done`、`reused`，或 `blocked`、`deferred`、`out-of-scope` 且 `Decision` 有內容，或互相依賴且排在後面的列；完成檢查對依賴用同一個判斷。
 - 輸出：進度統計、該列非空欄位、每個依賴的狀態、狀態清單列、比對報告紀錄、來源列（最多 10 筆）、implementation map 提到它的行（最多 5 筆，每行最多 300 字元）、接著要讀的規格檔。
 - 沒有可做的元件時說明原因並列出卡住的元件，結束碼 0；找不到 queue 時結束碼 2。
 

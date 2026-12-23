@@ -20,9 +20,9 @@ function queue(rows, coverage = "") {
 
 ## Component Queue
 
-| Batch | Order | Component | Source spec | Design sources | Story source URL | Depends on | Product target | Story target | Decision | Status |
-|---|---|---|---|---|---|---|---|---|---|---|
-${rows.map((row, index) => `| B01 | ${index + 1} | ${row.name} | - | ${row.sources || "product brief (no evidence)"} | ${row.url || "-"} | ${row.depends || "-"} | src/components/${row.name}/${row.name}.tsx | src/components/${row.name}/${row.name}.stories.tsx | ${row.decision || "-"} | ${row.status || "done"} |`).join("\n")}
+| Batch | Order | Component | Source spec | Design sources | Story source URL | Depends on | Depends on (confirmed) | Product target | Story target | Decision | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+${rows.map((row, index) => `| B01 | ${index + 1} | ${row.name} | - | ${row.sources || "product brief (no evidence)"} | ${row.url || "-"} | ${row.depends || "-"} | ${row.confirmed || "-"} | ${row.product || `src/components/${row.name}/${row.name}.tsx`} | ${row.story || `src/components/${row.name}/${row.name}.stories.tsx`} | ${row.decision || "-"} | ${row.status || "done"} |`).join("\n")}
 
 ## State Coverage
 
@@ -95,17 +95,75 @@ for (const [name, setup, expected] of [
   ["a queued dependency", { rows: [{ name: "card", depends: "button" }, { name: "button", status: "queued" }] }, ["dependency-unfinished"]],
   ["a dependency that is not in the queue", { rows: [{ name: "card", depends: "button" }] }, ["dependency-unfinished"]],
   ["dependencies that are finished or stopped by a decision", { rows: [{ name: "card", depends: "button, icon" }, { name: "button", status: "reused" }, { name: "icon", status: "blocked", decision: "use text" }] }, []],
+  ["dependencies that need each other", { rows: [{ name: "card", depends: "icon" }, { name: "icon", depends: "button", status: "queued" }, { name: "button", depends: "card", status: "queued" }] }, []],
+  ["an earlier dependency in a cycle", { rows: [{ name: "icon", depends: "card", status: "queued" }, { name: "card", depends: "icon" }] }, ["dependency-unfinished"]],
+  ["a dependency list that says none", { rows: [{ name: "card", depends: "none（planner 誤判, 已更正）" }] }, []],
+  ["a confirmed dependency list", { rows: [{ name: "card", depends: "button", confirmed: "none (wrong guess)" }, { name: "button", status: "queued" }] }, []],
+  ["a confirmed dependency that is not finished", { rows: [{ name: "card", confirmed: "button" }, { name: "button", status: "queued" }] }, ["dependency-unfinished"]],
   ["no component document", { files: { "design-system/components/card.md": null } }, ["component-doc-missing"]],
   ["no story", { files: { "src/components/card/card.stories.tsx": null } }, ["story-missing"]],
   ["a story with another extension", { files: { "src/components/card/card.stories.tsx": null, "src/components/card/card.stories.js": story } }, []],
+  ["only a neighbour's story in a shared folder", { rows: [{ name: "card", product: "src/shared/card.tsx", story: "-" }], files: { "src/shared/button.stories.tsx": story } }, ["story-missing"]],
+  ["its own story in a shared folder", { rows: [{ name: "card", product: "src/shared/card.tsx", story: "-" }], files: { "src/shared/button.stories.tsx": story, "src/shared/card.stories.tsx": story } }, []],
+  ["a story named after the product file", { rows: [{ name: "button", product: "src/shared/Btn.tsx", story: "-" }], files: { "src/shared/Btn.stories.tsx": story } }, []],
   ["a story without Autodocs", { files: { "src/components/card/card.stories.tsx": "export default {};" } }, ["autodocs-missing"]],
   ["Autodocs switched on for the whole Storybook", { files: { "src/components/card/card.stories.tsx": "export default {};", ".storybook/preview.ts": 'export default { tags: ["autodocs"] };' } }, []],
   ["Autodocs switched off by the story", { files: { "src/components/card/card.stories.tsx": 'export default { tags: ["!autodocs"] };', ".storybook/preview.ts": 'export default { tags: ["autodocs"] };' } }, ["autodocs-missing"]],
+  ["an authored docs page beside the story", { files: { "src/components/card/card.stories.tsx": 'export default { tags: ["!autodocs"] };', "src/components/card/card.mdx": "# Card" } }, []],
+  ["a docs page that imports the story", { files: { "src/components/card/card.stories.tsx": "export default {};", "src/components/card/Docs.mdx": 'import * as Stories from "./card.stories";' } }, []],
+  ["a docs page about another component", { files: { "src/components/card/card.stories.tsx": "export default {};", "src/components/card/Docs.mdx": "# Button" } }, ["autodocs-missing"]],
   ["an implementation map kept in the product docs", { files: { [MAP]: null, "docs/design-system/storybook-implementation.md": "| Design-system item |\n|---|\n| Card |\n" } }, []],
+  ["an implementation map entry under a heading", { files: { [MAP]: "# Map\n\n## Records\n\n### Card\n\n- done\n" } }, []],
+  ["an implementation map entry for a variant", { files: { [MAP]: "# Map\n\n| Design-system item |\n|---|\n| `card.compact` variant |\n" } }, []],
+  ["a map entry of a component whose name starts the same", { rows: [{ name: "card" }, { name: "card-list" }], files: { [MAP]: "# Map\n\n| Design-system item |\n|---|\n| card list, dense |\n" } }, ["map-entry-missing"]],
+  ["a map that names the component only in other columns", { files: { [MAP]: "# Map\n\n## Implementation Map\n\n| Design-system item | Product target | Notes |\n|---|---|---|\n| list | src/components/card | card |\n\n## Design Parity\n\n| Component | Report |\n|---|---|\n| card | - |\n" } }, ["map-entry-missing"]],
   ["no implementation map entry", { files: { [MAP]: "# Map\n\n| Design-system item |\n|---|\n| card-list |\n" } }, ["map-entry-missing"]],
 ]) {
   test(`gate audit: ${name}`, (t) => assert.deepEqual(codes(project(t, setup)), expected));
 }
+
+test("a recorded docs convention turns the Autodocs issue into a warning", (t) => {
+  const files = { "src/components/card/card.stories.tsx": "export default {};" };
+  const map = (value) => `# Map\n\n- Component docs convention: ${value}\n\n| Design-system item |\n|---|\n| card |\n`;
+  const root = project(t, { files: { ...files, [MAP]: map("docs/components/*.mdx") } });
+  assert.deepEqual(codes(root), []);
+  assert.deepEqual(codes(root, "warnings"), ["docs-convention"]);
+  assert.deepEqual(codes(project(t, { files: { ...files, [MAP]: map("none") } })), ["autodocs-missing"]);
+});
+
+test("the audit names the state that needs confirmation", (t) => {
+  const root = project(t, { coverage: "| card | default | evidenced | S01 | - |\n| card | loading | inferred | - | - |" });
+  assert.deepEqual(audit(root).components[0].issues.map(({ code, detail }) => [code, detail]), [["state-coverage-unconfirmed", "loading"]]);
+});
+
+test("components whose names differ only in parentheses keep separate records", (t) => {
+  const rows = ["filter", "input"].map((kind) => ({ name: `chip (${kind})`, story: `src/chip/${kind}.stories.tsx` }));
+  const files = Object.fromEntries(rows.map((row) => [row.story, story]));
+  const coverage = "| chip (filter) | default | evidenced | S01 | - |";
+  const result = audit(project(t, { rows, coverage, files }));
+  assert.deepEqual(result.components.map(({ component, issues }) => [component, issues.map((entry) => entry.code)]), [
+    ["chip (filter)", []],
+    ["chip (input)", ["state-coverage-missing"]],
+  ]);
+});
+
+test("rows below a blank line, a paragraph, or a repeated header are read", (t) => {
+  const row = (name) => `| B01 | 9 | ${name} | - | - | - | - | - | src/components/${name}/${name}.tsx | - | - | done |`;
+  const base = queue([{ name: "card" }]);
+  const header = base.match(/\| Batch .*\n\|---.*\n/)[0];
+  const root = project(t, { files: {
+    [QUEUE]: base
+      .replace("\n\n## State Coverage", `\n\n${row("button")}\n\nAdded later:\n\n${header}${row("icon")}\n\n| Other | Table |\n|---|---|\n| x | y |\n\n## State Coverage`)
+      .concat("\n### Second pass\n\n| Component | State | Coverage | Notes | Confirmed by |\n|---|---|---|---|---|\n| button | default | inferred | - | PM |\n"),
+  } });
+  const result = audit(root);
+  assert.deepEqual(result.components.map((component) => component.component), ["card", "button", "icon"]);
+  assert.ok(!result.components[1].issues.some((entry) => entry.code.startsWith("state-coverage")));
+  assert.deepEqual(result.unreadRows, [{ section: "Component Queue", count: 1 }]);
+  for (const script of ["audit_storybook_gates.mjs", "next_component.mjs"]) {
+    assert.match(run(script, root).stdout, /Not read: 1 table row\(s\) under "Component Queue"/);
+  }
+});
 
 test("warnings never fail the audit", (t) => {
   const root = project(t, {
@@ -156,7 +214,7 @@ test("resume brief: the component in progress comes first", (t) => {
   const result = brief(root);
   assert.equal(result.component, "card");
   assert.deepEqual(result.progress, { queued: 1, "in-progress": 1, done: 1 });
-  assert.deepEqual(result.dependencies, [{ name: "icon", status: "done", decision: "", finished: true }]);
+  assert.deepEqual(result.dependencies, [{ name: "icon", status: "done", decision: "", finished: true, cycle: false }]);
   assert.equal(result.parity.openStrict, 1);
   assert.equal(result.spec, "design-system/components/card.md");
   assert.deepEqual(result.sources, ["S01 | figma | figma:K#1:2 | remote"]);
@@ -171,6 +229,25 @@ test("resume brief: the component in progress comes first", (t) => {
 test("resume brief: a queued row that waits for a dependency is skipped", (t) => {
   const root = project(t, { rows: [{ name: "card", status: "queued", depends: "icon" }, { name: "button", status: "queued" }, { name: "icon", status: "queued" }] });
   assert.equal(brief(root).component, "button");
+});
+
+test("resume brief: components that need each other are built in queue order", (t) => {
+  const rows = [
+    { name: "page", depends: "card" },
+    { name: "card", depends: "icon" },
+    { name: "icon", depends: "button" },
+    { name: "button", depends: "card" },
+  ].map((row) => ({ ...row, status: "queued" }));
+  const order = [];
+  while (order.length < rows.length) {
+    const root = project(t, { rows });
+    const { component, waiting } = brief(root);
+    assert.ok(component, `stuck after ${order.join(", ")}: ${JSON.stringify(waiting)}`);
+    if (order.length === 0) assert.match(run("next_component.mjs", root).stdout, /- icon: queued — depends on this component in turn, so build this one first/);
+    order.push(component);
+    rows.find((row) => row.name === component).status = "done";
+  }
+  assert.deepEqual(order, ["card", "page", "icon", "button"]);
 });
 
 test("resume brief: it says what blocks the queue when nothing can start", (t) => {

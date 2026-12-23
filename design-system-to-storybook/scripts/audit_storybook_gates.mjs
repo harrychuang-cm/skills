@@ -5,19 +5,22 @@
 import fs from "node:fs";
 import {
   RecordsError,
-  dependencyStates,
+  docsConvention,
   globalAutodocs,
   hasAutodocsTag,
+  hasMapEntry,
+  hasMdxDocs,
   loadBuildRecords,
-  mapMentions,
   parityOf,
   relativeTo,
+  rowsNamed,
   specPathOf,
   stateCoverageOf,
   storyFilesOf,
+  unfinishedDependencies,
   visualEvidence,
 } from "./lib/build_records.mjs";
-import { componentKey, isBlank, normalizeKey, plain } from "./lib/queue_records.mjs";
+import { isBlank, plain } from "./lib/queue_records.mjs";
 
 const USAGE = `Usage: node scripts/audit_storybook_gates.mjs <design-system-package-root> [options]
 
@@ -55,6 +58,7 @@ function main(args) {
     packageRoot: records.packageRoot,
     productRoot: records.productRoot,
     strict: options.strict,
+    unreadRows: records.unreadRows,
     totals: { components: components.length, issues: count("issues"), warnings: count("warnings") },
     components,
   };
@@ -85,8 +89,7 @@ function parseArgs(args) {
 function selectRows(records, names) {
   if (names.length === 0) return records.rows.filter((row) => row.state === "done");
   return names.flatMap((name) => {
-    const exact = records.rows.filter((row) => normalizeKey(row.name) === normalizeKey(name));
-    const rows = exact.length > 0 ? exact : records.rows.filter((row) => row.key === componentKey(name));
+    const rows = rowsNamed(records, name);
     if (rows.length === 0) throw new RecordsError(`Component "${name}" is not in the component queue.`);
     return rows;
   });
@@ -98,7 +101,7 @@ function checkRow(records, row, autodocsEverywhere) {
   // Entries with the same code and message share one line in the report; detail is what differs.
   const issue = (code, message, detail = "") => issues.push({ code, message, detail });
 
-  const coverage = stateCoverageOf(records, row.key);
+  const coverage = stateCoverageOf(records, row);
   if (coverage.length === 0) issue("state-coverage-missing", "no State Coverage row in the queue");
   for (const state of coverage.filter((entry) => entry.standard)) {
     const name = plain(state.state) || "unnamed state";
@@ -129,7 +132,7 @@ function checkRow(records, row, autodocsEverywhere) {
     );
   }
 
-  for (const dependency of dependencyStates(records, row).filter((entry) => !entry.finished)) {
+  for (const dependency of unfinishedDependencies(records, row)) {
     issue("dependency-unfinished", "a dependency is not finished", `${dependency.name} is ${dependency.status}`);
   }
 
@@ -140,8 +143,11 @@ function checkRow(records, row, autodocsEverywhere) {
   else {
     const sources = stories.map((file) => fs.readFileSync(file, "utf8"));
     const names = stories.map((file) => relativeTo(records, file)).join(", ");
-    if (!sources.some(hasAutodocsTag) && (!autodocsEverywhere || sources.some((source) => /["'`]!autodocs["'`]/.test(source)))) {
-      issue("autodocs-missing", "the story does not opt into Autodocs", names);
+    const optedOut = sources.some((source) => /["'`]!autodocs["'`]/.test(source));
+    if (!sources.some(hasAutodocsTag) && !(autodocsEverywhere && !optedOut) && !stories.some(hasMdxDocs)) {
+      const convention = docsConvention(records);
+      if (convention) warnings.push({ code: "docs-convention", message: `the docs page follows a recorded convention that this script cannot check: ${convention}`, detail: "" });
+      else issue("autodocs-missing", "the story has no Autodocs tag, no .mdx page beside it, and no Component docs convention in the implementation map", names);
     }
     const url = plain(row["story-source-url"]);
     if (/^https?:\/\//.test(url) && !sources.some((source) => source.includes(url) || /figmaSourceUrl|\bdesign\s*:\s*\{/.test(source))) {
@@ -149,16 +155,17 @@ function checkRow(records, row, autodocsEverywhere) {
     }
   }
 
-  if (mapMentions(records, row.key).length === 0) issue("map-entry-missing", "no entry in the implementation map");
+  if (!hasMapEntry(records, row)) issue("map-entry-missing", "no entry in the implementation map");
   return { issues, warnings };
 }
 
-function render({ packageRoot, productRoot, strict, totals, components }) {
+function render({ packageRoot, productRoot, strict, unreadRows, totals, components }) {
   const lines = [
     `Storybook gate audit: ${packageRoot}`,
     `Product root: ${productRoot}`,
     `Components checked: ${totals.components}`,
     `Strict mode: ${strict ? "on" : "off"}`,
+    ...unreadRows.map(({ section, count }) => `Not read: ${count} table row(s) under "${section}" whose columns differ from the first table`),
   ];
   for (const [title, kind] of [["Issues", "issues"], ["Warnings", "warnings"]]) {
     if (totals[kind] === 0) continue;

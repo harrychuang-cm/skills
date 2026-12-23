@@ -1,6 +1,6 @@
 # Implementation Map
 
-Read this when creating `STORYBOOK_IMPLEMENTATION_MAP.md` and when an entry type below changes. `next_component.mjs` and `audit_storybook_gates.mjs` find a component by its name in a table row or a level-three heading, so use the name from the component queue.
+Read this when creating `STORYBOOK_IMPLEMENTATION_MAP.md` and when an entry type below changes. `audit_storybook_gates.mjs` accepts an entry when a heading or the name column of a table starts with the component name, so use the name from the component queue. Mentions in other columns, in Design Parity, or in the source trace are not entries.
 
 Before editing code, create or update the implementation map: `design-system/STORYBOOK_IMPLEMENTATION_MAP.md` when the design-system package lives in the product repo, otherwise `docs/design-system/storybook-implementation.md` in the product repo.
 
@@ -25,6 +25,7 @@ Also record:
 - per-component state coverage list (`evidenced` / `inferred` / `out-of-scope`) and the user confirmation that approved it
 - per-component design parity report path (`reports/design-pixel-align/<component>/`), its open/adjudicated `strict` drift count, the capture's font environment status, and the fidelity mode captured when the toolbar exists
 - fidelity toolbar decision when the package records accessibility remaps: installed, declined, or not applicable
+- `- Component docs convention: <where the docs pages live and how they are generated>`, written exactly like this on one line, only when shared components get their docs page neither from the `autodocs` tag nor from an `.mdx` file beside the story; the gate audit then reports a warning instead of an issue, and you verify the docs pages yourself
 - component documentation provenance: extracted, brief-derived, implementation-derived, or needs-review
 - original Figma nodes, local images, frontend folders, and rendered routes used for implementation
 - token import strategy

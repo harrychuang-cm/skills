@@ -19,11 +19,13 @@ Default outputs are `design-system/STORYBOOK_COMPONENT_PLAN.md` and `design-syst
 - dependents, so heavily reused primitives are prioritized before the components that consume them
 - story source URLs from the source trace, so queue rows inherit the right source URL
 
-Use the recommended order unless product discovery proves that a dependency already exists and can be reused. Do not build a composite component before its listed dependencies are implemented, reused, or explicitly marked blocked with a reason. If the planner reports a cycle, pick the lowest-level reusable primitive in that cycle first, record the cycle in the implementation map, and update the queue after the first component breaks the cycle.
+Use the recommended order unless product discovery proves that a dependency already exists and can be reused. Do not build a composite component before its listed dependencies are implemented, reused, or explicitly marked blocked with a reason. If the planner reports a cycle, check whether both directions are real. When one is a wrong guess, correct it as described below. When both are real, put the lowest-level reusable primitive first in the queue and record the cycle in the implementation map; the resume and audit scripts then build the earlier component without waiting for the later one.
 
 For any multi-component pass, create or update the queue from `STORYBOOK_COMPONENT_PLAN.md`. The next component should come from the earliest unfinished row in the recommended build order whose dependencies are done, reused, or blocked with an accepted decision.
 
-Re-run the planner with `--write --queue` after dependency decisions change. It rebuilds order, batches, dependencies, and source URLs from the current plan. It keeps statuses, targets, decisions, notes, filled Context values, State Coverage, sections it does not know, and rows of components that left the plan. Batch numbers can change, so refer to components by name.
+Re-run the planner with `--write --queue` after dependency decisions change. It rebuilds order, batches, dependencies, and source URLs from the current plan. It keeps statuses, targets, decisions, confirmed dependencies, notes, filled Context values, State Coverage, sections it does not know, and rows of components that left the plan. Batch numbers can change, so refer to components by name.
+
+The planner guesses dependencies from the wording of the specs. When a guess is wrong, write the right list in the queue column `Depends on (confirmed)`, or `none (reason)`, and re-run the planner. It uses that list for order, batches, and cycles, and keeps it on every rewrite. An edit in `Depends on` is lost at the next rewrite.
 
 The planner skips a component when its inventory row contains `blocked`, `deferred`, `out-of-scope`, or `needs-extraction` anywhere, notes included. Reword the note when the printed summary shows a component skipped by mistake.
 
@@ -55,3 +57,5 @@ Each batch should produce a clean resumable state:
 ## State Coverage Table
 
 Keep the columns `Component | State | Coverage | Evidence / reason | Confirmed by`, one row per component and state. `Coverage` is `evidenced`, `inferred`, or `out-of-scope`. `Confirmed by` names who agreed and is required for every state that is not `evidenced`; the gate audit reads both columns.
+
+The scripts read every row of a queue table, also below a blank line or under a repeated header, as long as the columns are the same. When they print `Not read`, give those rows the columns of the first table.

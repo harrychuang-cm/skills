@@ -1,6 +1,8 @@
 // Markdown helpers shared by the planner, the gate audit, and the resume brief.
 // Cells keep their inline formatting; use plain() when comparing values.
 
+const NONE_RE = /^(?:none|n\/a)\s*(?:$|[^\w\s-])/i;
+
 export function splitRow(line) {
   const trimmed = line.trim();
   if (trimmed.length < 2 || !trimmed.startsWith("|") || !trimmed.endsWith("|")) return null;
@@ -36,6 +38,25 @@ export function isBlank(value) {
   return /^[-–—]?$/.test(plain(value));
 }
 
+// Splits a list of names, keeping commas inside parentheses. "none" and "none (reason)" are empty lists.
+export function namesIn(value) {
+  return plain(value)
+    .split(/[,;](?![^(（]*[)）])/)
+    .map((name) => name.trim())
+    .filter((name) => !isBlank(name) && !NONE_RE.test(name));
+}
+
+// The dependency list a person wrote. The planner never writes "none", so a "none" in "Depends on"
+// is a correction too.
+export function confirmedDependencies(row) {
+  if (!isBlank(row["depends-on-confirmed"])) return row["depends-on-confirmed"];
+  return NONE_RE.test(plain(row["depends-on"])) ? row["depends-on"] : "";
+}
+
+export function dependencyNamesOf(row) {
+  return namesIn(confirmedDependencies(row) || row["depends-on"]);
+}
+
 export function escapeCell(value) {
   return String(value ?? "").replace(/\r?\n/g, " ").replace(/\|/g, "\\|").trim();
 }
@@ -69,23 +90,49 @@ export function findSection(sections, heading) {
   return sections.find((section) => section.heading.toLowerCase() === wanted) || null;
 }
 
-// Reads the first table; `rest` holds every line that is not part of it.
+// Reads every table of a section. Rows added below a blank line or a paragraph, and tables that
+// repeat the same columns, belong to the table above them.
+export function parseTables(lines) {
+  const tables = [];
+  const unread = [];
+  for (let start = 0; start < lines.length; start += 1) {
+    if (!splitRow(lines[start])) continue;
+    let end = start;
+    while (end < lines.length && splitRow(lines[end])) end += 1;
+    const block = lines.slice(start, end).map((line, offset) => ({ cells: splitRow(line), index: start + offset }));
+    const hasHeader = tables.length === 0 || (block.length > 1 && isSeparatorRow(block[1].cells));
+    const keys = hasHeader ? block[0].cells.map(normalizeKey) : [];
+    let table = hasHeader ? tables.find((candidate) => candidate.keys.join("|") === keys.join("|")) : tables.at(-1);
+
+    if (hasHeader && !table) {
+      table = { headers: block[0].cells, keys, rows: [], lineIndexes: new Set() };
+      tables.push(table);
+    }
+    if (hasHeader || block.every(({ cells }) => cells.length === table.keys.length)) {
+      for (const { cells, index } of block) {
+        table.lineIndexes.add(index);
+        if (isSeparatorRow(cells) || (hasHeader && index === start)) continue;
+        table.rows.push(Object.fromEntries(table.keys.map((key, column) => [key, cells[column] || ""])));
+      }
+    } else unread.push(...block.map(({ cells }) => cells));
+    start = end;
+  }
+  return { tables, unread };
+}
+
+// Reads the first table; `rest` holds every line that is not part of it, and `unread` counts the
+// rows in `rest` that callers of this function never see.
 export function parseTable(lines) {
-  const start = lines.findIndex((line) => splitRow(line));
-  if (start < 0) return { headers: [], keys: [], rows: [], rest: trimBlankLines(lines) };
-
-  let end = start;
-  while (end < lines.length && splitRow(lines[end])) end += 1;
-
-  const headers = splitRow(lines[start]);
-  const keys = headers.map(normalizeKey);
-  const rows = lines
-    .slice(start + 1, end)
-    .map(splitRow)
-    .filter((cells) => !isSeparatorRow(cells))
-    .map((cells) => Object.fromEntries(keys.map((key, index) => [key, cells[index] || ""])));
-
-  return { headers, keys, rows, rest: trimBlankLines([...lines.slice(0, start), ...lines.slice(end)]) };
+  const { tables, unread } = parseTables(lines);
+  const [first, ...others] = tables;
+  if (!first) return { headers: [], keys: [], rows: [], rest: trimBlankLines(lines), unread: 0 };
+  return {
+    headers: first.headers,
+    keys: first.keys,
+    rows: first.rows,
+    rest: trimBlankLines(lines.filter((_, index) => !first.lineIndexes.has(index))),
+    unread: unread.length + others.reduce((total, table) => total + table.rows.length, 0),
+  };
 }
 
 export function trimBlankLines(lines) {

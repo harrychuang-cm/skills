@@ -9,12 +9,14 @@ import {
   mapMentions,
   parityOf,
   relativeTo,
+  rowsNamed,
   sourcesOf,
   specPathOf,
   stateCoverageOf,
+  unfinishedDependencies,
   visualEvidence,
 } from "./lib/build_records.mjs";
-import { componentKey, isBlank, normalizeKey, plain } from "./lib/queue_records.mjs";
+import { isBlank, plain } from "./lib/queue_records.mjs";
 
 const USAGE = `Usage: node scripts/next_component.mjs <design-system-package-root> [options]
 
@@ -65,30 +67,32 @@ function buildBrief(records, wanted) {
   if (!row) {
     return {
       progress,
+      unreadRows: records.unreadRows,
       component: "",
       waiting: records.rows
         .filter((candidate) => !["done", "reused", "out-of-scope", "deferred"].includes(candidate.state))
         .map((candidate) => ({
           component: candidate.name,
           status: candidate.state,
-          waitingFor: dependencyStates(records, candidate).filter((entry) => !entry.finished).map((entry) => `${entry.name} (${entry.status})`),
+          waitingFor: unfinishedDependencies(records, candidate).map((entry) => `${entry.name} (${entry.status})`),
         })),
     };
   }
 
-  const { key, name, state, component, status, ...cells } = row;
+  const { index, id, key, name, state, component, status, ...cells } = row;
   const parity = parityOf(records, row);
   const spec = specPathOf(records, row);
   const mentions = mapMentions(records, key);
   const sources = sourcesOf(records, row);
   return {
     progress,
+    unreadRows: records.unreadRows,
     component: name,
     status: state,
     otherInProgress: records.rows.filter((candidate) => candidate.state === "in-progress" && candidate !== row).map((candidate) => candidate.name),
     queue: Object.fromEntries(Object.entries(cells).filter(([, value]) => !isBlank(value))),
     dependencies: dependencyStates(records, row),
-    stateCoverage: stateCoverageOf(records, key).map(({ key: _key, standard: _standard, section: _section, component: _component, ...entry }) => entry),
+    stateCoverage: stateCoverageOf(records, row).map(({ standard: _standard, section: _section, component: _component, ...entry }) => entry),
     parity: {
       required: visualEvidence(records, row),
       report: parity.findingsPath ? relativeTo(records, parity.findingsPath) : parity.recorded,
@@ -104,15 +108,14 @@ function buildBrief(records, wanted) {
 }
 
 function findRow(records, name) {
-  const row = records.rows.find((candidate) => normalizeKey(candidate.name) === normalizeKey(name))
-    || records.rows.find((candidate) => candidate.key === componentKey(name));
+  const [row] = rowsNamed(records, name);
   if (!row) throw new RecordsError(`Component "${name}" is not in the component queue.`);
   return row;
 }
 
 function pickRow(records) {
   return records.rows.find((row) => row.state === "in-progress")
-    || records.rows.find((row) => row.state === "queued" && dependencyStates(records, row).every((entry) => entry.finished));
+    || records.rows.find((row) => row.state === "queued" && unfinishedDependencies(records, row).length === 0);
 }
 
 function clip(value) {
@@ -120,7 +123,9 @@ function clip(value) {
 }
 
 function render(brief) {
-  const lines = [`Progress: ${Object.entries(brief.progress).map(([status, count]) => `${count} ${status}`).join(", ") || "the queue is empty"}`, ""];
+  const lines = [`Progress: ${Object.entries(brief.progress).map(([status, count]) => `${count} ${status}`).join(", ") || "the queue is empty"}`];
+  for (const { section, count } of brief.unreadRows) lines.push(`Not read: ${count} table row(s) under "${section}" whose columns differ from the first table`);
+  lines.push("");
   const list = (title, items, empty) => lines.push(`${title}:`, ...(items.length > 0 ? items.map((item) => `- ${item}`) : [`- ${empty}`]), "");
 
   if (!brief.component) {
@@ -135,7 +140,7 @@ function render(brief) {
   if (brief.otherInProgress.length > 0) lines.push(`Also in progress: ${brief.otherInProgress.join(", ")}`);
   lines.push("");
   list("Queue row", Object.entries(brief.queue).map(([key, value]) => `${key}: ${plain(value)}`), "no other values");
-  list("Dependencies", brief.dependencies.map((entry) => `${entry.name}: ${entry.status}${entry.finished ? "" : " — NOT FINISHED"}${entry.decision ? ` (${plain(entry.decision)})` : ""}`), "none");
+  list("Dependencies", brief.dependencies.map((entry) => `${entry.name}: ${entry.status}${entry.finished ? "" : entry.cycle ? " — depends on this component in turn, so build this one first" : " — NOT FINISHED"}${entry.decision ? ` (${plain(entry.decision)})` : ""}`), "none");
   list("State coverage", brief.stateCoverage.map((entry) => Object.values(entry).filter((value) => !isBlank(value)).map(plain).join(" | ")), "missing: agree on the state list with the user before starting");
   const { required, report, openStrict, blockedReason } = brief.parity;
   list("Design parity", [

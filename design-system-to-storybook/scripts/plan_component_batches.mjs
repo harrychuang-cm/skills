@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  confirmedDependencies,
+  dependencyNamesOf,
   escapeCell,
   findSection,
   isBlank,
@@ -77,6 +79,7 @@ const sourceTrace = fs.existsSync(sourceTracePath)
   ? parseSourceTrace(sourceTracePath)
   : { componentSources: new Map(), storyUrls: new Map() };
 const components = buildComponentRecords(inventoryRecords, componentFiles, sourceTrace);
+const confirmedNames = readConfirmedDependencies(queuePath);
 const dependencyAnalysis = analyzeDependencies(components);
 const orderedComponents = orderComponents(components, dependencyAnalysis);
 const batches = buildBatches(orderedComponents, batchSize);
@@ -283,6 +286,15 @@ function isImplementable(status, raw) {
   return true;
 }
 
+// Corrections people wrote in the queue. They replace the inferred list of that component.
+function readConfirmedDependencies(file) {
+  const queue = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  const { rows } = parseTable(findSection(parseSections(queue).sections, "Component Queue")?.lines || []);
+  return new Map(rows
+    .filter((row) => confirmedDependencies(row))
+    .map((row) => [normalizeRecordKey(row.component), new Set(dependencyNamesOf(row).map(normalizeRecordKey))]));
+}
+
 function analyzeDependencies(components) {
   const implementableComponents = components.filter((component) => component.implementable);
   const byKey = new Map(implementableComponents.map((component) => [component.key, component]));
@@ -297,9 +309,16 @@ function analyzeDependencies(components) {
     const explicitText = dependencySections(component.specText);
     const wholeSpec = stripCodeBlocks(component.specText);
     const normalizedName = normalizeText(component.name);
+    const confirmed = confirmedNames.get(normalizeRecordKey(component.name));
 
     for (const { component: candidate, aliases } of nameCandidates) {
       if (candidate.key === component.key) continue;
+      if (confirmed) {
+        if (!confirmed.has(normalizeRecordKey(candidate.name))) continue;
+        component.dependencies.set(candidate.key, { name: candidate.name, reason: "confirmed in the queue" });
+        byKey.get(candidate.key)?.dependents.add(component.key);
+        continue;
+      }
 
       const reasons = [];
       if (containsAnyAlias(explicitText, aliases)) reasons.push("explicit dependency/composition section");
@@ -555,7 +574,7 @@ function renderMarkdown(data) {
   lines.push("- After each component, update the queue/implementation map before starting the next component.");
   lines.push("- Put new component stories beside their component files; reserve root `stories/` or `src/stories/` for foundation guides/docs.");
   lines.push("- Put requested page/screen implementations in dedicated page folders with co-located page stories.");
-  lines.push("- If a dependency is inferred incorrectly, record the correction in the implementation map and update the queue ordering.");
+  lines.push("- If a dependency is inferred incorrectly, write the right list, or `none`, under `Depends on (confirmed)` in the queue and run the planner again.");
   lines.push("");
 
   return `${lines.join("\n")}\n`;
@@ -625,6 +644,7 @@ function renderQueueMarkdown(data, existingMarkdown, templateMarkdown) {
         "design-sources": component.sourceRefs,
         "story-source-url": component.storySourceUrl,
         "depends-on": component.dependencies.join(", "),
+        "depends-on-confirmed": confirmedDependencies(previous),
         "used-by": component.dependents.join(", "),
         "product-target": kept(previous["product-target"]) || kept(previous.product) || component.productTarget,
         "story-target": kept(previous["story-target"]) || kept(previous.story) || component.storyTarget,

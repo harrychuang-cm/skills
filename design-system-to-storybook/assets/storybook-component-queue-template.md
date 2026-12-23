@@ -63,9 +63,9 @@
 
 ## Component Queue
 
-| Batch | Order | Component | Category | Source spec | Design sources | Story source URL | Depends on | Used by | Product target | Story target | Decision | Status |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `B01` | 1 |  | typographic |  |  |  |  |  | `src/components/<ComponentName>/<ComponentName>.tsx` | `src/components/<ComponentName>/<ComponentName>.stories.tsx` |  | queued |
+| Batch | Order | Component | Category | Source spec | Design sources | Story source URL | Depends on | Depends on (confirmed) | Used by | Product target | Story target | Decision | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `B01` | 1 |  | typographic |  |  |  |  |  |  | `src/components/<ComponentName>/<ComponentName>.tsx` | `src/components/<ComponentName>/<ComponentName>.stories.tsx` |  | queued |
 
 ## Batch Plan
 

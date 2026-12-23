@@ -93,7 +93,7 @@ Do not place new component stories in a detached root `stories/` or `src/stories
 
 ### Dependency Order Gate
 
-Do not start a composed component while `STORYBOOK_COMPONENT_PLAN.md` lists unfinished dependencies for it. Build, reuse, or explicitly block the dependency first, then update the queue and implementation map before moving to the composed component. Do not mark a component `done` until every listed dependency is `done`, `reused`, or recorded as an accepted blocked decision.
+Do not start a composed component while `STORYBOOK_COMPONENT_PLAN.md` lists unfinished dependencies for it. Build, reuse, or explicitly block the dependency first, then update the queue and implementation map before moving to the composed component. Do not mark a component `done` until every listed dependency is `done`, `reused`, or recorded as an accepted blocked decision. Only when two components need each other, build the one that comes first in the queue without waiting for the other. Correct a wrong dependency in the queue column `Depends on (confirmed)`, never by editing `Depends on`.
 
 ### Checkpoint Gate
 
@@ -141,7 +141,7 @@ Do not mark a shared component implementation complete without a story, example,
 
 Do not mark a component or page complete until its story is co-located in that component/page folder, unless the implementation map records an explicit product-convention exception.
 
-Do not mark a shared component complete until its Storybook story opts into Autodocs, normally with `tags: ["autodocs"]` on the component story meta. If the project uses a global or MDX-based Autodocs convention instead, record the equivalent mechanism in the implementation map and verify the component has a generated docs entry.
+Do not mark a shared component complete until its Storybook story opts into Autodocs, normally with `tags: ["autodocs"]` on the component story meta. If the project uses a global or MDX-based Autodocs convention instead, record the equivalent mechanism in the implementation map as `references/implementation-map.md` describes and verify the component has a generated docs entry.
 
 ### Documentation Gate
 

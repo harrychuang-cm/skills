@@ -2,7 +2,7 @@
 
 `design-system-to-storybook` 與 `design-system-extractor` 跑到一半時，規則會從 AI 的視野裡消失，而 AI 不會發現。實測（2026-12-23）：
 
-- Claude Code 壓縮對話後，每個 skill 只留開頭 20,000 字元。`design-system-to-storybook/SKILL.md` 有 77,957 字元，20 條 Gates 與長跑協定全部排在後面，所以壓縮後一條都不剩；`design-system-extractor/SKILL.md` 有 42,588 字元，Gates 也全部消失。使用者 2026-12-04 的 session 壓縮兩次，之後沒有重讀過 SKILL.md。
+- Claude Code 壓縮對話後，每個 skill 只留開頭 20,000 字元。`design-system-to-storybook/SKILL.md` 有 77,957 字元，18 條 Gates 與長跑協定全部排在後面，所以壓縮後一條都不剩；`design-system-extractor/SKILL.md` 有 42,588 字元，Gates 也全部消失。使用者 2026-12-04 的 session 壓縮兩次，之後沒有重讀過 SKILL.md。
 - Codex 單次工具輸出約 40,000 字元就截斷中段，`design-system-to-storybook/SKILL.md` 一次讀不完。
 - `plan_component_batches.mjs --write --queue` 重寫 queue 時會刪掉紀錄。在 80sJP-Fable 的副本上重跑一次：State Coverage 段落整段消失、Context 已填的欄位被清空、queue 從 41 列變 35 列。而 skill 規定每完成 3 個元件就要重跑它。
 - Design Parity Gate 與 State Coverage Gate 只靠 AI 記得。80sJP-Fable 的 cassette-deck 與 poster-sheet 有圖片來源、標成 `done`，卻沒有比對報告，也沒有記錄原因。
@@ -14,7 +14,7 @@
 - 兩份 SKILL.md 都寫明：對話壓縮、續跑、或看不到檔案結尾時，先從磁碟分段重讀再動手。
 - 新增 gate 檢查腳本：標成 `done` 的元件缺狀態清單、缺比對報告、比對報告還有未處理的 strict 差異、依賴未完成、缺元件文件或缺 story 時會列出來，`--strict` 時以非零結束碼失敗。
 - 新增續跑腳本：只印下一個元件需要的資料，取代每次續跑重讀整份 plan、queue、implementation map。
-- 修正規劃腳本：重寫 queue 時保留 State Coverage、Context 已填的值、計畫外的元件列，以及任何自訂段落。
+- 修正規劃腳本：重寫 queue 時保留 State Coverage、Context 已填的值、計畫外的元件列，以及任何自訂段落；人工更正過的依賴（`Depends on (confirmed)` 欄）優先於腳本的推論。
 - `trace_sources.mjs` 與 `plan_component_batches.mjs` 加 `--write` 時改印摘要，完整內容在寫出的檔案裡；`--full` 可印全文。不加 `--write` 與 `--json` 的輸出不變。
 - 為兩個 skill 加一致性測試，之後改 SKILL.md 若讓 Gates 超出保留範圍、檔案過長、或指到不存在的檔案，測試會失敗。
 

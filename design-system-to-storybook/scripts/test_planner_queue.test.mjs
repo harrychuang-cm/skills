@@ -119,6 +119,43 @@ Owner: design team
   assert.equal(read(queueOf(root)), queue);
 });
 
+test("a confirmed dependency list replaces the inferred one and survives", (t) => {
+  const root = packageRoot(t);
+  fs.appendFileSync(path.join(root, "design-system/components/button.md"), "\n## Composition\n\nUses card.\n");
+  assert.match(plan(root, "--write", "--queue"), /dependency cycles: 1/);
+  const rows = () => read(queueOf(root)).split("## Component Queue")[1].split("\n").map((line) => line.split("|").map((cell) => cell.trim()));
+  const row = (name) => rows().find((cells) => cells[3] === name);
+  const header = row("Component");
+  const inferred = header.indexOf("Depends on");
+  const confirmed = header.indexOf("Depends on (confirmed)");
+  assert.equal(row("button")[inferred], "card");
+
+  const cells = row("button");
+  cells[confirmed] = "none (planner misread the spec)";
+  fs.writeFileSync(queueOf(root), read(queueOf(root)).split("\n").map((line) => line.startsWith("| B01 |") && line.includes("| button | primitive |") ? cells.join(" | ").trim() : line).join("\n"));
+
+  assert.match(plan(root, "--write", "--queue"), /dependency cycles: 0/);
+  assert.equal(row("button")[inferred], "-");
+  assert.equal(row("button")[confirmed], "none (planner misread the spec)");
+  assert.equal(row("card")[inferred], "button");
+  const once = read(queueOf(root));
+  plan(root, "--write", "--queue");
+  assert.equal(read(queueOf(root)), once);
+
+  // Queues from before the column existed hold the correction in "Depends on".
+  fs.writeFileSync(queueOf(root), "## Component Queue\n\n| Component | Depends on | Status |\n|---|---|---|\n| button | none（planner 誤判） | done |\n");
+  assert.match(plan(root, "--write", "--queue"), /dependency cycles: 0/);
+  assert.equal(row("button")[confirmed], "none（planner 誤判）");
+});
+
+test("writing the plan and the queue prints both files, the totals, and the next step", (t) => {
+  const summary = plan(packageRoot(t), "--write", "--queue");
+  assert.match(summary, /Wrote design-system\/STORYBOOK_COMPONENT_PLAN\.md\nWrote design-system\/STORYBOOK_COMPONENT_QUEUE\.md\n/);
+  assert.match(summary, /Components: 2 in 1 batches; skipped: 1; dependency cycles: 0/);
+  assert.match(summary, /\nNext: /);
+  assert.ok(!summary.includes("|"));
+});
+
 for (const [script, title, table, file] of [
   ["plan_component_batches.mjs", "# Storybook Component Build Plan", "## Recommended Build Order", "STORYBOOK_COMPONENT_PLAN.md"],
   ["trace_sources.mjs", "# Storybook Source Trace", "## Source Index", "STORYBOOK_SOURCE_TRACE.md"],

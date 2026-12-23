@@ -19,3 +19,9 @@
 ## 5. 收尾
 
 - [x] 5.1 [after: 3.1, 4.1] 說明文件與實作一致：`docs/skills-usage.md` 與 `design-system-extractor/README.md` 提到的檔案清單與指令包含新增的參考檔與腳本。驗證：以 `git grep` 查新增檔名，並人工核對描述。
+
+## 6. review 後的修正
+
+- [x] 6.1 [after: 2.2] 實作 spec「Components that need each other do not stop the queue」與 design「互相依賴的元件照 queue 順序做，不互相等待」。驗證：`test_storybook_gates.test.mjs` 的循環測試在修改前失敗；用 19 個真實專案的 queue 模擬從頭做到完，每個元件都做得到。
+- [x] 6.2 [after: 1.1] 實作 spec「Confirmed dependencies win」「Queue tables are read in full」與 design「人工更正的依賴另開一欄」「讀表格時不默默漏列」。驗證：`test_planner_queue.test.mjs` 與 `test_storybook_gates.test.mjs` 的對應測試在修改前失敗；4 個真實專案的副本連續重寫兩次，結果相同。
+- [x] 6.3 [after: 2.1] 收緊「Completion gate audit」的判斷：story、狀態清單與 implementation map 不再借用別的元件的紀錄，接受 `.mdx` 文件頁。驗證：同一測試檔；真實專案修改前後的差異逐項核對。
