@@ -75,9 +75,9 @@ A slot is a step of `SKILL.md`. These are all there are:
 
 1. **Look only at the slot that was reached.** Take the entries whose `Slots` hold it, active and without a problem, and judge each `When` against this request. When it is unclear whether it holds, do not use the entry.
 2. **Two at most** at one slot in one reply, the first two in the file. Name the others in one sentence, or under Limits in a review report. Two is a default with no measurement behind it; when use shows it is wrong, change it here.
-3. **Read that skill's `SKILL.md` once per session,** only now that its `When` holds, and follow it for this step. Hand it what `Hand it` names, `DESIGN_DIRECTION.md` as the recorded direction, and the document language.
+3. **Read that skill's `SKILL.md` once per session,** only now that its `When` holds and never together with these rules, and follow it for this step. Hand it what `Hand it` names, `DESIGN_DIRECTION.md` as the recorded direction, and the document language.
 4. **Do what `Pick up` says** before the reply ends.
-5. **Say it.** The reply's first sentence names the skill beside the mode: 「`build`（圖表用 `dataviz`）：…」. A skill that was looked at and not used is not named.
+5. **Say it.** The reply's first sentence names every registered skill it used beside the mode, one that stands in for a built-in skill included: 「`build`（圖表用 `dataviz`，`brand-guard` 代替 `anti-ai-style`）：…」. A skill that was looked at and not used is not named.
 
 A registered skill ranks with the companions (SKILL.md › Authority): a confirmed entry, design evidence, and the request in the conversation win over its rules. Say the disagreement in one sentence; never settle it silently. The limits of the mode hold for it too: `review` changes no UI source files, and `build` and `fix` never change data structures, state management, API calls, or event-handler logic. Leave undone the part of its instructions that would cross one of these, and mark it as needing engineering confirmation.
 

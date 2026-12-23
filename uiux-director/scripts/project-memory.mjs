@@ -851,6 +851,11 @@ const RELATION_TEXT = {
   disable: () => " disabled",
 };
 
+// Said here and not only in skill-registry.md: the names are seen first in this output, and a skill opened
+// together with the rules has already been read when the rules say not to.
+const JUDGE_FIRST = "  judge an entry's When against this request first; when it does not hold, leave that skill's SKILL.md unread";
+const hasWhenToJudge = (entry) => entry.relation.kind !== "disable" && entry.slots.length > 0;
+
 // What the project's entries change is said every time: a replaced or disabled skill is easy to forget.
 function formatProjectSkills({ entries, problems, unregistered }) {
   const usable = usableEntries(entries, problems);
@@ -859,6 +864,7 @@ function formatProjectSkills({ entries, problems, unregistered }) {
   if (missing.length > 0) line += `, ${missing.length} not found on disk (${missing.join(", ")})`;
   if (problems.length > 0) line += `, ${problems.length} ${problems.length === 1 ? "problem" : "problems"} (run skills for details)`;
   if (unregistered.length > 0) line += `; ${unregistered.length} installed ${unregistered.length === 1 ? "skill" : "skills"} not registered`;
+  if (usable.some(hasWhenToJudge)) line += `\n${JUDGE_FIRST}`;
   return line;
 }
 
@@ -878,7 +884,9 @@ function formatSkills({ entries, problems, unregistered }, registered) {
       unknown: "no relation that can be read",
     }[kind];
     out.push(`  ${entry.name}: ${state}, ${does}${kind === "disable" ? "" : `; ${PRESENCE_TEXT[entry.presence]}`}`);
+    if (hasWhenToJudge(entry) && entry.when) out.push(`    when: ${entry.when}`);
   });
+  if (usableEntries(entries, problems).some(hasWhenToJudge)) out.push(JUDGE_FIRST);
   out.push(`installed and not registered: ${unregistered.length}`);
   for (const skill of unregistered) out.push(`  ${skill.name} (${skill.folder}): ${skill.description || "no description"}`);
   return out.join("\n");

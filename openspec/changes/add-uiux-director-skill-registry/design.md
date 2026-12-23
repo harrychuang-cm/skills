@@ -204,6 +204,7 @@ project skills: none registered
 - 只有 `active` 而且沒有格式問題的條目計入 registered；`paused` 不列出。
 - `not found on disk` 不含 `disable` 的條目（停用的 skill 本來就可以沒裝），也不含名稱有 `:` 的條目（那些標成 `host only`，只在 `skills` 子命令裡列出）。
 - 這一行永遠不會讓 `due` 多出項目。
+- 有條目需要判斷 `When` 時（active、沒有格式問題、有接入點、不是停用），下面多一行：`  judge an entry's When against this request first; when it does not hold, leave that skill's SKILL.md unread`。`skills` 子命令也印這一行。這是演練後加的：AI 先在這份輸出看到 skill 名稱，接著把登記規則和那些 skill 的說明放在同一個指令裡一起讀，等看到「條件符合才讀」時已經讀完了。
 - `status --json` 多一個 `projectSkills`：`{ entries: [{ name, slots, when, handIt, returns, pickUp, relation: { kind, target }, status, registered, presence: "folder" | "host-only" | "not-found" }], problems: [{ name, problem }], unregistered: [{ name, folder, description }] }`。其他欄位不變。
 
 ### `skill route` 一行的調整
@@ -214,7 +215,7 @@ project skills: none registered
 
 ### `skills <project root>` 子命令
 
-印出每個條目（名稱、接入點、關係、狀態、存在與否、問題）以及未登記 skill 清單（名稱、所在資料夾、說明的第一句，最多 160 字元）。不寫任何檔案，結束代碼為 0；專案根目錄不存在時，結束代碼為 1，和其他子命令相同。沒有 `SKILLS.md` 時印 `no product-design/SKILLS.md`，再印未登記清單。
+印出每個條目（名稱、接入點、關係、狀態、存在與否、問題；有接入點的條目下一行是它的 `When`）以及未登記 skill 清單（名稱、所在資料夾、說明的第一句，最多 160 字元）。不寫任何檔案，結束代碼為 0；專案根目錄不存在時，結束代碼為 1，和其他子命令相同。沒有 `SKILLS.md` 時印 `no product-design/SKILLS.md`，再印未登記清單。
 
 ### 未登記 skill 的掃描
 

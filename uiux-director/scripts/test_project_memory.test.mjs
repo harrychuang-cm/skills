@@ -1624,6 +1624,19 @@ test("status: the project skills line", () => {
   assert.equal(line([skillEntry("copy-tone", { slots: "build.polish" }), skillEntry("Data Viz")], {}), "project skills: none registered, 2 problems (run skills for details)");
 });
 
+test("status and skills: with an entry to judge, both say to judge its When before opening its SKILL.md", () => {
+  const print = (command, ...sections) => run([command, reached({ "product-design/DECISION_LOG.md": tableLog(), "product-design/SKILLS.md": registry(...sections) })], { skillsFolder: skillsFolder() }).out;
+  const reminder = /^  judge an entry's When against this request first; when it does not hold, leave that skill's SKILL\.md unread$/m;
+  for (const command of ["status", "skills"]) {
+    assert.match(print(command, skillEntry("dataviz")), reminder, command);
+    assert.match(print(command, relation("brand-guard", "replace anti-ai-style", { slots: "build.check", when: "A new screen" })), reminder, command);
+    assert.doesNotMatch(print(command, relation("storybook-product-prototype", "disable")), reminder, `${command}: nothing to judge`);
+    assert.doesNotMatch(print(command, skillEntry("copy-tone", { slots: "build.polish" })), reminder, `${command}: the only entry is not used`);
+  }
+  assert.match(print("skills", skillEntry("dataviz", { when: "A chart is on the screen" })), /^    when: A chart is on the screen$/m);
+  assert.doesNotMatch(print("skills", relation("storybook-product-prototype", "disable")), /^    when:/m);
+});
+
 test("status: the registry adds nothing to due, and --json carries it in projectSkills alone", () => {
   const files = { "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) };
   const folder = skillsFolder({ dataviz: "Charts.", extra: "Extra." });

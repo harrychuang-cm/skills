@@ -50,3 +50,25 @@
 
 - `test_project_memory.test.mjs` 新增 12 個測試，先放空的函式跑一次：12 個都失敗；實作後 100 個全部通過。
 - `test_skill_consistency.test.mjs` 新增 5 個測試。其中 2 個在接線前失敗；另外 3 個（接入點表、範本、問題代碼的說明）寫測試時 reference 已經寫好，所以改用反向確認：在複本裡改掉一個接入點名稱、改掉 `SKILL.md` 的一個步驟名稱、刪掉一個問題代碼的說明，對應的測試都有失敗。
+
+## 範例專案與檔案層級檢查（task 4.1）
+
+範例專案的 `SKILLS.md` 有四個條目：`dataviz`（add）、`brand-guard`（取代 `anti-ai-style`）、`storybook-product-prototype`（停用）、`copy-tone`（接入點寫成不存在的 `build.polish`）。
+
+| 執行 | 輸出 | 結束代碼 |
+| --- | --- | --- |
+| `status` | `project skills: 3 registered (dataviz: build.compose, review.checks; brand-guard replaces anti-ai-style; storybook-product-prototype disabled), 1 problem (run skills for details)`，下一行是先判斷 `When` 的提醒；`due: nothing` | 0，0.08 秒 |
+| `skills` | 四個條目；`copy-tone: not used (unknown-slot)`；有接入點的條目下一行印出 `When` | 0 |
+| 拿掉 `SKILLS.md` 之後的 `status` | `project skills: none registered; 2 installed skills not registered` | 0 |
+| cm-skills 自己的資料夾跑 `skills` | `no product-design/SKILLS.md`，12 個未登記的 `spectra-*` | 0 |
+
+- **和 task 寫的不同**：cm-skills 自己沒有 `product-design/DECISION_LOG.md`，所以 `status` 在那裡只會印用法並以 1 結束，這是原本就有的行為。改用 `skills` 確認。
+- `node --test uiux-director/scripts/*.test.mjs`：313 個通過、0 個失敗。`node --test scripts/test_install_agent_skills.mjs`：58 個通過、0 個失敗。
+- `spectra validate` 兩個 change 都通過；根目錄 `scripts/` 與其他 skill 資料夾和 `main` 的差異是 0 行。
+
+## 說明頁（task 3.2）
+
+- `#skills` 新增「導入自己的 skill」一節，`#files` 新增 `SKILLS.md` 卡片，主動提醒表多一列，限制多一條；同時把舊的 92,000 字元改成 90,000，補上短清單。
+- 1280 與 390 寬度都看過，沒有橫向捲動（內容寬度等於視窗寬度）。第一版的範例程式碼在 390 寬度被切到，而且把 `When` 折成兩行、照抄會不合格式，已改短。
+- `scan_ai_tells.mjs` 的發現和改動前相同（兩項既有的計數，沒有新增）。
+- claude.ai 的版本 `1797992062-cb28`；Vercel 取回的頁面和本機檔 `shasum` 相同（`5e848d33…`）。
