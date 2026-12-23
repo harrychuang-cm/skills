@@ -6,7 +6,7 @@ Defines the machine checks and records that keep a long component build trustwor
 
 ### Requirement: Completion gate audit
 
-`design-system-to-storybook` SHALL provide a script that checks components marked `done` in the component queue and reports, per component, missing state coverage, unconfirmed inferred states, a missing or unreadable parity report where Figma or image evidence exists, open strict parity findings, unfinished dependencies, a missing component document, a missing story, a story without Autodocs, and a missing implementation-map entry. With `--strict` the script SHALL exit with code 1 when any issue exists.
+`design-system-to-storybook` SHALL provide a script that checks components marked `done` in the component queue and reports, per component, missing state coverage, states that are neither evidenced nor confirmed, a missing or unreadable parity report where Figma or image evidence exists, open strict parity findings, unfinished dependencies, a missing component document, a missing story, a story without Autodocs, and a missing implementation-map entry. With `--strict` the script SHALL exit with code 1 when any issue exists.
 
 #### Scenario: Done component with image evidence and no parity report
 
@@ -20,6 +20,7 @@ Defines the machine checks and records that keep a long component build trustwor
 | `assets/deck.png` | none | none | `parity-report-missing` |
 | `assets/deck.png` | none | `source image is cropped` | no issue |
 | `https://www.figma.com/design/K/F?node-id=1-2` | 1 open strict finding | none | `parity-strict-open` |
+| `S04`, listed as an image in the source trace | none | none | `parity-report-missing` |
 | `product brief (no evidence)` | none | none | no issue |
 
 #### Scenario: Inferred state without confirmation

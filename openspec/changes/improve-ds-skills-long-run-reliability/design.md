@@ -79,13 +79,13 @@ SKILL.md 開頭寫明：對話被壓縮或續跑後、或看不到檔案最後�
 - 預設檢查 queue 中狀態為 `done` 的列；`--component` 改為只檢查指定元件，不論狀態。
 - Issue 代碼：`state-coverage-missing`、`state-coverage-unconfirmed`、`parity-report-missing`、`parity-report-unreadable`、`parity-strict-open`、`dependency-unfinished`、`component-doc-missing`、`story-missing`、`autodocs-missing`、`map-entry-missing`。
 - Warning 代碼：`state-coverage-layout`（表格不是標準欄位）、`source-url-missing`（queue 有來源網址但 story 沒帶）。
-- 有 Figma 或圖片證據才要求比對報告：以 queue 的 `Design sources` 欄判斷，欄位為空或 `-` 時才看 source trace。
+- 有 Figma 或圖片證據才要求比對報告：看 queue 的 `Design sources` 欄是否有 Figma 網址、`figma:`、圖片副檔名，或在 source trace 中類型為 figma／image 的來源編號（如 `S04`）；欄位為空或 `-` 時改看 source trace 登記給該元件的來源。
 - 比對報告位置：`<product root 或 package root>/reports/design-pixel-align/<component>/findings.json`，或 `Design Parity` 表 `Report` 欄指定的路徑。`parityClass` 為 `strict` 且 `status` 為 `open` 或缺少 `status` 的項目算未處理。
 - 結束碼：沒有 Issue 或非 strict 為 0；strict 有 Issue 為 1；找不到 queue 或指定的元件為 2，並說明原因。
 
 **`next_component.mjs <design-system-package-root> [--component <name>] [--json]`**
 
-- 選取順序：狀態為 `in-progress` 的列；否則表格中第一個 `queued` 且依賴皆為 `done`、`reused`，或 `blocked` 且 `Decision` 有內容的列。
+- 選取順序：狀態為 `in-progress` 的列；否則表格中第一個 `queued` 且依賴皆為 `done`、`reused`，或 `blocked`、`deferred`、`out-of-scope` 且 `Decision` 有內容的列；完成檢查對依賴用同一個判斷。
 - 輸出：進度統計、該列非空欄位、每個依賴的狀態、狀態清單列、比對報告紀錄、來源列（最多 10 筆）、implementation map 提到它的行（最多 5 筆，每行最多 300 字元）、接著要讀的規格檔。
 - 沒有可做的元件時說明原因並列出卡住的元件，結束碼 0；找不到 queue 時結束碼 2。
 
@@ -102,4 +102,4 @@ SKILL.md 開頭寫明：對話被壓縮或續跑後、或看不到檔案最後�
 - [移動文字時漏掉規則] → 以腳本逐句比對舊版 SKILL.md 與新版 SKILL.md 加 references，找不到的句子逐條確認是刻意改寫。
 - [保留長度的限制日後可能改變] → 數字集中寫在測試檔開頭的常數，改一處即可。
 - [舊專案的 `done` 元件會一次冒出許多 Issue] → 預設不擋，只有 `--strict` 會失敗；SKILL.md 寫明舊項目要問使用者補做或接受，不得自行補填確認紀錄。
-- [`Design sources` 填得不標準時會誤判有無證據] → 只認 Figma 網址、`figma:` 與圖片副檔名，其餘視為沒有。
+- [`Design sources` 填得不標準時會誤判有無證據] → 只認上述幾種寫法，其餘視為沒有。
