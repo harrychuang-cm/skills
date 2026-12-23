@@ -85,7 +85,7 @@ The `figmaExport` object should expose:
 
 ```ts
 components: {
-  classPrefix: 'cm-',               // optional; project-wide component root-class prefix used to derive highlight selectors
+  classPrefix: 'acme-',               // optional; project-wide component root-class prefix used to derive highlight selectors
   routes: [
     {
       route: 'route-id',              // MUST be an existing flow route id
@@ -97,7 +97,7 @@ components: {
           storyId: 'components-lists-bottom-sheet-cell--default', // optional; enables click-through
           storyTitle: 'Components/Lists/Bottom Sheet Cell',       // optional; display + derivation evidence
           note: 'variant / prop usage notes',                     // optional
-          domSelector: '.cm-bottom-sheet-cell', // optional; explicit CSS selector for this component's rendered root(s) in the route preview; overrides derivation
+          domSelector: '.acme-bottom-sheet-cell', // optional; explicit CSS selector for this component's rendered root(s) in the route preview; overrides derivation
           targets: {                  // optional; per-platform production counterparts
             web: 'src/components/bottom-sheet-cell', // production component/import path, when it exists
             ios: null,                // string = SwiftUI view name; null = must be newly built; key absent = platform out of scope
@@ -118,7 +118,7 @@ Rules:
 - The authoring source of truth stays `docs/UI_SPEC.md` Component Map / Component Gaps. `meta.components` is the machine-readable echo: author it in the compose step, and update the affected entry in the promote step in the same motion as the doc move (`origin` `local` → `promoted`, plus the new `storyId`).
 - Resolve each `storyId` through the resolution chain in `references/component-discovery.md`; never guess an id silently. When no id resolves (typical for `local`), omit `storyId` — the inspector shows the source path without a link.
 - Docs links are derived at runtime, never stored: strip the trailing `--<storyName>` segment from `storyId` and append `--docs` (`?path=/docs/<base>--docs`). The docs link is only a secondary link.
-- `classPrefix` and `domSelector` are the OPTIONAL highlight fields. The inspector resolves each entry's highlight selector as: the entry's `domSelector` when present; otherwise, when `classPrefix` is set, `"." + classPrefix + kebab(name)` (PascalCase → kebab-case, e.g. `BottomSheetCell` → `.cm-bottom-sheet-cell`; digits stay attached to the preceding word — `Grid12` → `.cm-grid12` — so use `domSelector` when the project's class convention separates digits); otherwise the entry has no highlight affordance — its card still shows the origin badge, import path, and story links. `classPrefix` records the project's component root-class convention (see `references/component-discovery.md`); `domSelector` is the per-entry escape hatch for roots that do not follow it (page-level shells, prototype-local markup). Both fields are optional and every consumer must tolerate their absence.
+- `classPrefix` and `domSelector` are the OPTIONAL highlight fields. The inspector resolves each entry's highlight selector as: the entry's `domSelector` when present; otherwise, when `classPrefix` is set, `"." + classPrefix + kebab(name)` (PascalCase → kebab-case, e.g. `BottomSheetCell` → `.acme-bottom-sheet-cell`; digits stay attached to the preceding word — `Grid12` → `.acme-grid12` — so use `domSelector` when the project's class convention separates digits); otherwise the entry has no highlight affordance — its card still shows the origin badge, import path, and story links. `classPrefix` records the project's component root-class convention (see `references/component-discovery.md`); `domSelector` is the per-entry escape hatch for roots that do not follow it (page-level shells, prototype-local markup). Both fields are optional and every consumer must tolerate their absence.
 
 Both the interactive story and the `StaticFlow` story share one meta object, so composition data surfaces in both automatically; both must tolerate the key being absent.
 
@@ -178,6 +178,7 @@ Only a `preview.js` that still embeds the UI Flow needs this; afterwards every u
      getRoutePreviewSource,
      openPrototypeExternalUrl,
      PrototypeFlow,
+     setRoutePreviewGlobals,
    } from "./flow-canvas.js";
    import {
      defaultPrototypeModeGlobalName,
@@ -188,7 +189,7 @@ Only a `preview.js` that still embeds the UI Flow needs this; afterwards every u
    } from "./flow-canvas-geometry.js";
    ```
 
-3. Replace the project's copies of shared helpers with the module exports: `getMeasuredFramePreviewSize` and `routePreviewMeasurementSelector` from `./flow-canvas.js` for a mode that measures a route preview, and the route, viewport and globals helpers above. A copy that deliberately behaves differently can stay under a name the modules do not export.
+3. Replace the project's copies of shared helpers with the module exports: `getMeasuredFramePreviewSize` and `routePreviewMeasurementSelector` from `./flow-canvas.js` for a mode that measures a route preview, and the route, viewport and globals helpers above. A copy that deliberately behaves differently can stay under a name the modules do not export. Call `setRoutePreviewGlobals(context.globals)` in the mode decorator before it returns a mode, so route previews and snapshots follow the toolbar's `backgrounds` and `theme` values; without the call they keep the Storybook defaults.
 4. Keep `import "./prototype-inspector.css";` in `preview.js`. Leave the old UI Flow rules in `prototype-inspector.css` for step 3 to remove with `--strip-flow-css`; do not keep them, because `flow-canvas.js` loads `prototype-inspector.css` before `flow-canvas.css`, so they still apply wherever they are more specific than the new rules or the new rules leave a property unset. A mixed rule (one selector list holding UI Flow and other selectors, or a UI Flow class only inside `:not()`, `:is()` or an attribute value) is listed but never removed: the UI Flow is styled only by `flow-canvas.css`, so drop a UI Flow selector from such a list by hand, and keep a UI Flow class that is only there to exclude the canvas.
 
 Rerun the dry run until it prints `Would update UI Flow module set`.

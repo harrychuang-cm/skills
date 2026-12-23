@@ -8,11 +8,12 @@ const acceptedPrefixRule =
   "Prefixes must start with a lowercase ASCII letter and contain only lowercase ASCII letters, digits, and single hyphens.";
 const prefixPattern = /^[a-z](?:[a-z0-9]|-(?=[a-z0-9]))*$/;
 const starterRewriteRoots = [
+  "design-system/components",
   "tokens",
   "src/styles",
   ".storybook/prototype-inspector",
   "src/components/example-card",
-  "src/pages/prototypes/example-prototype",
+  "src/pages/prototypes",
   "src/stories/_shared",
   "src/stories/foundations",
   "src/stories/governance",

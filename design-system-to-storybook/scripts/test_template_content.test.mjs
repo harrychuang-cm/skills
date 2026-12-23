@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -20,8 +21,19 @@ const installer = join(scriptDir, "install_storybook_template.mjs");
 
 // The template started as a copy of one product. These words name that
 // product, its features, its Figma file, or its token prefix.
-const productWords =
-  /chip-?k|籌碼|vSr4NtEwPVs6wLpqCT5PtV|portfolio|broker|mystock|main-force|realtime-quote|(?<![a-z])stock-|(?<![a-z])valuation|--cm-/i;
+const productWords = new RegExp(
+  [
+    "chip-?k", "籌碼", "vSr4NtEwPVs6wLpqCT5PtV", "(?<![a-z0-9])cm-",
+    // Component names that are product features. Common names such as button or
+    // bottom-sheet are left out; the two "only the example card" tests cover them.
+    "portfolio", "broker", "mystock", "main-force", "realtime-quote", "quote-list",
+    "(?<![a-z])stock-", "(?<![a-z])valuation", "asset-trend", "market-(?:filter-)?tab",
+    "trend-analysis", "event-(?:filter|name|table)", "quarter-line", "relative-date-label",
+    "return-today", "promotional-badge", "global-bubble", "floating-action-pill",
+    "edge-status-toggle",
+  ].join("|"),
+  "i",
+);
 const textExtensions = new Set([
   "", ".cjs", ".css", ".html", ".js", ".json", ".map", ".md", ".mdx", ".mjs", ".svg",
   ".ts", ".tsx", ".txt", ".vue", ".yaml", ".yml",
@@ -73,11 +85,11 @@ function undeclaredReferences(root, prefix) {
     `(?<![a-z0-9-])(?:--)?(?:${prefix}|\\$\\{[A-Za-z.]*[pP]refix\\})-(ref|sys|comp)-([a-z0-9]+(?:-[a-z0-9]+)*)(?![a-z0-9-]*[*<$\\{])`,
     "g",
   );
-  const roots = ["src", "tokens", ".storybook"];
+  const roots = ["src", "tokens", ".storybook", "design-system/components"];
   for (const directory of roots) {
     for (const file of listFiles(join(root, directory))) {
       const path = join(directory, file);
-      if (path.includes("/vendor/") || ![".css", ".ts", ".tsx", ".js"].includes(extname(path))) {
+      if (path.includes("/vendor/") || ![".css", ".ts", ".tsx", ".js", ".md"].includes(extname(path))) {
         continue;
       }
       const source = readFileSync(join(root, path), "utf8");
@@ -137,6 +149,27 @@ describe("bundled Storybook template content", () => {
     ]);
   });
 
+  it("ships component tokens, styles, and icons of the example card only", () => {
+    const tokens = [...declaredTokens(copied, "sbt")].filter(
+      (token) => token.includes("-comp-") && !token.startsWith("--sbt-comp-example-card-"),
+    );
+    assert.deepEqual(tokens, []);
+    assert.deepEqual(readdirSync(join(copied, "src/components")), ["example-card"]);
+    const icons = listFiles(copied).filter(
+      (path) => extname(path) === ".svg" && !path.includes("/vendor/"),
+    );
+    assert.deepEqual(icons, []);
+  });
+
+  it("leaves none of its own prefix behind when a project chooses another", () => {
+    const left = ["src", "tokens", "design-system"].flatMap((directory) =>
+      listFiles(join(initialized, directory))
+        .map((file) => join(directory, file))
+        .filter((path) => /(?<![a-z0-9])sbt-/.test(readFileSync(join(initialized, path), "utf8"))),
+    );
+    assert.deepEqual(left, []);
+  });
+
   it("keeps template development records out of the install", () => {
     for (const path of ["openspec", "AGENTS.md", "CLAUDE.md"]) {
       assert.equal(existsSync(join(copied, path)), false, path);
@@ -193,6 +226,20 @@ describe("bundled Storybook template content", () => {
       assert.equal(result.status, 0, `${script}\n${result.stdout}${result.stderr}`);
     }
   });
+
+  it("fails the importer check when the manifest names a missing file", () => {
+    const project = join(workspace, "missing-importer-file");
+    const importer = join(project, "figma/storybook-code-to-design");
+    cpSync(join(initialized, "scripts"), join(project, "scripts"), { recursive: true });
+    cpSync(join(initialized, "figma/storybook-code-to-design"), importer, { recursive: true });
+    const { ui } = JSON.parse(readFileSync(join(importer, "manifest.json"), "utf8"));
+    rmSync(join(importer, ui));
+    const result = spawnSync(process.execPath, [join(project, "scripts/check-figma-plugin.mjs")], {
+      encoding: "utf8",
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, new RegExp(`missing "ui" file: ${ui.replace(".", "\\.")}`));
+  });
 });
 
 describe("bundled Storybook template packaging", () => {
@@ -239,6 +286,10 @@ describe("bundled Storybook template packaging", () => {
       )}`;
       const css = readFileSync(join(root, "src/styles/storybook.css"), "utf8");
       assert.ok(css.includes(`:root[${attribute}="light"]`), attribute);
+      // Inspector modes replace the story, so a decorator would not run there.
+      const preview = readFileSync(join(root, ".storybook/preview.ts"), "utf8");
+      const loaders = preview.slice(preview.indexOf("  loaders: ["), preview.indexOf("  globalTypes: {"));
+      assert.match(loaders, /document\.documentElement\.dataset\[\s*storybookTemplateProjectConfig\.storybook\.themeDataAttribute/);
     }
   });
 

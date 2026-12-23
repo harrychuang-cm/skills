@@ -14,6 +14,11 @@ Files that the bundled Storybook template installs SHALL NOT contain another pro
 - **THEN** the target contains the `example-card` specification as its only component specification
 - **AND** no installed file contains a ChipK product name, component name, or Figma file identifier
 
+#### Scenario: Project chooses its own prefix
+
+- **WHEN** a user installs the template with a token prefix other than the template's own
+- **THEN** no installed style, token, page, or component specification uses the template's prefix
+
 #### Scenario: Product content is added to the template again
 
 - **WHEN** a maintainer adds a file with a ChipK component name to the template
@@ -73,12 +78,22 @@ A project created by the template installer SHALL install its npm dependencies f
 
 ### Requirement: Light theme takes effect
 
-The template's light-theme token overrides SHALL be selected by the attribute that the Storybook preview sets when the light background is active.
+The template's light-theme token overrides SHALL be selected by the attribute that the Storybook preview sets when the light background is active. The attribute SHALL also be set in the Prototype Inspector modes that replace the story, and the route previews and snapshots of those modes SHALL use the same background.
 
 #### Scenario: Reviewer switches to the light background
 
 - **WHEN** a reviewer selects the light background in Storybook
 - **THEN** template pages use the light surface and text colors
+
+#### Scenario: Background changes while UI Flow is open
+
+- **WHEN** a reviewer switches from the dark to the light background in UI Flow mode
+- **THEN** the canvas, the live route previews, and the route snapshots change to the light theme
+
+#### Scenario: Black text in a dark color scheme
+
+- **WHEN** a route sets black text on a light button while its color scheme is dark
+- **THEN** its snapshot shows the text in black
 
 ### Requirement: Neutral Inspector token names
 

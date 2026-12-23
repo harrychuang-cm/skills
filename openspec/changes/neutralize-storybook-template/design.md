@@ -17,7 +17,7 @@
 **Non-Goals:**
 
 - 不改寫 `openspec/` 底下的歷史紀錄；它記載的是「為什麼移除」，改為不隨範本安裝。
-- 不改 Inspector 的功能與版面，只改一個 token 名稱。
+- 不改 Inspector 的版面；只改一個 token 名稱，並讓畫面預覽跟著背景主題。
 - 不改 addon 與 importer 的程式與版本，只改測試資料與 README 範例的名稱。
 - 不更新已經安裝過範本的既有專案。
 - 保留 importer 讀取的舊資料鍵 `cmCssToken`；它是相容既有 Figma 檔案的功能，不是範例文字。
@@ -51,6 +51,18 @@
 
 Inspector 主要連線的標籤以主色的文字色搭配 `ref-color-violet-50`。主色改為黑白後，文字在深色主題是黑、淺色主題是白，因此 `violet-50` 選用對黑、白對比都超過 4.5 的紫色（實測 4.56 與 4.61），不改 Inspector 的配色規則。
 
+### 主題由 loader 設定，畫面預覽帶上背景
+
+2026-12-23 review 發現：UI Flow、Docs、Components、Data 模式會換掉 story，寫在 decorator 裡的主題設定不會執行，所以這些模式切到淺色背景沒有反應。改寫成 loader，Storybook 每次重畫都會執行。畫面預覽是獨立視窗，網址原本不帶背景；`flow-canvas.js` 新增 `setRoutePreviewGlobals`，由 `preview.js` 傳入 `backgrounds` 與 `theme`，快取縮圖也依主題分開存。只更新 UI Flow 模組、沒有呼叫它的專案，行為與之前相同。`flowCanvasVersion` 的格式只到日期，同一天第二次改動沿用 `flow-canvas-2026-12-23`；`prototypeInspectorBuildTag` 改為 `preview-theme-2026-12-23`。
+
+### 縮圖在深色配色下保留明確指定的顏色
+
+縮圖會省略「與瀏覽器預設相同」的樣式，但預設值是在一般配色下讀取的。頁面用 `color-scheme: dark` 時，瀏覽器給按鈕的預設文字色是白色，黑色文字被省略後就變成白底白字。配色不同時，改為一律寫出與瀏覽器預設比較的顏色。
+
+### 狀態色補上底色
+
+`storybook-product-prototype` 的原型樣式會讀 `success`、`warning`、`error` 的 container 色。範本沒有宣告時會用到淺色備用值，深色主題的文字對比只有 1.7 到 2.3。系統層補上三組，兩種主題的對比都在 5.4 以上。
+
 ### 以測試擋住再次夾帶
 
 新增測試掃描範本會被安裝的檔案，出現籌碼 K 線的名稱、Figma 檔案代碼或 `cm-` 前綴 token 就失敗，並檢查範本引用的 token 都有定義。
@@ -61,7 +73,8 @@ Inspector 主要連線的標籤以主色的文字色搭配 `ref-color-violet-50`
 - 範本內 `var(--<prefix>-ref|sys|comp-*)` 引用的名稱全部有宣告。
 - 安裝到空資料夾並初始化後，`npm install` 能完成，`npm run check` 在沒有 `rg` 的機器上通過；`npm run storybook:build` 成功，預設頁面清單與變更前相同（7 個項目）。
 - `componentCatalog` 每個項目的 `designSystemDoc` 都指到存在的檔案。
-- 初始化後的專案設定與範本設定欄位相同；切到淺色背景時，淺色 token 生效。
+- 初始化後的專案設定與範本設定欄位相同；切到淺色背景時，Story 與 Inspector 各模式、以及其中的畫面預覽都用淺色 token。
+- 初始化其他前綴後，`src`、`tokens`、`design-system` 內沒有 `sbt-`。
 - Inspector 兩份副本逐位元組相同，`storybook-product-prototype` 既有測試通過。
 - 人工核對：範本各頁在深色與淺色主題的截圖，文字對比清楚、卡片有內距。
 - 範圍內：範本、Inspector 該 token、測試資料與範例文字。範圍外：Non-Goals 所列項目。
