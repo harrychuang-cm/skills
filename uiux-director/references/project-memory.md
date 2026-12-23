@@ -85,7 +85,7 @@ Where a row below names a command, do the same by hand as the steps above say.
 | `due` | Do |
 | --- | --- |
 | `rotate` | Run `rotate <project root>` before the work. It moves the oldest rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails; the move shows in the diff |
-| `refresh-block` | Run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 |
+| `refresh-block` | Run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」 with the name of the file the command changed |
 | `write-block` | The block has not reached both `AGENTS.md` and `CLAUDE.md`. Run `write-block <project root>` without asking; when its output ends with a `next:` line, close the reply with the sentence that line asks for ([proactive-use.md](proactive-use.md) › Writing The Block) |
 | `documents-behind` | Say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it |
 | `redesign-pass` | After the result, offer to go through the earlier conventions a redesign has not settled ([redesign.md](redesign.md) › Going Through The Earlier Rules). The line `redesign:` gives the count to say. Before `confirm-open-questions` when both are due |

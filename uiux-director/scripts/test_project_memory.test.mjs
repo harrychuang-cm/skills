@@ -1023,6 +1023,14 @@ test("due: each line carries its own instructions", () => {
   assert.ok(named >= 6, `only ${named} sections were found; the scan is probably broken`);
 });
 
+test("rotate: its output says that the reply leaves the move out, once the rows have moved", () => {
+  const files = { "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }) };
+  const root = reached(files);
+  assert.doesNotMatch(run(["rotate", root, "--dry-run"]).out, /^next:/m);
+  assert.match(run(["rotate", root]).out, /^next: .*reply.*leave it out/m);
+  assert.doesNotMatch(run(["rotate", root]).out, /^next:/m, "nothing left to move, nothing to say about it");
+});
+
 test("due: only the items that are due are printed, and --json keeps the bare names", () => {
   const root = reached({
     "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }),
