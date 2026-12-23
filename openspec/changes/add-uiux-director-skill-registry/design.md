@@ -104,9 +104,10 @@ director 走到某個接入點時，只看 `Slots` 含這個接入點、`Status:
 
 ### 閱讀清單用情況列載入，reading-list.mjs 不讀專案
 
-`reading-list.md` 的 Every Mode 情況表加兩列：
+`reading-list.md` 的 Every Mode 情況表加三列：
 
-- 狀態檢查的 `project skills` 列出 active 條目，或有人要登記、修改、移除 skill → `skill-registry.md` 中對應的段落。
+- 狀態檢查的 `project skills` 列出 active 條目 → `skill-registry.md` 的 Slots、Using Registered Skills、Replacing And Disabling。
+- 有人要登記、修改、暫停或移除 skill，或有條目的格式有問題 → 再加上 The Registry File 與 Registering A Skill。
 - 有未登記的已安裝 skill，而且這次回覆的工作是它的說明涵蓋的範圍 → `skill-registry.md` › Offering To Register。
 
 沒有登記檔的專案不會載入這些段落，`build` 清單不會變大。
@@ -148,7 +149,7 @@ director 走到某個接入點時，只看 `Slots` 含這個接入點、`Status:
 
 - Slots: build.compose, review.checks
 - When: 畫面上有圖表、KPI 數字卡或趨勢線
-- Hand it: DESIGN_DIRECTION.md › Color; DESIGN_DIRECTION.md › Token Plan
+- Hand it: DESIGN_DIRECTION.md › System Color Roles; EXPERIENCE_MAP.md › Screens And States
 - Returns: 圖表型式與配色
 - Pick up: 新增的圖表色寫回 Token Plan，記一筆 log
 - Relation: add
@@ -195,13 +196,13 @@ director 走到某個接入點時，只看 `Slots` 含這個接入點、`Status:
 ### `status` 的 `project skills` 一行
 
 ```
-project skills: 3 registered (dataviz: build.compose, review.checks; brand-guard replaces anti-ai-style; storybook-product-prototype disabled), 1 not found on disk (a11y-check), 1 problem (run skills for details); 4 installed skills not registered
+project skills: 4 registered (dataviz: build.compose, review.checks; brand-guard replaces anti-ai-style; storybook-product-prototype disabled; a11y-check: build.check), 1 not found on disk (a11y-check), 1 problem (run skills for details); 4 installed skills not registered
 project skills: none registered; 2 installed skills not registered
 project skills: none registered
 ```
 
-- 只有 `active` 條目計入 registered；`paused` 不列出。
-- `not found on disk` 不含名稱有 `:` 的條目（那些標成 `host only`，只在 `skills` 子命令裡列出）。
+- 只有 `active` 而且沒有格式問題的條目計入 registered；`paused` 不列出。
+- `not found on disk` 不含 `disable` 的條目（停用的 skill 本來就可以沒裝），也不含名稱有 `:` 的條目（那些標成 `host only`，只在 `skills` 子命令裡列出）。
 - 這一行永遠不會讓 `due` 多出項目。
 - `status --json` 多一個 `projectSkills`：`{ entries: [{ name, slots, when, handIt, returns, pickUp, relation: { kind, target }, status, registered, presence: "folder" | "host-only" | "not-found" }], problems: [{ name, problem }], unregistered: [{ name, folder, description }] }`。其他欄位不變。
 
@@ -256,7 +257,7 @@ project skills: none registered
 
 ## Migration Plan
 
-在 `slim-uiux-director-reading-lists` 合併到 `main` 之後才開始，分支從那時的 `main` 開。
+使用者要求兩個 change 一起實作，所以分支 `feat/uiux-director-skill-registry` 疊在 `feat/slim-uiux-director-reading-lists` 上，不等它先合併；兩個 PR 要照這個順序合併。
 
 不需要搬資料：沒有 `SKILLS.md` 的專案行為不變，`Skill offers declined:` 行的意思不變。已經安裝的 copy 要重新安裝才會拿到新版本（只重裝 Claude Code 與 Cursor 的 copy，沿用之前的做法）。要退回時 revert 這個 change 的 commit；專案裡已經建立的 `SKILLS.md` 會被舊版忽略，不會造成錯誤。
 

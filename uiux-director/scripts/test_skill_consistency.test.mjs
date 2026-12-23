@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { DUE_TEXT, readRoute } from "./project-memory.mjs";
+import { checkSkillRegistry, DUE_TEXT, readRoute, readRoutingTable, readSkillRegistry, SKILL_SLOTS } from "./project-memory.mjs";
 import { format, loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,6 +43,7 @@ const PRODUCT_DOCUMENTS = {
   "DECISION_LOG.md": "assets/DECISION_LOG.template.md",
   "PERSONAS.md": "assets/PERSONAS.template.md",
   "COMPONENT_GUIDE.md": "assets/COMPONENT_GUIDE.template.md",
+  "SKILLS.md": "assets/SKILLS.template.md",
 };
 
 // Prose only: fenced code is example text, not a reference.
@@ -296,6 +297,70 @@ test("the section for a host without Node lists every due item the script can pr
     assert.ok(!text.includes("===== project-memory.md › The Status Check Without Node ====="), `${mode} does not print it`);
     assert.match(text, /^- .*cannot run Node.*--section "project-memory\.md › The Status Check Without Node"/m, `${mode} names it as a case`);
   }
+});
+
+// A slot is a promise that a step of SKILL.md looks at the project's own skills there. The names stand
+// in the script, in the reference, and in the template; the step each one names has to exist.
+test("the slots of skill-registry.md are the script's, and each names a step SKILL.md has", () => {
+  const registry = read("references/skill-registry.md");
+  const table = registry.slice(registry.indexOf("\n## Slots\n"), registry.indexOf("\n## Using Registered Skills\n"));
+  const rows = [...table.matchAll(/^\| `([a-z.-]+)` \| ([^|]+) \|/gm)].map((match) => [match[1], match[2].trim()]);
+  assert.deepEqual(rows.map(([slot]) => slot), SKILL_SLOTS);
+
+  const skill = read("SKILL.md");
+  for (const [slot, step] of rows) {
+    if (slot === "on-request") continue;
+    const [mode, name] = step.split(" › ");
+    const start = skill.indexOf(`\n## ${mode}\n`);
+    assert.ok(start > 0, `${slot}: SKILL.md has ${mode}`);
+    const section = skill.slice(start, skill.indexOf("\n## ", start + 5));
+    if (name) assert.match(section, new RegExp(`^\\d\\. \\*\\*${name}\\.?\\*\\*`, "m"), `${slot}: ${mode} has the step ${name}`);
+  }
+  const template = read("assets/SKILLS.template.md");
+  assert.match(template, new RegExp(`Slots: ${SKILL_SLOTS.join(", ").replace(/[.]/g, "\\.")}\\.`), "the template lists the same slots");
+});
+
+test("the registry template holds no entry, and the example in its comment is a valid one", () => {
+  const template = read("assets/SKILLS.template.md");
+  assert.deepEqual(readSkillRegistry(template), []);
+  const example = readSkillRegistry(`# Skills\n\n${template.slice(template.indexOf("## dataviz"), template.lastIndexOf("-->"))}`);
+  assert.deepEqual(example.map((entry) => entry.name), ["dataviz", "brand-guard", "storybook-product-prototype"]);
+  assert.deepEqual(checkSkillRegistry(example, readRoutingTable()), []);
+});
+
+// The codes the script prints mean nothing to a reader unless the reference explains each of them.
+test("skill-registry.md explains every problem the script can report", () => {
+  const registry = read("references/skill-registry.md");
+  const table = registry.slice(registry.indexOf("| Problem | Means |"), registry.indexOf("\n## Slots\n"));
+  const explained = [...table.matchAll(/`([a-z]+(?:-[a-z]+)*)`/g)].map((match) => match[1]);
+  const script = fs.readFileSync(path.join(SKILL_DIR, "scripts", "project-memory.mjs"), "utf8");
+  const reported = [...script.matchAll(/found\.push\("([a-z-]+)"\)/g)].map((match) => match[1]);
+  assert.equal(new Set(reported).size, 12);
+  for (const code of reported) assert.ok(explained.includes(code), `${code} is explained`);
+});
+
+test("SKILL.md points to the project's own skills, and the rules for them are read only when there are some", () => {
+  const skill = read("SKILL.md");
+  assert.match(skill, /^\| `SKILLS\.md` \|/m, "the document table lists it");
+  assert.match(skill, /^4\. .*companion.*registered/m, "Authority ranks it with the companions");
+  const companions = skill.slice(skill.indexOf("\n## Companion Skills\n"), skill.indexOf("\n## Stops\n"));
+  assert.match(companions, /`product-design\/SKILLS\.md`/);
+  assert.match(companions, /skill-registry\.md\) › Registering A Skill/);
+  assert.match(companions, /install/i);
+  const loaded = loadSkill(SKILL_DIR);
+  for (const mode of ["discover", "build", "build-small", "review", "fix", "feature-change"]) {
+    const text = format(loaded, mode, [], "reading-list.mjs");
+    assert.ok(!text.includes("===== skill-registry.md"), `${mode} prints none of it unasked`);
+    for (const section of ["Using Registered Skills", "Registering A Skill", "Offering To Register"]) assert.match(text, new RegExp(`^- .*--section "skill-registry\\.md › ${section}"`, "m"), `${mode}: ${section} is a case`);
+  }
+});
+
+test("the offer to register an installed skill is the last row, and small edits get none", () => {
+  const offers = read("references/proactive-use.md");
+  const rows = [...offers.matchAll(/^\| (\d+) \| ([^|]+) \|/gm)].map((match) => [Number(match[1]), match[2].trim()]);
+  assert.deepEqual(rows.at(-1), [10, "Installed skill not registered"]);
+  assert.match(offers, /gets none of rows 2 to 10/);
+  assert.match(read("assets/DECISION_LOG.template.md"), /\| skills>/, "the log's Mode cell offers skills");
 });
 
 test("a handoff reads the latest review and the latest designer check, and not the earlier handoff pages", () => {

@@ -42,6 +42,9 @@ Limit: 23,000 characters
 | A companion skill is missing | companion-skills.md › Adding What Is Missing; companion-skills.md › When It Cannot Be Added |
 | The Token Plan is to become Figma Variables | companion-skills.md › `figma-m3-variables` |
 | The request asks for what another cm-skills skill does, or a next step is to be named | list: route |
+| The status check's `project skills` line names an entry | skill-registry.md › Slots; skill-registry.md › Using Registered Skills; skill-registry.md › Replacing And Disabling |
+| Someone asks to register, change, pause, or remove a skill (「把 X 接進來」), or `project skills` reports a problem | skill-registry.md › The Registry File; skill-registry.md › Slots; skill-registry.md › Replacing And Disabling; skill-registry.md › Registering A Skill |
+| `project skills` counts installed skills that are not registered, one of them is for exactly the work this reply did, and no other offer is due | skill-registry.md › Offering To Register |
 | The status check's `skill route` line names a next skill that is not declined, and the reply did `build`, `review`, `fix`, or `feature-change` work | skill-routing.md › The Route |
 | The status check's `due` lists `component-guide` or `component-guide-behind`, or UI is composed before the documents exist in a project with a component library | component-library.md › Finding The Library; component-library.md › Learning The Library; component-library.md › Keeping It Current |
 | The person asks why or how something is designed | list: question |

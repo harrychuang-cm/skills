@@ -1,0 +1,52 @@
+# Verification Notes
+
+## 工作方式
+
+使用者要求和 `slim-uiux-director-reading-lists` 一起實作，所以分支疊在它上面（`feat/slim-uiux-director-reading-lists` → `feat/uiux-director-skill-registry`），在獨立的 git worktree 進行。
+
+## 大小（tasks 1.1、2.3、2.4）
+
+| 項目 | 開始前（瘦身之後） | 完成後 | 上限 |
+| --- | --- | --- | --- |
+| `SKILL.md` | 230 行、44,476 字元 | 230 行、44,496 字元 | 230 行、44,500 字元 |
+| Every Mode | 22,124 | 22,661 | 23,000 |
+| `build` | 87,535 | 88,072 | 90,000 |
+| `build-small` | 53,599 | 54,136 | 55,000 |
+| `discover` | 46,943 | 47,480 | 47,500 |
+| `direction` | 130,069 | 130,606 | 131,000 |
+| `map` | 29,807 | 30,344 | 30,500 |
+| `review` | 74,683 | 75,220 | 75,500 |
+| `fix` | 67,249 | 67,786 | 68,000 |
+| `feature-change` | 32,611 | 33,148 | 33,500 |
+| `designer-check` | 39,327 | 39,864 | 40,000 |
+| `handoff` | 28,110 | 28,647 | 29,000 |
+| `story` | 34,839 | 35,376 | 35,500 |
+| `question` | 5,886 | 5,956 | 6,000 |
+| `route` | 30,004 | 31,111 | 34,500 |
+
+第一次寫完時共用段落多了 805 字元，六份清單超過上限。做法是把那幾句縮短到多 537 字元，沒有調高任何上限。`discover` 只剩 20 字元，下一次加共用規則時要先處理。
+
+`SKILL.md` 移走的文字，移走前都確認 reference 裡有完整版本：
+
+| 移走的內容 | 完整版本在 |
+| --- | --- |
+| `figma-m3-variables` 的說明 | `companion-skills.md` › `figma-m3-variables`，Every Mode 的情況列會指到它 |
+| cm-skills 其他 skill 種類的括號列舉 | `skill-routing.md` › On Demand；`SKILL.md` › Loading And Scope 也有一句 |
+| Build 第 5 步列舉的四種建議 | `build-rules.md` › Director Advice，`build` 與 `build-small` 都會讀 |
+| Build 第 6 步動效檢查程度的括號 | `motion-design.md` › Check The Motion |
+| 「沒做這項檢查就不要說文件是最新的」 | `project-memory.md` › The Status Check |
+
+## 規劃文件的修正
+
+實作時發現規劃文件有幾處不準確或自相矛盾，已改正：
+
+- `project skills` 一行的樣式範例寫「3 registered」，但另一個找不到的 skill 沒算進去；和規格的表格矛盾，改成 4。
+- `disable` 的條目不列進「not found on disk」：停用的 skill 本來就可以沒裝，每次都說找不到只會變成雜訊。規格補上這個例外。
+- 計入 registered 的是「active 而且沒有格式問題」的條目，因為有問題的條目不會被使用。
+- 範例的 `Hand it` 寫了 `DESIGN_DIRECTION.md` 裡不存在的標題（Color、Token Plan），一致性測試抓到，改成真的標題，並在規則裡寫明要用文件裡有的標題。
+- 閱讀清單的情況列是三列，不是兩列：把「使用登記的 skill」和「登記一個 skill」分開，平常使用時少讀兩段。
+
+## 新測試在實作前先失敗
+
+- `test_project_memory.test.mjs` 新增 12 個測試，先放空的函式跑一次：12 個都失敗；實作後 100 個全部通過。
+- `test_skill_consistency.test.mjs` 新增 5 個測試。其中 2 個在接線前失敗；另外 3 個（接入點表、範本、問題代碼的說明）寫測試時 reference 已經寫好，所以改用反向確認：在複本裡改掉一個接入點名稱、改掉 `SKILL.md` 的一個步驟名稱、刪掉一個問題代碼的說明，對應的測試都有失敗。

@@ -17,7 +17,7 @@ A companion is present when either of these holds:
 
 When this `SKILL.md` is read straight from a cm-skills checkout, the three folders sit beside it, so all three are present.
 
-When all three are present, say nothing about the check.
+When all three are present, say nothing about the check. One that the `project skills` line of the status check replaces or disables is not missing.
 
 ## Adding What Is Missing
 
@@ -52,6 +52,8 @@ When all three are present, say nothing about the check.
 4. **Say it in one sentence**: which skills were added and from where. The reply still opens with the sentence that names the mode and gives the result; this sentence comes second, because something was installed on the PM's computer and they should not have to look for that.
 
    > 已補裝 `ds-governance`（來源：`<repository>`）。
+
+   The installer knows nothing of `SKILLS.md`: when it also added a companion the project replaces or disables, name it in the same sentence.
 
 5. **Use them in this session.** A skill added during a session is often not in the session's skill list yet. Read `<skills folder>/<name>/SKILL.md` directly and follow it, for the ones this request uses: `anti-ai-style` and `ds-governance` in `build`, `review`, and `fix`; `storybook-product-prototype` only when a Storybook prototype or its handoff documents are asked for. Later requests in the same session do the same when they need one this request did not.
 
