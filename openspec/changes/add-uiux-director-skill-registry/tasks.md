@@ -13,7 +13,7 @@
 
 ## 3. 說明文件
 
-- [ ] 3.1 `uiux-director/README.md` 新增「導入自己的 skill」一節（以 `dataviz` 為例，說明登記檔格式、九個接入點、`add`／`replace`／`disable` 三種關係、登記的對話流程、未登記的提議、只用已安裝的 skill），「它會主動做什麼」表格加一列；`docs/skills-usage.md` 的 `$uiux-director` 段落與根目錄 `README.md` 的 uiux-director 段落各補一段。完成時，一致性測試的連結檢查通過，三份文件裡的接入點名稱都與 `SKILL_SLOTS` 相同（用 `grep` 對照） [after: 2.4]
+- [x] 3.1 `uiux-director/README.md` 新增「導入自己的 skill」一節（以 `dataviz` 為例，說明登記檔格式、九個接入點、`add`／`replace`／`disable` 三種關係、登記的對話流程、未登記的提議、只用已安裝的 skill），「它會主動做什麼」表格加一列；`docs/skills-usage.md` 的 `$uiux-director` 段落與根目錄 `README.md` 的 uiux-director 段落各補一段。完成時，一致性測試的連結檢查通過，三份文件裡的接入點名稱都與 `SKILL_SLOTS` 相同（用 `grep` 對照） [after: 2.4]
 - [ ] 3.2 說明頁：本機檔 `~/Movies/cm-skills-videos/uiux-director-site/index.html` 加上「導入自己的 skill」段落，並同步到 claude.ai artifact（https://claude.ai/artifact/WoPobRA2AoFEWGjbHWtsza，以 `shared_live: "org"` 更新）與 Vercel 公開版（在該資料夾執行 `vercel deploy --prod --yes`）。完成時，說明頁在 1280 與 390 寬度各看過一次且沒有橫向捲動；`node ~/.claude/skills/anti-ai-style/scripts/scan_ai_tells.mjs` 對說明頁沒有新的發現；從 Vercel 取回的頁面與本機檔的 `shasum` 相同 [after: 3.1]
 
 ## 4. 驗證與交付

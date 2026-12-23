@@ -167,6 +167,8 @@ node <cm-skills path>/anti-ai-style/scripts/scan_ai_tells.mjs <UI 原始碼路�
 
 搭配的 skill：安裝時會一併裝上 `$anti-ai-style`、`$ds-governance`、`$storybook-product-prototype`（`--no-deps` 可以只裝它本身）。它也知道 cm-skills 其他 skill 什麼時候該上場（整理設計系統、Storybook 元件、正式實作、接真實資料、比對設計稿、簡報）：已經裝了就直接用並告訴你交給誰；你要的正是那個 skill 做的事而還沒裝時，只補裝那一個；只是下一步的建議則最多提一句。對照表在 `uiux-director/references/skill-routing.md`。它也會看專案走到「skill 路線圖」的哪一站（設計方向 → 設計系統 → 元件庫 → 原型 → 正式實作 → 真實資料），在用得上的時候用一句話提議下一站，例如畫面已經有六個、還沒有設計系統時提議 `$design-system-extractor`；說「這個專案不用」就記在 `DECISION_LOG.md`，之後不再提。專案有 Storybook 這類元件庫時，它會先掃一遍元件庫，把每個元件在這個產品裡的用途和組法（例如「自選股列」由哪些元件組成）記在 `product-design/COMPONENT_GUIDE.md`，做畫面時照組法用現有元件組，不在畫面裡另外刻；元件庫缺的變體交給 `$ds-governance` 把關，健檢多檢查 CL1–CL3（元件被重做、被用錯、同一個組合有兩種做法）。加一個產品還沒有的做法（例如第一次做到價提醒）或從 0 到 1 做研究時，它會先到 Mobbin、Page Flows、Pinterest、Dribbble 這類平台看已上架的產品怎麼做，歸納成兩三種做法，畫成 `product-design/decisions/日期-主題.html` 決策頁（線框、在哪裡看過、對使用者和開發的影響、建議選哪個）讓你選；只用你自己瀏覽器裡已登入的帳號，遇到登入牆就停，別人的截圖和配色不搬進專案。
 
+導入自己的 skill：說「把 dataviz 接進 uiux-director」，它會讀那個 skill、擬一份登記給你看，你說好才寫進專案的 `product-design/SKILLS.md`。登記時指定在哪一步用（`discover.research`、`discover.direction`、`build.before`、`build.compose`、`build.check`、`review.checks`、`fix.recheck`、`feature-change.impact`、`on-request`）和什麼條件下用，也可以用自己的 skill 取代內建的、或停用某個內建的。只用已經裝好的 skill，登記檔不會觸發安裝。
+
 內附腳本：
 
 ```bash
@@ -178,7 +180,7 @@ node <cm-skills path>/uiux-director/scripts/screen-history.mjs list <專案資�
 node <cm-skills path>/uiux-director/scripts/story.mjs draft <專案資料夾> --screen "自選股首頁"
 ```
 
-第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊、`redesign` 在大改版前封存文件並搬移舊紀錄；改版後也回報還有幾條舊慣例沒重看）；第四個列出每一種請求要讀多少規則說明與它的上限；第五個列出一個功能或畫面每一版的截圖時間軸（另有 `add` 存一張、`check` 核對索引與檔案）；第六個把那條時間軸起草成一份故事檔，並列出那幾天的決策紀錄（另有 `build` 產生簡報頁、`frames` 把每一頁輸出成 PNG、`video` 接成 MP4）。
+第一個推出整套色票並檢查對比與色盲可辨識度；第二個量 PM 給的參考截圖：顏色面積、內容的位置與間距、左邊界；第三個回報設計文件的大小、紀錄與待確認的數量、最近十筆紀錄有沒有寫太長、各類慣例的條數與該做的整理（另有 `skills` 檢查登記的 skill、`rotate` 搬移舊紀錄、`refresh-block` 更新指示檔區塊、`redesign` 在大改版前封存文件並搬移舊紀錄；改版後也回報還有幾條舊慣例沒重看）；第四個列出每一種請求要讀多少規則說明與它的上限；第五個列出一個功能或畫面每一版的截圖時間軸（另有 `add` 存一張、`check` 核對索引與檔案）；第六個把那條時間軸起草成一份故事檔，並列出那幾天的決策紀錄（另有 `build` 產生簡報頁、`frames` 把每一頁輸出成 PNG、`video` 接成 MP4）。
 
 這個 skill 的規則說明有二十多份，AI 不會每次全讀：決定要做哪一種事之後，執行 `reading-list.mjs <模式>` 只印出那一種需要的段落，遇到特殊情況才多讀一段。同一個做畫面的請求，剛改成照清單讀時，實測要讀的說明從約 19.8 萬字元降到約 14.6 萬（少 26%）。只改一句文案、一個尺寸、一個間距或一個既有顏色時，用更短的 `build-small`：約 5.4 萬字元，完整的 `build` 約 8.8 萬。清單在 `uiux-director/references/reading-list.md`；新增規則段落時要把它放進清單，測試會檢查。
 
