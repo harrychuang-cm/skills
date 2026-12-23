@@ -605,17 +605,27 @@ export function status(root, { gitName } = {}) {
   return { productDesign: designDir, documents, coreCharacters, log, conventions, redesign, waitingForPm, team, person, freshness, library, route, instructionBlock, due };
 }
 
-const DUE_TEXT = {
-  rotate: "run `rotate`: the log is past its limit",
-  "redesign-pass": "offer once to go through the earlier conventions the redesign has not settled",
-  "confirm-open-questions": "offer to go through what waits for the PM in one pass",
-  "refresh-block": "run `refresh-block` and say in one sentence that the block was updated",
-  "write-block": "run `write-block`: the block has not reached both instruction files; say one sentence when it creates a file or adds the block",
-  "documents-behind": "say how far the documents are behind and offer a review",
-  "core-size": "the core documents are large: see which one, and tidy it",
-  "ask-role": "after the result, ask once what the person in the conversation is responsible for",
-  "component-guide": "after the result, learn the component library and write COMPONENT_GUIDE.md (first pass)",
-  "component-guide-behind": "the component library changed: run `component-library.mjs scan` and update COMPONENT_GUIDE.md",
+// What each `due` item asks for. This line is all a session reads about the item, so it holds the
+// step, the moment, and any fixed words; a longer procedure is named by its section. The same items
+// stand in references/project-memory.md › The Status Check Without Node, for a host that cannot run this.
+export const DUE_TEXT = {
+  rotate: "run `rotate <project root>` before the work; it moves the oldest log rows, text unchanged, to `log/<YYYY>.md`. Say nothing unless it fails: no word about the moved rows in the reply",
+  "redesign-pass":
+    "offer once to go through the earlier conventions the redesign has not settled, after the result; the `redesign:` line gives the count to say; before `confirm-open-questions` when both are due (redesign.md › Going Through The Earlier Rules)",
+  "confirm-open-questions": "offer the one pass through what waits for the PM, after the result; the `waiting for the PM` line gives the count to say (project-memory.md › Open Questions In One Pass)",
+  "refresh-block": "run `refresh-block <project root>`, then say once, in one sentence after the Check sentence: 「已把 `CLAUDE.md` 裡的設計文件區塊更新成新版。」",
+  "write-block":
+    "run `write-block <project root>` without asking: the block has not reached both `AGENTS.md` and `CLAUDE.md`. When its output ends with a `next:` line, close the reply with the sentence that line asks for; otherwise say nothing about the files",
+  "documents-behind":
+    "say in one sentence, with the count and the date, that the documents are behind the code; check any `EXPERIENCE_MAP.md` entry against the code before relying on it; offer `review` to catch up; never block on it",
+  "core-size":
+    "look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, or research that repeats its sources; rewrite nothing unasked",
+  "ask-role":
+    "the person in the conversation is not on the Team: after the result, unless they already said who they are, ask once what they are responsible for; before the one pass when both are due (roles.md › Who Is In The Conversation)",
+  "component-guide":
+    "after the result, do the first pass of learning the component library, write COMPONENT_GUIDE.md, and say so in one sentence; before the document language is recorded, use the scan in the session and write nothing (component-library.md › Keeping It Current)",
+  "component-guide-behind": "the component library changed since the guide was written: update COMPONENT_GUIDE.md before composing UI from it (component-library.md › Keeping It Current)",
+  "conventions-full": `<Section> holds ${TOPIC_LIMIT} conventions: merge, move, or retire one before adding a row to it (project-memory.md › A Full Section)`,
 };
 
 function formatStatus(report) {
@@ -705,8 +715,7 @@ function formatStatus(report) {
     out.push("due:");
     for (const item of report.due) {
       const [key, topic] = item.split(":");
-      const text = key === "conventions-full" ? `${topic} holds ${TOPIC_LIMIT} conventions: merge, move, or retire one before adding` : DUE_TEXT[key];
-      out.push(`  - ${item}: ${text}`);
+      out.push(`  - ${item}: ${DUE_TEXT[key].replace("<Section>", topic)}`);
     }
   }
   return out.join("\n");

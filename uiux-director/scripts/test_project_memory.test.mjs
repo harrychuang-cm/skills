@@ -6,6 +6,7 @@ import path from "node:path";
 import test, { after } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  DUE_TEXT,
   BLOCK_END,
   BLOCK_START,
   currentBlock,
@@ -356,7 +357,7 @@ test("status: 34 entries, 9 PM questions, a block without a version and no AGENT
     { file: "AGENTS.md", state: "no-file" },
     { file: "CLAUDE.md", state: "outdated", importsAgents: false, version: null, current: currentBlock().version },
   ]);
-  assert.match(out, /- write-block: run `write-block`/);
+  assert.match(out, /- write-block: run `write-block <project root>` without asking/);
 });
 
 // The four rows the spec's "what is due" table has about the instruction files.
@@ -597,7 +598,7 @@ test("status: prints the team and the person", () => {
   const unknown = run(["status", project(teamLog(null))]).out;
   assert.match(unknown, /^team: no Team section yet$/m);
   assert.match(unknown, /^person: not in the Team section \(git user name "Tester"\)$/m);
-  assert.match(unknown, /ask-role: after the result, ask once what the person in the conversation is responsible for/);
+  assert.match(unknown, /ask-role: the person in the conversation is not on the Team: after the result, .*ask once what they are responsible for/);
 });
 
 test("status never writes the Team section", () => {
@@ -987,6 +988,53 @@ test("status: counts the conventions a redesign has not settled", () => {
   assert.match(out, /^redesign: 2026-12-10 \(archive\/2026-12-10\/\), 2 earlier conventions waiting for the pass$/m);
   assert.match(out, /- redesign-pass: offer once to go through the earlier conventions/);
   assert.equal(JSON.parse(run(["status", root, "--json"]).out).redesign.waiting, 2);
+});
+
+// The status output is the only place a session reads what a due item asks for, so each line has to
+// be enough to act on: the step, the moment, the words that are fixed, and where longer steps are.
+test("due: each line carries its own instructions", () => {
+  const says = {
+    rotate: [/`rotate <project root>`/, /before the work/, /say nothing unless it fails/i],
+    "redesign-pass": [/after the result/, /`redesign:` line/, /before `confirm-open-questions`/, /redesign\.md › Going Through The Earlier Rules/],
+    "confirm-open-questions": [/after the result/, /`waiting for the PM` line/, /project-memory\.md › Open Questions In One Pass/],
+    "refresh-block": [/`refresh-block <project root>`/, /after the Check sentence/, /「已把 `CLAUDE\.md` 裡的設計文件區塊更新成新版。」/],
+    "write-block": [/`write-block <project root>` without asking/, /`next:` line/, /close the reply/],
+    "documents-behind": [/one sentence/, /count and the date/, /check any `EXPERIENCE_MAP\.md` entry against the code/, /offer `review`/, /never block/],
+    "core-size": [/largest core document/, /one sentence of advice/, /feature behaviour copied into the brief/, /removed features still described in full/, /research that repeats its sources/, /rewrite nothing unasked/],
+    "ask-role": [/after the result/, /unless they already said who they are/, /ask once/, /before the one pass/, /roles\.md › Who Is In The Conversation/],
+    "component-guide": [/after the result/, /first pass/, /one sentence/, /before the document language is recorded/, /write nothing/, /component-library\.md › Keeping It Current/],
+    "component-guide-behind": [/before composing UI/, /component-library\.md › Keeping It Current/],
+    "conventions-full": [/<Section> holds 12 conventions/, /merge, move, or retire one before adding/, /project-memory\.md › A Full Section/],
+  };
+  assert.deepEqual(Object.keys(DUE_TEXT).sort(), Object.keys(says).sort());
+  for (const [item, parts] of Object.entries(says)) {
+    for (const part of parts) assert.match(DUE_TEXT[item], part, `${item} says ${part}`);
+    assert.ok(!DUE_TEXT[item].includes("\n"), `${item} is one line`);
+  }
+  // A named section exists, so the session can print it.
+  let named = 0;
+  for (const [item, text] of Object.entries(DUE_TEXT)) {
+    for (const [, file, heading] of text.matchAll(/([a-z-]+\.md) › ([A-Z][A-Za-z ]+)/g)) {
+      const found = fs.readFileSync(path.join(HERE, "..", "references", file), "utf8").split("\n").some((line) => /^#{2,3} /.test(line) && line.replace(/^#+ /, "") === heading);
+      assert.ok(found, `${item} names ${file} › ${heading}, which exists`);
+      named++;
+    }
+  }
+  assert.ok(named >= 6, `only ${named} sections were found; the scan is probably broken`);
+});
+
+test("due: only the items that are due are printed, and --json keeps the bare names", () => {
+  const root = reached({
+    "product-design/DECISION_LOG.md": tableLog({ entries: dates(2026, 31) }),
+    "product-design/DESIGN_CONVENTIONS.md": conventions({ Wording: Array(12).fill("confirmed") }),
+  });
+  const { out } = run(["status", root]);
+  const printed = out.slice(out.indexOf("\ndue:")).split("\n").filter((line) => line.startsWith("  - "));
+  assert.deepEqual(printed.map((line) => line.match(/^  - ([^ ]+): /)[1]), ["rotate", "conventions-full:Wording"]);
+  assert.equal(printed[0], `  - rotate: ${DUE_TEXT.rotate}`);
+  assert.ok(printed[1].startsWith("  - conventions-full:Wording: Wording holds 12 conventions"), printed[1]);
+  assert.ok(!printed[1].includes("<Section>"));
+  assert.deepEqual(JSON.parse(run(["status", root, "--json"]).out).due, ["rotate", "conventions-full:Wording"]);
 });
 
 test("status: without a Redesign line nothing about a redesign is reported", () => {

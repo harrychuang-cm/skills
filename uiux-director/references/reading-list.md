@@ -36,6 +36,7 @@ Limit: 26,000 characters
 | When | Read |
 | --- | --- |
 | `DECISION_LOG.md` or its `Document Language:` line is missing | project-memory.md › Document Language |
+| The host cannot run Node, so the status script prints nothing | project-memory.md › The Status Check Without Node |
 | A Team row is to be written, or someone joins or leaves | roles.md › The Team Section |
 | A companion skill is missing | companion-skills.md › Adding What Is Missing; companion-skills.md › When It Cannot Be Added |
 | The Token Plan is to become Figma Variables | companion-skills.md › `figma-m3-variables` |
@@ -93,6 +94,7 @@ Includes: Every Mode
 - visual-craft.md › Concept And Signature
 - visual-craft.md › Craft Moves
 - visual-craft.md › The Craft Checklist
+- visual-craft.md › Look At The Comparison Page
 - typeface-plan.md
 - motion-design.md › What Motion Is For
 - motion-design.md › Motion Character

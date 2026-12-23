@@ -303,6 +303,18 @@ test("the skill: fix after build repeats nothing and still prints what only fix 
   assert.ok(fix.skipped.includes("visual-craft.md › The Craft Checklist"));
 });
 
+test("the skill: how the comparison page is looked at is read with the direction, not in a build or a fix", () => {
+  const skill = loadSkill();
+  const section = "visual-craft.md › Look At The Comparison Page";
+  assert.ok(labels(collect(skill, "direction")).includes(section));
+  assert.match(format(skill, "direction", [], SCRIPT), /once more with `#no-color` at the end of the address/);
+  for (const mode of ["build", "fix"]) {
+    assert.ok(labels(collect(skill, mode)).includes("visual-craft.md › Look At The Result"), mode);
+    assert.ok(!labels(collect(skill, mode)).includes(section), mode);
+    assert.doesNotMatch(format(skill, mode, [], SCRIPT), /#no-color/, mode);
+  }
+});
+
 test("the skill: a case prints one section and nothing else of its file", () => {
   const out = [];
   main(["--section", "md3-token-method.md › Changing Tokens While Building"], { write: (text) => out.push(text) });

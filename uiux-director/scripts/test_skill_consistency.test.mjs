@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { readRoute } from "./project-memory.mjs";
+import { DUE_TEXT, readRoute } from "./project-memory.mjs";
 import { format, loadSkill, problems, sizes } from "./reading-list.mjs";
 
 const SKILL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -261,6 +261,27 @@ test("SKILL.md tells a session to load references through the reading list, and 
 test("a host that cannot run the script is told to read the sections the list names", () => {
   assert.match(read("SKILL.md"), /Without Node, read the sections the list names\./);
   assert.match(read("references/reading-list.md"), /\*\*When the host cannot run the script,\*\* read the sections this file names for Every Mode and for the list/);
+});
+
+// The script prints what each due item asks for. A host without Node cannot see that output, so the
+// same items stand in a table that only such a host reads.
+test("the section for a host without Node lists every due item the script can print, and no mode reads it unasked", () => {
+  const memory = read("references/project-memory.md");
+  const start = memory.indexOf("\n## The Status Check Without Node\n");
+  assert.ok(start > 0, "project-memory.md has The Status Check Without Node");
+  const section = memory.slice(start, memory.indexOf("\n## ", start + 5));
+  const rows = [...section.matchAll(/^\| `([a-z-]+)(?::<Section>)?` \|/gm)].map((match) => match[1]).filter((name) => name !== "due");
+  assert.deepEqual(rows.sort(), Object.keys(DUE_TEXT).sort());
+  assert.match(section, /To move rows by hand/);
+
+  const check = memory.slice(memory.indexOf("\n## The Status Check\n"), start);
+  assert.ok(!/^\| `rotate` \|/m.test(check), "The Status Check leaves the items to the script");
+  const skill = loadSkill(SKILL_DIR);
+  for (const mode of ["build", "review", "fix", "feature-change", "discover", "handoff"]) {
+    const text = format(skill, mode, [], "reading-list.mjs");
+    assert.ok(!text.includes("===== project-memory.md › The Status Check Without Node ====="), `${mode} does not print it`);
+    assert.match(text, /^- .*cannot run Node.*--section "project-memory\.md › The Status Check Without Node"/m, `${mode} names it as a case`);
+  }
 });
 
 test("a handoff reads the latest review and the latest designer check, and not the earlier handoff pages", () => {

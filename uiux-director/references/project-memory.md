@@ -7,6 +7,7 @@ The `product-design/` folder is how this skill comes to know one product better 
 | Moment | Read |
 | --- | --- |
 | The first time a mode runs in a session | The Status Check, What To Read |
+| The same, on a host that cannot run Node | The Status Check Without Node |
 | Before writing the first `product-design/` document, or when asked to switch language | Document Language |
 | The PM states a rule, corrects a result, or accepts a screen; the agent makes a choice it has made before | Design Conventions |
 | A choice the documents do not answer; a request that differs from a convention | Deciding With Conventions |
@@ -62,7 +63,24 @@ Once per session, the first time a mode runs in a project that holds `product-de
 node <this skill's folder>/scripts/project-memory.mjs status <project root>
 ```
 
-It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, where the project stands on the skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+It prints the size of each core document, the rows in the log by kind and owner, the conventions per section, the team and whether the git user name matches a person on it, how many commits the documents are behind the code, the component library and whether `COMPONENT_GUIDE.md` matches it, where the project stands on the skill route, the state of the instruction block in `AGENTS.md` and `CLAUDE.md`, and a `due` list. Each `due` line says what to do, when, and any words that are fixed. Do what the list names and nothing else; an empty list means nothing to do. Never count rows or estimate sizes by eye when the script can run.
+
+The `skill route` line is no `due` item: it names a candidate for Offers row 4 ([skill-routing.md](skill-routing.md) › The Route), said at its moment, never when declined.
+
+Two block states need no command: for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
+
+## The Status Check Without Node
+
+A host that can run the script does not read this section: the script prints these instructions for each item that is due. Without Node, find what is due by reading, then do what the table says for it:
+
+- Count the rows of Entries, Open Questions by owner, and Resolved Questions in `DECISION_LOG.md`, and the rows of each section of `DESIGN_CONVENTIONS.md`.
+- Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
+- In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
+- Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes. A missing file or block is written by hand as proactive-use.md › Writing The Block says.
+- For the skill route, look for the files skill-routing.md › The Route lists, and read the `Skill offers declined:` line.
+- To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
+
+Where a row below names a command, do the same by hand as the steps above say.
 
 | `due` | Do |
 | --- | --- |
@@ -77,21 +95,6 @@ It prints the size of each core document, the rows in the log by kind and owner,
 | `component-guide` | The project has a component library and no `COMPONENT_GUIDE.md`. After the result, learn the library's first pass and say so in one sentence ([component-library.md](component-library.md) › Keeping It Current). Before the document language is recorded, use the scan in the session and write nothing |
 | `component-guide-behind` | The library changed since the guide was written: update the guide by [component-library.md](component-library.md) › Keeping It Current before composing UI from it |
 | `core-size` | Look at the largest core document and suggest, in one sentence of advice, what would shrink it: feature behaviour copied into the brief, removed features still described in full, research that repeats its sources. Rewrite nothing unasked |
-
-The `skill route` line is no `due` item: it names a candidate for Offers row 4 ([skill-routing.md](skill-routing.md) › The Route), said at its moment, never when declined.
-
-Two block states need no command: for `newer`, say that the installed skill is older than the project's block and leave the block alone; for `broken` (the two markers are not one pair), say so and leave the file to the person. When freshness reads `skipped`, say that the check was skipped and why. Never call the documents current without this check.
-
-### Without The Script
-
-When Node is not available, do the same by reading:
-
-- Count the rows of Entries, Open Questions by owner, and Resolved Questions in `DECISION_LOG.md`, and the rows of each section of `DESIGN_CONVENTIONS.md`.
-- Read the Team section and compare its names with `git config user.name`; rows with Until filled in do not count.
-- In a git repository, find the last commit that changed the documents (`git log -1 --format='%H %cs' -- product-design`) and count the later commits outside them (`git rev-list --count --no-merges <hash>..HEAD -- . ':(exclude)product-design'`). Ten or more is `documents-behind`. Without git, say the check was skipped.
-- Compare the `<!-- uiux-director:block <n> -->` line in each root instruction file with the one in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md). A full block with a lower number, or none, is replaced between its two markers; nothing outside them changes. A missing file or block is written by hand as proactive-use.md › Writing The Block says.
-- For the skill route, look for the files skill-routing.md › The Route lists, and read the `Skill offers declined:` line.
-- To move rows by hand: cut the oldest rows, paste them unchanged under the same heading in `product-design/log/<YYYY>.md`, update the `Earlier entries:` line, and count again: rows kept plus rows moved equal the rows before.
 
 ## Design Conventions
 
