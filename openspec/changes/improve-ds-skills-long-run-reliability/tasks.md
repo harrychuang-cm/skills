@@ -14,8 +14,8 @@
 
 ## 4. extractor 的 SKILL.md 重排
 
-- [ ] 4.1 對 `design-system-extractor/SKILL.md` 實作同一組版面規則，post-checkpoint 流程與原生 App 截圖步驟的細節移到 `references/`，流程名稱不變。驗證：`node --test design-system-extractor/scripts/test_skill_layout.test.mjs`；`test_review_core.test.mjs` 與 `test_review_page.test.mjs` 仍通過；逐句比對舊版。
+- [x] 4.1 對 `design-system-extractor/SKILL.md` 實作同一組版面規則，post-checkpoint 流程與原生 App 截圖步驟的細節移到 `references/`，流程名稱不變。驗證：`node --test design-system-extractor/scripts/test_skill_layout.test.mjs`；`test_review_core.test.mjs` 與 `test_review_page.test.mjs` 仍通過；逐句比對舊版。
 
 ## 5. 收尾
 
-- [ ] 5.1 [after: 3.1, 4.1] 說明文件與實作一致：`docs/skills-usage.md` 與 `design-system-extractor/README.md` 提到的檔案清單與指令包含新增的參考檔與腳本。驗證：以 `git grep` 查新增檔名，並人工核對描述。
+- [x] 5.1 [after: 3.1, 4.1] 說明文件與實作一致：`docs/skills-usage.md` 與 `design-system-extractor/README.md` 提到的檔案清單與指令包含新增的參考檔與腳本。驗證：以 `git grep` 查新增檔名，並人工核對描述。

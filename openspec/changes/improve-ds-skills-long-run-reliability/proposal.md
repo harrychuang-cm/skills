@@ -58,5 +58,8 @@
     - `design-system-to-storybook/references/framework-adaptation.md`
     - `design-system-extractor/SKILL.md`
     - `design-system-extractor/references/native-mobile-projects.md`
+    - `README.md`
+    - `docs/skills-usage.md`
+    - `design-system-extractor/README.md`
   - Removed: (none)
 - 內附範本裡的籌碼 K 線內容由另一個 change `neutralize-storybook-template` 處理。

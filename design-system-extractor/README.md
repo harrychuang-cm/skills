@@ -373,12 +373,15 @@ The audit checks for:
 - similar-component rows without a screenshot or a compared region for either side (warning only)
 - component specs missing a `Component Fingerprint` section
 
-The review logic has its own tests:
+The review logic and the layout of `SKILL.md` have their own tests:
 
 ```sh
 node --test skills/design-system-extractor/scripts/test_review_core.test.mjs
 node --test skills/design-system-extractor/scripts/test_review_page.test.mjs
+node --test skills/design-system-extractor/scripts/test_skill_layout.test.mjs
 ```
+
+The layout test keeps the gates and the named passes at the start of `SKILL.md`, because agents may lose the end of a long skill file after the conversation is compacted. The steps of the passes that run after the checkpoint are in `references/post-checkpoint-passes.md`.
 
 ## Cross-Agent Use
 

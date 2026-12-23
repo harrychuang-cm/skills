@@ -46,7 +46,7 @@ test("the re-read rule is a standing rule", () => {
 });
 
 test("bundled paths exist and every reference is named", () => {
-  const paths = new Set([...skill.matchAll(/(?<![\w/.-])(?:references|scripts|assets)\/[\w./-]*\w/g)].map((match) => match[0]));
+  const paths = new Set([...skill.matchAll(/(?:<skill-root>\/|`)((?:references|scripts|assets)\/[\w./-]*\w)/g)].map((match) => match[1]));
   for (const name of paths) assert.ok(fs.existsSync(path.join(root, name)), `SKILL.md names a missing path: ${name}`);
   for (const name of fs.readdirSync(path.join(root, "references"))) {
     assert.ok(paths.has(`references/${name}`), `SKILL.md does not name references/${name}`);

@@ -219,6 +219,17 @@ node <cm-skills path>/uiux-director/scripts/story.mjs draft <專案資料夾> --
 Use $design-system-to-storybook with design system at ./design-system and product repo at ./apps/web.
 ```
 
+元件很多、要分好幾次做時，AI 會用下面兩支腳本；你也可以自己執行來看進度：
+
+```sh
+node <cm-skills path>/design-system-to-storybook/scripts/next_component.mjs <設計系統資料夾的上一層>
+node <cm-skills path>/design-system-to-storybook/scripts/audit_storybook_gates.mjs <設計系統資料夾的上一層>
+```
+
+- 第一支印出下一個要做的元件，以及它的依賴、狀態清單、比對報告和來源。接續工作時不必重讀整份計畫。
+- 第二支檢查標成 `done` 的元件是否缺紀錄：狀態清單沒列或沒人確認、有設計稿卻沒有比對報告、比對出的嚴格差異還沒處理、依賴還沒完成、缺元件文件、缺 story 或 Autodocs、實作對照表沒登記。加 `--strict` 時有缺就回傳失敗。
+- 舊專案第一次執行可能會列出一長串，因為這個檢查是後來才加的。要補做還是接受由你決定，AI 不會自己補填確認紀錄。
+
 ### `$ui-screenshot-to-storybook-product`
 
 用途：從單張 UI 圖片或 Figma export 開始，拆出元件，再組產品畫面。

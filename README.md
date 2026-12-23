@@ -146,6 +146,7 @@ Build or update Storybook from an already extracted design-system package:
 4. Plan large inventories into dependency-aware batches when there are many components.
 5. Create or update Storybook foundations, shared components, and stories.
 6. Verify each batch with Storybook, lint/typecheck, tests, or visual checks.
+7. Check finished components with `audit_storybook_gates.mjs`: state coverage, parity report, dependencies, component document, story, Autodocs, and implementation-map entry. `next_component.mjs` prints the next component with its records, so a long build can resume without rereading the whole plan.
 
 Use this after `design-system-extractor` when the extraction is complete and you want the design-system documentation to become a token-backed component catalog in a product project.
 
