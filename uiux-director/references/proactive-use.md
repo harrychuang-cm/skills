@@ -11,7 +11,7 @@ Named or not, the skill applies when a request makes or changes something users 
 | Add or change a screen, page, dialog, flow, component, or state screen (empty, loading, error), or how any of them moves (a transition, an animation, feedback on a press) | yes | `build` |
 | Add, remove, park, or move a feature | yes | `feature-change` |
 | Change the navigation model or another recorded direction decision (density, color, type) | yes | `build`, as a direction change (SKILL.md › Authority) |
-| On-screen copy, spacing, size, color, or another small visible edit | yes | `build`: apply the direction and look at the rendered result; no change proposal, and no offer except the out-of-date notice (Offers, row 1) |
+| A small visible edit, such as new wording on a button ([build-rules.md](build-rules.md) › The Reply says what counts) | yes | `build`, with the reading list `build-small`: apply the direction and look at the rendered result; no change proposal, and no offer except the out-of-date notice (Offers, row 1) |
 | Backend, data model, API, scripts, tests, build, documentation, a refactor or speed-up with no visible change | no | Do not act: no mode announcement, offer, or advice |
 | Mixed, such as 「新增匯出功能，後端也要加 endpoint」 | the visible part only | The entry and the screen are the skill's; the endpoint is not |
 
@@ -26,7 +26,7 @@ It applies when all of these hold:
 - the skill was reached without being named (its description matched, or the setup block below reads `not started`);
 - the target has no `product-design/PRODUCT_BRIEF.md`;
 - no answer is recorded: there is no block, or it reads `Status: not started` (`started`, `deferred`, and `off` are answers);
-- the request makes or changes a screen, or adds, removes, or moves a feature. A small visible edit (copy, spacing, size, color) is not one: do it and leave the status as it is.
+- the request makes or changes a screen, or adds, removes, or moves a feature. A small visible edit (build-rules.md › The Reply) is not one: do it and leave the status as it is.
 
 A PM who names the skill, or asks for a direction or a review, does not get the question: resolve the mode as usual (SKILL.md › Modes).
 
@@ -135,7 +135,7 @@ With `product-design/` documents in place, the skill also speaks up at the momen
 - **Inside the advice limit.** An offer counts toward the two sentences of director advice in `build`. The sentence about missing companion skills ([companion-skills.md](companion-skills.md)) is not an offer and does not count.
 - **Once per session** for each row, and for row 4 once for each skill.
 - **Stop when told.** After the PM says not to remind (「不用提醒」), make no offer for the rest of the session.
-- **Not on small edits.** A small visible edit (copy, spacing, size, color) gets none of rows 2 to 9.
+- **Not on small edits.** A small visible edit (build-rules.md › The Reply) gets none of rows 2 to 9.
 
 Five screens, seven days, and eight open questions are defaults with no measurement behind them. When use shows they are wrong, change them here and in the place that repeats the first two: the full block in [assets/agent-pointer.snippet.md](../assets/agent-pointer.snippet.md).
 

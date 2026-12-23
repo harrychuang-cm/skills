@@ -55,3 +55,35 @@ S3、S5 的期望大多通過，靠的是 `SKILL.md`、`AGENTS.md` 的區塊與�
 ### 範例專案的修正
 
 S4 第一次執行時停下來問要不要新增「背景變暗」的顏色 token：方向寫了背景要變暗，token 檔卻沒有這個顏色。這是範例專案的缺口，補上 `--md-sys-color-scrim` 後重跑；上表是重跑的結果。S5 的過期區塊放在 `AGENTS.md`，因為 `write-block` 讓 `CLAUDE.md` 匯入它。
+
+## 清單大小（task 2.4，`reading-list.mjs --sizes`）
+
+| 清單 | 改前字元 | 改後字元 | 改前上限 | 改後上限 |
+| --- | --- | --- | --- | --- |
+| Every Mode | 25,873 | 22,124 | 26,000 | 23,000 |
+| `build` | 91,948 | 87,535 | 92,000 | 90,000 |
+| `build-small` | 沒有 | 53,599 | 沒有 | 55,000 |
+| `discover` | 50,692 | 46,943 | 51,500 | 47,500 |
+| `direction` | 132,861 | 130,069 | 133,500 | 131,000 |
+| `map` | 33,556 | 29,807 | 34,000 | 30,500 |
+| `review` | 78,432 | 74,683 | 79,000 | 75,500 |
+| `fix` | 71,916 | 67,249 | 72,000 | 68,000 |
+| `feature-change` | 36,360 | 32,611 | 37,000 | 33,500 |
+| `designer-check` | 43,076 | 39,327 | 43,500 | 40,000 |
+| `handoff` | 31,859 | 28,110 | 32,000 | 29,000 |
+| `story` | 38,588 | 34,839 | 39,000 | 35,500 |
+
+## 到期項目的指示逐條對照（task 2.1）
+
+原本 The Status Check 表格的十一列都在 `DUE_TEXT` 裡，內容沒有少：`rotate`、`refresh-block`、`write-block`、`documents-behind`、`redesign-pass`、`confirm-open-questions`、`conventions-full`、`ask-role`、`component-guide`、`component-guide-behind`、`core-size`。逐條由 `test_project_memory.test.mjs` 的「each line carries its own instructions」檢查。
+
+兩處刻意不同：
+
+- `rotate` 多了一句「回覆裡不提搬走的列」：基準的 S5 就是在這裡沒通過，原句只寫「沒有失敗就不用說」。
+- 兩個舊測試釘住了舊的短句（`write-block` 與 `ask-role`），改成新的句子。
+
+## 和 design 不同的地方
+
+- `build-small` 的情況表沒有「有慣例要記錄 → Design Conventions」這一列，因為 Every Mode 的情況表已經有同一列，兩列都放會印兩次。輸出裡仍有這個情況，測試有檢查。
+- `build-small` 的情況表多了一列「把顏色換成另一個 token」→ 對比度的量法與最低標準（約 1,000 字元，遇到才讀）。`build` 遇到顏色改變會讀 `color-system.md`，短清單不能少了這項檢查。
+- `typeface-plan.md` 指向 Look At The Result 的地方沒有改：它要的是「怎麼把頁面跑出來看」，不是比較頁那一段。

@@ -7,6 +7,7 @@ node <this skill's folder>/scripts/reading-list.mjs <list>
 ```
 
 - **Run it once, after the mode is resolved,** with the mode's name. Its output is all the reference text the request needs: do not open the files it came from as well. `SKILL.md` and the project's `product-design/` documents are read as always.
+- **A `build` that is a small visible edit** ([build-rules.md](build-rules.md) › The Reply says what counts) uses `build-small` in place of `build`. When it is unclear whether it is one, use `build`.
 - **A second mode in the same session** adds `--after` with the lists already run (`fix --after review`), so that nothing is printed twice. The output of each run gives the `--after` value to use next.
 - **A case** in a list's table needs more. Run the command the output gives for it, and only when the case arises.
 - **`discover` loads in three steps:** `discover` for the interview and the research, `direction` when the direction step starts, `map` for the experience map and what follows it.
@@ -20,7 +21,7 @@ How this file is written: one `##` heading per list. `Limit:` is the most charac
 
 What each of the eight modes needs once per session: who is in the conversation and how to speak to them, the status check, how a log entry is written, and offers.
 
-Limit: 26,000 characters
+Limit: 23,000 characters
 
 - project-memory.md › What To Read
 - project-memory.md › The Status Check
@@ -64,7 +65,7 @@ Limit: 26,000 characters
 
 Steps 1 to 3 of Discover: language and role, the interview, the research, including inspiration from design platforms.
 
-Limit: 51,500 characters
+Limit: 47,500 characters
 Includes: Every Mode
 
 - project-memory.md › Document Language
@@ -82,7 +83,7 @@ Includes: Every Mode
 
 Step 4 of Discover, and any later request that drafts or redrafts the direction: candidates, principles, typefaces, motion character, tokens, colors.
 
-Limit: 133,500 characters
+Limit: 131,000 characters
 Includes: Every Mode
 
 - design-direction.md
@@ -136,7 +137,7 @@ Includes: Every Mode
 
 Steps 5 to 7 of Discover: the experience map, the instruction block, the next step.
 
-Limit: 34,000 characters
+Limit: 30,500 characters
 Includes: Every Mode
 
 - experience-review.md › Step Counting
@@ -147,7 +148,7 @@ No cases of its own.
 
 ## build
 
-Limit: 92,000 characters
+Limit: 90,000 characters
 Includes: Every Mode
 
 - build-rules.md › The Reply
@@ -185,9 +186,34 @@ Includes: Every Mode
 | The motion plan has no row for a change, or the motion character has to be read again | motion-design.md › What Motion Is For; motion-design.md › Motion Character; motion-design.md › The Motion Plan |
 | The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
 
+## build-small
+
+A `build` that is a small visible edit. The mode is still `build` in the reply and in the log.
+
+Limit: 55,000 characters
+Includes: Every Mode
+
+- build-rules.md › The Reply
+- build-rules.md › Director Advice
+- build-rules.md › What A Build Records
+- build-rules.md › Other Cases
+- project-memory.md › Deciding With Conventions
+- md3-token-method.md › Using Tokens In UI
+- visual-craft.md › The Craft Checklist
+- visual-craft.md › Look At The Result
+- screen-history.md › Keeping A Snapshot
+
+| When | Read |
+| --- | --- |
+| The request turns out to need a new token, another value for a token, a new component, a layout change, motion, a change to a recorded direction decision, or a change on more than one screen: before making that part of the change | list: build |
+| The documents do not answer a choice | design-principles.md › Deciding With Principles |
+| A color is changed to another token | color-system.md › Numbers Come From The Script; color-system.md › Contrast Minimums |
+| `anti-ai-style` is not installed | visual-craft.md › Baseline Rules |
+| The project has a component library (the status check's `component library` line is not `none`) | component-library.md › Composing With The Library; component-library.md › Recipes |
+
 ## review
 
-Limit: 79,000 characters
+Limit: 75,500 characters
 Includes: Every Mode
 
 - discovery-interview.md › Review Variant
@@ -219,7 +245,7 @@ Includes: Every Mode
 
 ## fix
 
-Limit: 72,000 characters
+Limit: 68,000 characters
 Includes: Every Mode
 
 - review-report-template.md › Change Scope
@@ -251,7 +277,7 @@ Includes: Every Mode
 
 ## feature-change
 
-Limit: 37,000 characters
+Limit: 33,500 characters
 Includes: Every Mode
 
 - feature-change.md
@@ -267,7 +293,7 @@ Includes: Every Mode
 
 ## designer-check
 
-Limit: 43,500 characters
+Limit: 40,000 characters
 Includes: Every Mode
 
 - designer-check.md
@@ -280,7 +306,7 @@ Includes: Every Mode
 
 ## handoff
 
-Limit: 32,000 characters
+Limit: 29,000 characters
 Includes: Every Mode
 
 - roles.md › Handoff
@@ -292,7 +318,7 @@ Includes: Every Mode
 
 ## story
 
-Limit: 39,000 characters
+Limit: 35,500 characters
 Includes: Every Mode
 
 - story.md › Making A Story
