@@ -149,7 +149,7 @@ function checkRow(records, row, autodocsEverywhere) {
     }
   }
 
-  if (mapMentions(records, row.key).length === 0) issue("map-entry-missing", "no entry in STORYBOOK_IMPLEMENTATION_MAP.md");
+  if (mapMentions(records, row.key).length === 0) issue("map-entry-missing", "no entry in the implementation map");
   return { issues, warnings };
 }
 

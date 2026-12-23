@@ -37,6 +37,7 @@
     - `design-system-to-storybook/scripts/audit_storybook_gates.mjs`
     - `design-system-to-storybook/scripts/next_component.mjs`
     - `design-system-to-storybook/scripts/lib/queue_records.mjs`
+    - `design-system-to-storybook/scripts/lib/build_records.mjs`
     - `design-system-to-storybook/scripts/test_storybook_gates.test.mjs`
     - `design-system-to-storybook/scripts/test_planner_queue.test.mjs`
     - `design-system-to-storybook/scripts/test_skill_layout.test.mjs`
@@ -45,6 +46,7 @@
     - `design-system-to-storybook/references/implementation-map.md`
     - `design-system-to-storybook/references/component-queue.md`
     - `design-system-to-storybook/references/foundations-and-lockups.md`
+    - `design-system-to-storybook/references/component-stories.md`
     - `design-system-to-storybook/references/verification-and-closeout.md`
     - `design-system-extractor/references/post-checkpoint-passes.md`
     - `design-system-extractor/scripts/test_skill_layout.test.mjs`
@@ -52,7 +54,8 @@
     - `design-system-to-storybook/SKILL.md`
     - `design-system-to-storybook/scripts/plan_component_batches.mjs`
     - `design-system-to-storybook/scripts/trace_sources.mjs`
-    - `design-system-to-storybook/assets/storybook-component-queue-template.md`
+    - `design-system-to-storybook/references/documentation-sync.md`
+    - `design-system-to-storybook/references/framework-adaptation.md`
     - `design-system-extractor/SKILL.md`
     - `design-system-extractor/references/native-mobile-projects.md`
   - Removed: (none)

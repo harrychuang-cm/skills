@@ -35,7 +35,10 @@ export function loadBuildRecords(targetRoot, productRootOption = "") {
     .filter((row) => !isBlank(row.component))
     .map((row) => ({ ...row, name: plain(row.component), key: componentKey(row.component), state: statusOf(row.status) }));
 
-  const mapPath = path.join(designSystemDir, "STORYBOOK_IMPLEMENTATION_MAP.md");
+  const mapPath = [
+    path.join(designSystemDir, "STORYBOOK_IMPLEMENTATION_MAP.md"),
+    ...[productRoot, packageRoot].map((dir) => path.join(dir, "docs/design-system/storybook-implementation.md")),
+  ].find((file) => fs.existsSync(file)) || "";
   const tracePath = path.join(designSystemDir, "STORYBOOK_SOURCE_TRACE.md");
   const trace = readSections(tracePath);
 

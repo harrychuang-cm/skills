@@ -101,6 +101,7 @@ for (const [name, setup, expected] of [
   ["a story without Autodocs", { files: { "src/components/card/card.stories.tsx": "export default {};" } }, ["autodocs-missing"]],
   ["Autodocs switched on for the whole Storybook", { files: { "src/components/card/card.stories.tsx": "export default {};", ".storybook/preview.ts": 'export default { tags: ["autodocs"] };' } }, []],
   ["Autodocs switched off by the story", { files: { "src/components/card/card.stories.tsx": 'export default { tags: ["!autodocs"] };', ".storybook/preview.ts": 'export default { tags: ["autodocs"] };' } }, ["autodocs-missing"]],
+  ["an implementation map kept in the product docs", { files: { [MAP]: null, "docs/design-system/storybook-implementation.md": "| Design-system item |\n|---|\n| Card |\n" } }, []],
   ["no implementation map entry", { files: { [MAP]: "# Map\n\n| Design-system item |\n|---|\n| card-list |\n" } }, ["map-entry-missing"]],
 ]) {
   test(`gate audit: ${name}`, (t) => assert.deepEqual(codes(project(t, setup)), expected));

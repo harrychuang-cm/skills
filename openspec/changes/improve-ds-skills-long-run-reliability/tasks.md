@@ -10,7 +10,7 @@
 
 ## 3. to-storybook 的 SKILL.md 重排
 
-- [ ] 3.1 [after: 1.2, 2.2] 實作 spec「Standing rules come first」「Skill file fits one read」「Re-read rule」「Stable gate and pass names」與 design「必守規則集中在檔案開頭，並以標記劃界」「全檔上限 500 行、36,000 字元」「寫明何時重讀，並給可自我判斷的條件」：`design-system-to-storybook/SKILL.md` 常駐規則在前，細節移到 `references/`，流程改用新的檢查與續跑腳本。驗證：`node --test design-system-to-storybook/scripts/test_skill_layout.test.mjs`；逐句比對舊版，找不到的句子都確認為刻意改寫。
+- [x] 3.1 [after: 1.2, 2.2] 實作 spec「Standing rules come first」「Skill file fits one read」「Re-read rule」「Stable gate and pass names」與 design「必守規則集中在檔案開頭，並以標記劃界」「全檔上限 500 行、36,000 字元」「寫明何時重讀，並給可自我判斷的條件」：`design-system-to-storybook/SKILL.md` 常駐規則在前，細節移到 `references/`，流程改用新的檢查與續跑腳本。驗證：`node --test design-system-to-storybook/scripts/test_skill_layout.test.mjs`；逐句比對舊版，找不到的句子都確認為刻意改寫。
 
 ## 4. extractor 的 SKILL.md 重排
 

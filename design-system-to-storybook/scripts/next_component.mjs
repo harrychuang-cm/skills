@@ -143,7 +143,7 @@ function render(brief) {
     ...(blockedReason ? [`blocked reason: ${blockedReason}`] : []),
   ]);
   list("Sources", [...brief.sources, ...(brief.moreSources > 0 ? [`${brief.moreSources} more in STORYBOOK_SOURCE_TRACE.md`] : [])], "none recorded");
-  list("Implementation map", [...brief.mapEntries, ...(brief.moreMapEntries > 0 ? [`${brief.moreMapEntries} more in STORYBOOK_IMPLEMENTATION_MAP.md`] : [])], "no entry yet");
+  list("Implementation map", [...brief.mapEntries, ...(brief.moreMapEntries > 0 ? [`${brief.moreMapEntries} more in the implementation map`] : [])], "no entry yet");
   lines.push(`Read next: ${brief.spec || "no component document; run the documentation audit before building"}`);
   return `${lines.join("\n")}\n`;
 }
