@@ -555,26 +555,26 @@ assert.equal(allVariants.selectedIdentity, "switch", "all-variants identity");
 assert.deepEqual(allVariants.skippedIdentities, [], "all-variants skipped none");
 
 // Spec scenario: single-variant group matching the component title is selected.
-// Spec example: Broker Import Menu containing three Icon variants.
-const brokerImportMenu = plugin.selectVariantGroup(
+// Spec example: Account Menu containing three Icon variants.
+const accountMenu = plugin.selectVariantGroup(
   [
-    [variantEntry("broker-import-menu", "with-timestamp", 1)],
+    [variantEntry("account-menu", "with-timestamp", 1)],
     [
       variantEntry("icon", "chevronDown-xs", 3),
       variantEntry("icon", "refresh-xs", 3),
       variantEntry("icon", "edit-xs", 3),
     ],
   ],
-  "Broker Import Menu",
+  "Account Menu",
 );
-assert.equal(brokerImportMenu.selectedIndex, 0, "title match beats variant count");
+assert.equal(accountMenu.selectedIndex, 0, "title match beats variant count");
 assert.equal(
-  brokerImportMenu.selectedIdentity,
-  "broker-import-menu",
+  accountMenu.selectedIdentity,
+  "account-menu",
   "matched identity wins over the larger nested group",
 );
 assert.deepEqual(
-  brokerImportMenu.skippedIdentities,
+  accountMenu.skippedIdentities,
   ["icon"],
   "nested icon group reported as skipped",
 );
@@ -583,7 +583,7 @@ assert.deepEqual(
 // The only multi-variant group sits below the root-most depth.
 const nestedOnly = plugin.selectVariantGroup(
   [
-    [variantEntry("broker-import-menu", "with-timestamp", 1)],
+    [variantEntry("account-menu", "with-timestamp", 1)],
     [
       variantEntry("icon", "chevronDown-xs", 3),
       variantEntry("icon", "refresh-xs", 3),
@@ -595,7 +595,7 @@ assert.equal(nestedOnly.selectedIndex, -1, "nested group never replaces the root
 assert.equal(nestedOnly.selectedIdentity, "", "no identity when nothing qualifies");
 assert.deepEqual(
   nestedOnly.skippedIdentities,
-  ["broker-import-menu", "icon"],
+  ["account-menu", "icon"],
   "all candidates reported when nothing qualifies",
 );
 

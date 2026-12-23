@@ -22,9 +22,9 @@ Prefix rules:
 - May contain lowercase ASCII letters, digits, and single hyphens.
 - Must not end with a hyphen or contain consecutive hyphens.
 - Examples: `acme`, `acme-ds1`.
-- Rejected examples: `cm-`, `cm--lab`, `Cm_DS`.
+- Rejected examples: `acme-`, `acme--lab`, `Acme_DS`.
 
-The command updates `.storybook/project.config.ts`, `package.json`, and starter token/CSS prefix references. `cm` is not a template default; each project should choose its own prefix.
+The command updates `.storybook/project.config.ts`, `package.json`, and starter token/CSS prefix references. The template has no default project prefix; each project should choose its own.
 
 ## Project Config
 
@@ -90,12 +90,13 @@ The starter example lives at `src/pages/prototypes/example-prototype` and includ
 
 ## Figma Importer Plugin
 
-The local Figma plugin at `figma/storybook-code-to-design` imports `.sbfx.json` files exported from the Storybook Figma panel. Its `main.js` is generated from `@harrychuang/storybook-addon-figma-export/plugin-code`, so importer behavior stays aligned with the addon payload schema and remains project-neutral.
+The local Figma plugin at `figma/storybook-code-to-design` imports `.sbfx.json` files exported from the Storybook Figma panel. It is a ready-to-use copy of the importer bundled with the `design-system-to-storybook` skill: import `manifest.json` in Figma as a development plugin. To get a newer importer, copy the skill's bundled files again instead of editing `code.js` by hand.
 
 ```sh
-npm run build:figma-plugin
 npm run check:figma-plugin
 ```
+
+The check confirms that every file named by the manifest exists and that `code.js` parses in the Figma plugin runtime.
 
 ## Verification
 
@@ -105,4 +106,4 @@ npm run storybook:build
 npm run typecheck
 ```
 
-Executable template source is neutral: `src/components` contains only the starter `example-card`, and `src/pages` contains only prototype infrastructure plus the example prototype. Historical design-system reference files may remain under `design-system/`, but they are not part of the default Storybook source surface.
+Executable template source is neutral: `src/components` contains only the starter `example-card`, and `src/pages` contains only prototype infrastructure plus the example prototype. `design-system/components` contains only the `example-card` specification. The token files hold neutral starter values, and the primary color is black or white on purpose: replace them with values backed by the project's own design evidence.

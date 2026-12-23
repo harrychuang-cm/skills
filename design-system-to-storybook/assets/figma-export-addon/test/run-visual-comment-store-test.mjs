@@ -21,7 +21,7 @@ function request(clientRequestId, body = "Adjust this spacing", dataUrl = png) {
       title: "Components/Button",
       name: "Primary",
       url: "http://localhost:6006/?path=/story/components-button--primary",
-      routeId: "/portfolio",
+      routeId: "/overview",
       stateId: "modal-open",
     },
     pin: { xRatio: 0.43, yRatio: 0.61 },
@@ -66,8 +66,8 @@ try {
   assert.deepEqual(
     overview.comments.map((comment) => comment.state),
     [
-      { routeId: "/portfolio", stateId: "modal-open" },
-      { routeId: "/portfolio", stateId: "modal-open" },
+      { routeId: "/overview", stateId: "modal-open" },
+      { routeId: "/overview", stateId: "modal-open" },
     ],
     "overview derives each comment's recorded route and state from its capture",
   );
@@ -532,7 +532,7 @@ try {
     const isConflict = (error) => error.code === "CONFLICT" && error.statusCode === 409;
 
     const tracking = await kindStore.createComment(kindMeeting, {
-      ...request("kind-tracking", "Send order_submit_click with stock_id"),
+      ...request("kind-tracking", "Send order_submit_click with item_id"),
       kind: "tracking",
     });
     assert.equal(tracking.comment.kind, "tracking", "tracking comment returns its kind");
@@ -591,7 +591,7 @@ try {
     assert.equal(
       (
         await kindStore.createComment(kindMeeting, {
-          ...request("kind-tracking", "Send order_submit_click with stock_id"),
+          ...request("kind-tracking", "Send order_submit_click with item_id"),
           kind: "tracking",
         })
       ).replay,
@@ -601,7 +601,7 @@ try {
     await assert.rejects(
       () =>
         kindStore.createComment(kindMeeting, {
-          ...request("kind-tracking", "Send order_submit_click with stock_id"),
+          ...request("kind-tracking", "Send order_submit_click with item_id"),
           kind: "visual-fix",
         }),
       isConflict,
@@ -611,7 +611,7 @@ try {
       () =>
         kindStore.createComment(
           kindMeeting,
-          request("kind-tracking", "Send order_submit_click with stock_id"),
+          request("kind-tracking", "Send order_submit_click with item_id"),
         ),
       isConflict,
       "tracking comment conflicts with a replay that has no kind",
@@ -745,14 +745,14 @@ try {
     const setActive = (id) =>
       writeFile(join(commentsDir, "state.json"), `${JSON.stringify({ version: 1, activeSessionId: id })}\n`);
 
-    // Closed meeting comments are returned for the Story (the cm-chipK case).
+    // Closed meeting comments are returned for the Story (a project may keep only closed meetings).
     const inventory = "prototypes-inventory-prototype--default";
     const reviewText = await writeMeetingFile("20260729-77db03bf", {
       title: "Design review 7/29/2026, 10:40:02 AM",
       startedAt: "2026-07-29T02:40:02.000Z",
       closedAt: "2026-10-02T00:58:11.936Z",
       comments: [
-        { id: "c1", story: "components-broker-import-broker-import-menu--default", createdAt: "2026-07-29T02:41:00.000Z", resolved: true },
+        { id: "c1", story: "components-settings-account-menu--default", createdAt: "2026-07-29T02:41:00.000Z", resolved: true },
         { id: "c2", story: "components-feedback-feature-introduction-card--default", createdAt: "2026-07-29T02:42:00.000Z" },
         { id: "c3", story: inventory, kind: "tracking", body: "下單埋點", createdAt: "2026-07-29T02:43:00.000Z" },
         { id: "c4", story: inventory, kind: "tracking", body: "設定埋點", createdAt: "2026-07-29T02:44:00.000Z" },

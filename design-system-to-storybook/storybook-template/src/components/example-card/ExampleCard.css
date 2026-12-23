@@ -1,21 +1,22 @@
 .sbt-example-card {
   display: grid;
-  gap: var(--sbt-sys-spacing-md);
+  gap: var(--sbt-comp-example-card-container-gap);
   box-sizing: border-box;
   inline-size: min(100%, var(--sbt-ref-size-375));
-  padding: var(--sbt-sys-spacing-container-lg);
-  color: var(--sbt-sys-color-on-surface);
-  background: var(--sbt-sys-color-surface);
-  border: var(--sbt-sys-spacing-hairline) solid var(--sbt-sys-color-outline);
-  border-radius: var(--sbt-sys-shape-corner-md);
-  box-shadow: var(--sbt-sys-shadow-raised-surface);
+  padding: var(--sbt-comp-example-card-container-padding);
+  color: var(--sbt-comp-example-card-text-color);
+  background: var(--sbt-comp-example-card-container-color);
+  border: var(--sbt-comp-example-card-container-outline-width) solid
+    var(--sbt-comp-example-card-container-outline-color);
+  border-radius: var(--sbt-comp-example-card-container-corner-radius);
+  box-shadow: var(--sbt-comp-example-card-container-shadow);
 }
 
 .sbt-example-card__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sbt-sys-spacing-md);
+  gap: var(--sbt-comp-example-card-container-gap);
 }
 
 .sbt-example-card__eyebrow,
@@ -25,7 +26,7 @@
 }
 
 .sbt-example-card__eyebrow {
-  color: var(--sbt-sys-color-primary);
+  color: var(--sbt-comp-example-card-eyebrow-color);
   font-size: var(--sbt-sys-typescale-caption-sm-size);
   font-weight: var(--sbt-sys-weight-semibold);
   line-height: var(--sbt-sys-typescale-caption-sm-line-height);
@@ -33,24 +34,25 @@
 
 .sbt-example-card__status {
   flex: none;
-  padding: var(--sbt-sys-spacing-xxs) var(--sbt-sys-spacing-xs);
-  color: var(--sbt-sys-color-on-primary-container);
-  background: var(--sbt-sys-color-primary-container);
-  border-radius: var(--sbt-sys-shape-corner-pill);
+  padding: var(--sbt-comp-example-card-status-padding-block)
+    var(--sbt-comp-example-card-status-padding-inline);
+  color: var(--sbt-comp-example-card-status-color);
+  background: var(--sbt-comp-example-card-status-container-color);
+  border-radius: var(--sbt-comp-example-card-status-corner-radius);
   font-size: var(--sbt-sys-typescale-caption-sm-size);
   font-weight: var(--sbt-sys-weight-semibold);
   line-height: var(--sbt-sys-typescale-caption-sm-line-height);
 }
 
 .sbt-example-card__title {
-  color: var(--sbt-sys-color-on-surface-strong);
+  color: var(--sbt-comp-example-card-title-color);
   font-size: var(--sbt-sys-typescale-title-md-size);
   font-weight: var(--sbt-sys-weight-semibold);
   line-height: var(--sbt-sys-typescale-title-md-line-height);
 }
 
 .sbt-example-card__description {
-  color: var(--sbt-sys-color-on-surface-medium);
+  color: var(--sbt-comp-example-card-description-color);
   font-size: var(--sbt-sys-typescale-body-sm-size);
   line-height: var(--sbt-sys-typescale-body-sm-line-height);
 }

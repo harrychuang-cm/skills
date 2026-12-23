@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { basename, dirname } from "node:path";
-import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 
 const { storybookTemplateProjectConfig } = await import(
   "../.storybook/project.config.ts"
@@ -15,15 +14,23 @@ const titleById = new Map(
   componentCatalogEntries.map((entry) => [entry.id, entry.storyTitle]),
 );
 
-const storyFiles = execFileSync(
-  "rg",
-  ["--files", componentStoriesRoot, "-g", "*.stories.tsx"],
-  { encoding: "utf8" },
-)
-  .trim()
-  .split(/\n/)
-  .filter(Boolean)
-  .sort();
+function findStoryFiles(directory) {
+  if (!existsSync(directory)) {
+    return [];
+  }
+
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      return entry.name === "node_modules" ? [] : findStoryFiles(path);
+    }
+
+    return entry.name.endsWith(".stories.tsx") ? [path] : [];
+  });
+}
+
+const storyFiles = findStoryFiles(componentStoriesRoot).sort();
 
 const storyIds = storyFiles.map((file) => basename(dirname(file)));
 const issues = [];

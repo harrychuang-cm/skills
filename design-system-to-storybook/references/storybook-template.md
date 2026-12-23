@@ -28,7 +28,7 @@ Install with the bundled installer:
 node <skill-root>/scripts/install_storybook_template.mjs <target-root> --name "<project-name>" --prefix <token-prefix> [--package-name <package-name>] [--figma-url "<figma-url>"]
 ```
 
-The installer copies `storybook-template/`, skips local development artifacts such as `.git`, `node_modules`, Storybook build output, and local agent/editor folders, refuses file collisions by default, and runs the template initializer. Use `--dry-run` before installing into a non-empty target. Use `--force` only after explicit approval because it overwrites existing files.
+The installer copies `storybook-template/`, skips local development artifacts such as `.git`, `node_modules`, Storybook build output, local agent/editor folders, and the template's own `openspec/`, `AGENTS.md`, and `CLAUDE.md`, refuses file collisions by default, and runs the template initializer. Use `--dry-run` before installing into a non-empty target. Use `--force` only after explicit approval because it overwrites existing files.
 
 After the template is installed:
 
@@ -36,7 +36,8 @@ After the template is installed:
 2. Run `npm install` only when dependencies are missing and the user approves registry access if network is required.
 3. Run `npm run check`, `npm run storybook:build`, or the nearest available template checks after dependencies are available.
 4. Replace starter `example-card` and example prototype content only as the implementation scope requires; keep them until real components or prototypes exist so catalog checks remain meaningful.
-5. Continue with source trace, component planning, token integration, and co-located component/page implementation inside the template workspace.
+5. Replace the starter token values with values backed by the project's own evidence. The template ships neutral placeholders: the primary color is black or white on purpose.
+6. Continue with source trace, component planning, token integration, and co-located component/page implementation inside the template workspace.
 
 ## Rules For The Template
 
@@ -44,4 +45,6 @@ Do not copy the bundled React/Vite `storybook-template` into a product repo with
 
 Do not install the template over existing files unless the user explicitly accepts the overwrite risk. Prefer a fresh target root or subfolder when the product has existing `package.json`, `src/`, `tokens/`, `.storybook/`, or design-system files.
 
-Do not copy local template development artifacts such as `.git`, `node_modules`, Storybook build output, `.agents`, `.claude`, `.cursor`, or `.spectra` into the product repo.
+Do not copy local template development artifacts such as `.git`, `node_modules`, Storybook build output, `.agents`, `.claude`, `.cursor`, `.spectra`, or `openspec` into the product repo.
+
+Do not treat the template's starter tokens, `example-card` specification, or foundation guide text as design evidence for the product.

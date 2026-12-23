@@ -1759,7 +1759,7 @@ const prototypeReviewApiBasePath = "/prototype-review-api";
 const prototypeReviewStaticBasePath = "/prototype-reviews";
 const prototypeReviewDecisionVerbs = ["keep", "swap", "flag"];
 // 批次間五副本分歧窗口的定位標記：每輪 inspector 變更遞增。
-const prototypeInspectorBuildTag = "ui-flow-boundary-2026-10-12";
+const prototypeInspectorBuildTag = "neutral-tokens-2026-12-23";
 const prototypeTokenWhitelistPath = "/derived-token-whitelist.json";
 const previewTokenOverridesAttribute = "data-pi-token-overrides";
 
@@ -1767,7 +1767,7 @@ const previewTokenOverridesAttribute = "data-pi-token-overrides";
  * 試調覆寫注入：在預覽 iframe 注入 <style data-pi-token-overrides>，以
  * prototype 根 subtree 的 custom-property 覆寫生效（design 決策：槽位消費
  * 者散在面板與子元素，元件 selector scope 蓋不到 sibling；React inline
- * style 只設 --cm-font-size-setting-scale，首發槽無遮蔽疑慮，!important
+ * style 只設元件自己的變數，無遮蔽疑慮，!important
  * 為保險）。空 map＝移除節點。文件未就緒回 false（呼叫端重試）。
  */
 function applyPreviewTokenOverrides(iframe, slotMap) {
@@ -3564,7 +3564,7 @@ function PrototypeComponentTokenSandbox({
                   createElement(
                     "option",
                     { key: candidate.token, value: candidate.token },
-                    `${candidate.token.replace("--cm-sys-", "")}（${candidate.resolved}）${
+                    `${candidate.token.replace(/^--.+?-sys-/, "")}（${candidate.resolved}）${
                       candidate.token === info.current.token ? "・現值" : ""
                     }`,
                   ),

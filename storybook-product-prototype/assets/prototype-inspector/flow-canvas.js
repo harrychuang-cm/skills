@@ -105,7 +105,7 @@ import "./flow-canvas.css";
 // flow-snapshot.js, flow-snapshot-cache.js, flow-canvas.css): the root's
 // data-flow-canvas-version shows it, and install_prototype_inspector.mjs
 // --ui-flow-only reports it before and after an update.
-export const flowCanvasVersion = "flow-canvas-2026-10-12";
+export const flowCanvasVersion = "flow-canvas-2026-12-23";
 
 // Exported with getMeasuredFramePreviewSize for the other inspector modes
 // (and project modes) that measure a route preview the same way.
@@ -1839,7 +1839,7 @@ function getEdgeLabelText(edge) {
 const flowEdgeColorTokens = {
   primary: "var(--pi-sys-color-annotation-flow)",
   secondary: "var(--pi-sys-color-annotation-ratio)",
-  tertiary: "var(--pi-sys-color-portfolio-allocation-series-4)",
+  tertiary: "var(--pi-sys-color-annotation-tertiary, #b45309)",
   quaternary: "var(--pi-ref-color-blue-60)",
 };
 const flowEdgeOpacityTokens = {

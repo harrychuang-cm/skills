@@ -595,7 +595,7 @@ add an analytics SDK, and not to invent events or parameters. A comment that
 states all four fields needs no follow-up question, for example:
 
 ```text
-點擊「送出」時送 order_submit_click；參數 stock_id（目前股票代號）、amount（下單張數，整數）。
+點擊「送出」時送 order_submit_click；參數 item_id（目前商品編號）、quantity（數量，整數）。
 只在送出成功後記錄一次，重送不重複計算。
 ```
 

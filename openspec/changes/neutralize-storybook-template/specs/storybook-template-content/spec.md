@@ -21,12 +21,13 @@ Files that the bundled Storybook template installs SHALL NOT contain another pro
 
 ### Requirement: Template development records stay out of installs
 
-The template installer SHALL NOT copy the template's own `openspec/` folder into the target project.
+The template installer SHALL NOT copy the template's own `openspec/` folder, or the root `AGENTS.md` and `CLAUDE.md` files that describe its workflow, into the target project.
 
 #### Scenario: Install result has no change history
 
 - **WHEN** the template is installed
 - **THEN** the target has no `openspec/` folder
+- **AND** the target has no `AGENTS.md` or `CLAUDE.md` copied from the template
 
 ### Requirement: Template references resolve
 
@@ -50,6 +51,34 @@ The template's `check:storybook-catalog` command SHALL run with Node.js and the 
 
 - **WHEN** `check:storybook-catalog` runs on a machine that has no `rg` executable
 - **THEN** the check lists the component stories and reports its result
+
+### Requirement: New project passes its own checks
+
+A project created by the template installer SHALL install its npm dependencies from the bundled lockfile and SHALL pass `npm run check` without edits.
+
+#### Scenario: Bundled addon version changes
+
+- **WHEN** the vendored figma-export addon and the template lockfile name different addon versions
+- **THEN** the template content test fails
+
+#### Scenario: Initializer omits a setting
+
+- **WHEN** the initializer writes a project configuration without a setting that the template configuration has
+- **THEN** the template content test fails and names the setting
+
+#### Scenario: Importer check
+
+- **WHEN** `check:figma-plugin` runs and the importer manifest names a file that does not exist
+- **THEN** the check fails and names the file
+
+### Requirement: Light theme takes effect
+
+The template's light-theme token overrides SHALL be selected by the attribute that the Storybook preview sets when the light background is active.
+
+#### Scenario: Reviewer switches to the light background
+
+- **WHEN** a reviewer selects the light background in Storybook
+- **THEN** template pages use the light surface and text colors
 
 ### Requirement: Neutral Inspector token names
 

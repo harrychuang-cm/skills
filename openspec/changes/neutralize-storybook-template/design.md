@@ -38,16 +38,30 @@
 
 `--pi-sys-color-portfolio-allocation-series-4` 改為 `--pi-sys-color-annotation-tertiary`，與同一組的 flow、ratio、touch-target 命名一致。使用處帶內建後備色，因此只更新 UI Flow 模組、尚未補上新 token 的專案，第三種連線顏色仍看得到；安裝程式既有的 `Missing --pi tokens` 訊息會提醒補上。範本與 `storybook-product-prototype` 的副本必須逐位元組相同。
 
+### 新專案必須能安裝並通過檢查
+
+完整驗證時，既有問題一個接一個浮現，之前都被 `rg` 失敗蓋住。它們直接影響本變更的驗收條件，所以一併修正：
+
+- 鎖定檔記錄的 addon 是 0.4.18，實際附的是 0.15.0，npm 會重新解析相依套件；實測 7 分鐘仍未完成。更新鎖定檔後 3 秒完成。只更新必要的套件版本，不重新產生整份。
+- `check:figma-plugin` 依賴 addon 已移除的 `plugin-code`。改為檢查附帶的 importer：manifest 指到的檔案存在、程式語法能在 Figma 執行。
+- 初始化腳本寫出的設定要與範本自己的設定有相同欄位。
+- 淺色主題的樣式選擇器使用 `themeDataAttribute` 對應的屬性名稱。
+
+### 連線標籤的文字在兩種主題都要看得清楚
+
+Inspector 主要連線的標籤以主色的文字色搭配 `ref-color-violet-50`。主色改為黑白後，文字在深色主題是黑、淺色主題是白，因此 `violet-50` 選用對黑、白對比都超過 4.5 的紫色（實測 4.56 與 4.61），不改 Inspector 的配色規則。
+
 ### 以測試擋住再次夾帶
 
 新增測試掃描範本會被安裝的檔案，出現籌碼 K 線的名稱、Figma 檔案代碼或 `cm-` 前綴 token 就失敗，並檢查範本引用的 token 都有定義。
 
 ## Implementation Contract
 
-- 安裝到空資料夾後，檔案內容不含 design「移除清單」所列的規格與圖示，也不含這些字樣：`ChipK`、`籌碼`、籌碼 K 線的 Figma 檔案代碼、`portfolio`、`broker`、`mystock`、`main-force`、`realtime-quote`、`stock-`。安裝結果沒有 `openspec/`。
+- 安裝到空資料夾後，檔案內容不含 design「移除清單」所列的規格與圖示，也不含這些字樣：`ChipK`、`籌碼`、籌碼 K 線的 Figma 檔案代碼、`portfolio`、`broker`、`mystock`、`main-force`、`realtime-quote`、`stock-`。安裝結果沒有 `openspec/`、`AGENTS.md` 與 `CLAUDE.md`。
 - 範本內 `var(--<prefix>-ref|sys|comp-*)` 引用的名稱全部有宣告。
-- `npm run check` 在沒有 `rg` 的機器上通過；`npm run storybook:build` 成功，預設頁面清單與變更前相同（7 個項目）。
+- 安裝到空資料夾並初始化後，`npm install` 能完成，`npm run check` 在沒有 `rg` 的機器上通過；`npm run storybook:build` 成功，預設頁面清單與變更前相同（7 個項目）。
 - `componentCatalog` 每個項目的 `designSystemDoc` 都指到存在的檔案。
+- 初始化後的專案設定與範本設定欄位相同；切到淺色背景時，淺色 token 生效。
 - Inspector 兩份副本逐位元組相同，`storybook-product-prototype` 既有測試通過。
 - 人工核對：範本各頁在深色與淺色主題的截圖，文字對比清楚、卡片有內距。
 - 範圍內：範本、Inspector 該 token、測試資料與範例文字。範圍外：Non-Goals 所列項目。

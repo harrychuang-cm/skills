@@ -691,7 +691,7 @@ html[data-sbfx-workspace-open="true"][data-sbfx-workspace-orientation="bottom"]:
 }
 
 .prototype-inspector__flow-edge-label[data-flow-color="tertiary"] {
-  --prototype-flow-edge-color: var(--pi-sys-color-portfolio-allocation-series-4);
+  --prototype-flow-edge-color: var(--pi-sys-color-annotation-tertiary, #b45309);
   --prototype-flow-edge-label-background: var(--pi-sys-color-surface-raised);
   --prototype-flow-edge-label-color: var(--pi-sys-color-on-surface-strong);
 }

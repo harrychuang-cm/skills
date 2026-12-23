@@ -72,7 +72,7 @@ Transition metadata should include:
 
 - `from`: Source route id.
 - `to`: Destination route id.
-- `trigger`: Stable event name, such as `quoteRow.click` or `topAction.search`.
+- `trigger`: Stable event name, such as `listRow.click` or `topAction.search`.
 - `label`: Human-readable edge label for review.
 - `kind`: Optional semantic category such as `primary`, `return`, `global`, `secondary`, or `outcome`.
 - `flowLine`: Optional display hint. Use `key` only for transitions that should appear as lines on the full UI Flow canvas; keep reference-only transitions in the Transition Index (they still help derive branch journeys, and journey views draw every transition between consecutive steps).
@@ -138,7 +138,7 @@ The flow contract must define:
 - Route ids for every visible or reachable screen.
 - Flow-only nodes for decision, success, error, or async states that are not full product screens.
 - Transitions for every user-triggered route change.
-- Stable trigger names such as `quoteRow.click`, `submitButton.click`, or `bottomNavigation.watchlist`.
+- Stable trigger names such as `listRow.click`, `submitButton.click`, or `bottomNavigation.settings`.
 - Optional `sourceAnchor` metadata for key transitions when the static Figma export should show a line starting from a visible UI trigger.
 - Control-to-route mappings for bottom navigation, top app bar actions, segmented controls, tabs, or sheet actions.
 - `flowLine: "key"` only for transitions that should be drawn on the full UI Flow canvas.

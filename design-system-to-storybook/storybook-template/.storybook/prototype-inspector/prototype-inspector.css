@@ -86,7 +86,7 @@
   --pi-sys-color-annotation-flow: var(--sbt-sys-color-annotation-flow, #7c3aed);
   --pi-sys-color-annotation-touch-target: var(--sbt-sys-color-annotation-touch-target, #db2777);
   --pi-sys-color-annotation-ratio: var(--sbt-sys-color-annotation-ratio, #0f766e);
-  --pi-sys-color-portfolio-allocation-series-4: var(--sbt-sys-color-portfolio-allocation-series-4, #b45309);
+  --pi-sys-color-annotation-tertiary: var(--sbt-sys-color-annotation-tertiary, #b45309);
   --pi-ref-color-violet-50: var(--sbt-ref-color-violet-50, #7c3aed);
   --pi-ref-color-blue-60: var(--sbt-ref-color-blue-60, #2563eb);
   --pi-ref-size-10: var(--sbt-ref-size-10, 10px);
@@ -133,7 +133,7 @@
     --pi-sys-color-annotation-flow: var(--sbt-sys-color-annotation-flow, #a78bfa);
     --pi-sys-color-annotation-touch-target: var(--sbt-sys-color-annotation-touch-target, #f472b6);
     --pi-sys-color-annotation-ratio: var(--sbt-sys-color-annotation-ratio, #2dd4bf);
-    --pi-sys-color-portfolio-allocation-series-4: var(--sbt-sys-color-portfolio-allocation-series-4, #fbbf24);
+    --pi-sys-color-annotation-tertiary: var(--sbt-sys-color-annotation-tertiary, #fbbf24);
     --pi-ref-color-violet-50: var(--sbt-ref-color-violet-50, #a78bfa);
     --pi-ref-color-blue-60: var(--sbt-ref-color-blue-60, #60a5fa);
   }
