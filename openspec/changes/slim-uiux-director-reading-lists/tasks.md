@@ -12,5 +12,5 @@
 
 ## 3. 驗證與說明
 
-- [ ] 3.1 照 Implementation Contract 的「驗收」與「狀態檢查輸出」驗證行為沒有變差：用改後的 skill 對五個情境各跑一次，和 1.2 同樣的方式判定。基準通過、改後沒通過的期望，兩邊各再跑兩次，依規格判斷是否退步；有退步就先修正規則或清單，再重跑那個情境。完成時，`verification-notes.md` 有改前改後的對照表、沒有退步，也列出五個情境沒有涵蓋到的行為 [after: 2.4]
-- [ ] 3.2 說明文件與交付：`uiux-director/README.md` 的閱讀清單一節（`build` 上限 92,000 改為 90,000、加上 `build-small`）、`docs/skills-usage.md` 與根目錄 `README.md` 提到清單或份量的地方改成新的實測值。完成時，`grep -rn "92,000" uiux-director README.md docs/skills-usage.md` 沒有結果；`node --test uiux-director/scripts/*.test.mjs` 全部通過；`spectra validate slim-uiux-director-reading-lists` 通過；改動沒有超出 Implementation Contract 的「範圍」（其他 skill、安裝程式、`assets/agent-pointer*.snippet.md` 的 `git diff` 為 0 行）；檔案 commit 到 `feat/slim-uiux-director-reading-lists`，push 與開 PR 留給使用者決定 [after: 3.1]
+- [x] 3.1 照 Implementation Contract 的「驗收」與「狀態檢查輸出」驗證行為沒有變差：用改後的 skill 對五個情境各跑一次，和 1.2 同樣的方式判定。基準通過、改後沒通過的期望，兩邊各再跑兩次，依規格判斷是否退步；有退步就先修正規則或清單，再重跑那個情境。完成時，`verification-notes.md` 有改前改後的對照表、沒有退步，也列出五個情境沒有涵蓋到的行為 [after: 2.4]
+- [x] 3.2 說明文件與交付：`uiux-director/README.md` 的閱讀清單一節（`build` 上限 92,000 改為 90,000、加上 `build-small`）、`docs/skills-usage.md` 與根目錄 `README.md` 提到清單或份量的地方改成新的實測值。完成時，`grep -rn "92,000" uiux-director README.md docs/skills-usage.md` 沒有結果；`node --test uiux-director/scripts/*.test.mjs` 全部通過；`spectra validate slim-uiux-director-reading-lists` 通過；改動沒有超出 Implementation Contract 的「範圍」（其他 skill、安裝程式、`assets/agent-pointer*.snippet.md` 的 `git diff` 為 0 行）；檔案 commit 到 `feat/slim-uiux-director-reading-lists`，push 與開 PR 留給使用者決定 [after: 3.1]
